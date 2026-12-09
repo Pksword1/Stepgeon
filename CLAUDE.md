@@ -1,0 +1,61 @@
+# Stepgeon
+
+An Android-first (cross-platform later) incremental dungeon-delving RPG. **Real-world steps power offline progress.** The player walks, and the hero delves while they do. When the app opens, it reads the steps taken since the last sync and turns them into floors cleared, gold and loot.
+
+Also read `AGENTS.md`: it is Expo's own guidance for this SDK (use versioned docs, `npx expo install`, CNG rules).
+
+## Design pillars
+- **No screen time while walking.** This is the opposite of Pokémon GO: the phone stays in a pocket. All progress happens on the next app open.
+- **Glanceable.** Opening the app should answer "what happened while I walked?" in a second (the "While you walked…" card).
+- **No background service.** There are no background step tracking jobs. Health Connect already records steps, and we read the aggregate on open/foreground.
+- **Steps are never lost.** A failed sync does not advance `lastSyncAt`, so the steps are only delayed.
+
+## Current loop (keep it tiny)
+steps → progress points (× Boots multiplier) → auto-clear floors (each costs more) → gold per floor → buy **Boots of Striding** (+25% step power per level).
+
+## Architecture
+```
+src/app/            Expo Router routes only (_layout.tsx, index.tsx). UI, no game rules.
+src/game/           Pure, deterministic game logic. NO React / React Native imports.
+  balance.ts        Every tuning number and formula lives here.
+  delve.ts          applySteps(state, steps) -> { state, report }
+  upgrades.ts       canBuyBoots / buyBoots
+  state.ts          initialState, versioned serialize/deserialize
+src/steps/          Step input
+  StepSource.ts     interface (isAvailable, hasPermission, requestPermission, getStepsBetween)
+  HealthConnectStepSource.ts   Android implementation (react-native-health-connect)
+  FakeStepSource.ts            in-memory implementation for web preview + tests
+  sync.ts           syncSteps(state, source, now): window = lastSyncAt (or start of today) -> now, capped at 30 days
+  index.ts          getStepSource(): HC on Android, Fake elsewhere (HC is require()'d lazily)
+src/storage/        AsyncStorage persistence (gameStorage.ts)
+src/hooks/useGame.ts  Glue: load, sync on mount and on AppState 'active', persist each change
+src/theme.ts        Colours
+```
+
+## Conventions
+- Game logic is pure: no I/O, no `Date.now()`. Pass `now` in. Return new objects and never mutate.
+- New balance numbers go in `src/game/balance.ts` as named constants.
+- When the persisted shape changes, bump `STATE_VERSION` and handle migration in `deserialize`.
+- Platform code goes behind an interface (like `StepSource`) with a fake for tests and the web.
+- Tests live in `__tests__/` next to the code (`*.test.ts`). Every game rule and sync edge case gets a unit test.
+- Use `@/…` imports (they map to `src/`). Install packages with `npx expo install` (with `EXPO_OFFLINE=1` if the Expo API is unreachable).
+- Never hand-edit `android/` or `ios/` (they are generated with CNG). Configure through `app.json` plugins.
+
+## Platform notes
+- Health Connect: `READ_STEPS` permission and `minSdkVersion 26` (set with `expo-build-properties`). The plugin `react-native-health-connect` adds the rationale intent and activity-alias.
+- Expo Go is **not** supported, because the app has native modules. Use the dev client build (`expo-dev-client`).
+- The web preview uses `FakeStepSource`, with a "+1000 fake steps" button.
+
+## EAS
+- Project: `@symboleft/stepgeon` (projectId `3da781fe-811a-45c0-abd3-8657687733ed`), Android package `com.symboleft.stepgeon`.
+- `eas.json` profiles: `development` (dev client, internal APK, channel `development`) and `production` (AAB, channel `production`, auto-incremented version code).
+- `runtimeVersion` uses the `fingerprint` policy, so OTA updates only reach builds with matching native code.
+- Workflows in `.eas/workflows/`:
+  - `build-dev-apk.yml`: manual (`npx eas-cli@latest workflow:run build-dev-apk.yml`)
+  - `publish-dev-update.yml`: on push to `main`, publishes an EAS Update to the `development` channel
+
+## Before every push
+```bash
+npm run check   # = npm run typecheck && npm run lint && npm test
+```
+All three must pass.

@@ -1,0 +1,15 @@
+# On every push to main, publish an EAS Update to the "development" channel,
+# which dev-client builds from the "development" profile listen to.
+name: Publish development update
+
+on:
+  push:
+    branches: ['main']
+
+jobs:
+  publish_update:
+    name: Publish update to development channel
+    type: update
+    params:
+      channel: development
+      platform: android

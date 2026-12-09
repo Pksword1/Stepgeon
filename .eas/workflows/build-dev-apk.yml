@@ -1,0 +1,14 @@
+# Manually triggered: builds an installable Android dev-client APK
+# (eas.json "development" profile, internal distribution).
+name: Build dev APK
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  build_android_dev:
+    name: Build Android development APK
+    type: build
+    params:
+      platform: android
+      profile: development
