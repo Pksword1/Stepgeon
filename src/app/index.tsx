@@ -35,10 +35,10 @@ const STAT_INFO: Record<StatKey, { name: string; effect: string }> = {
 };
 
 const PERMANENT_INFO: Record<PermanentKey, { name: string; effect: string }> = {
-  might: { name: 'Might', effect: '+10% Attack, forever' },
-  vigor: { name: 'Vigor', effect: '+10% HP, forever' },
-  stride: { name: 'Stride', effect: '+5% Speed, forever' },
-  greed: { name: 'Greed', effect: '+10% gold, forever' },
+  might: { name: 'Might', effect: '+20% Attack, forever' },
+  vigor: { name: 'Vigor', effect: '+20% HP, forever' },
+  stride: { name: 'Stride', effect: '+10% Speed, forever' },
+  greed: { name: 'Greed', effect: '+20% gold, forever' },
 };
 
 export default function DungeonScreen() {

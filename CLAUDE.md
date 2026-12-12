@@ -21,7 +21,7 @@ src/game/           Pure, deterministic game logic. NO React / React Native impo
   delve.ts          applySteps(state, steps) -> { state, report }: walking, combat, blackout (resolved in bulk, same result as step by step)
   upgrades.ts       canBuyUpgrade / buyUpgrade (attack, hp, speed)
   prestige.ts       canPrestige / prestige / buyPermanent
-  simulate.ts       seeded pacing simulator (run `npm run simulate -- --mean 7000 --days 30`)
+  simulate.ts       seeded pacing simulator (`npm run simulate -- --mean 7000 --days 30`; compare variants with `npm run sweep`)
   state.ts          initialState, versioned serialize/deserialize (v1 saves migrate)
 src/steps/          Step input
   StepSource.ts     interface (isAvailable, hasPermission, requestPermission, getStepsBetween)

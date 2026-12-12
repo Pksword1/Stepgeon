@@ -19,7 +19,7 @@ describe('prestige', () => {
       upgrades: { attack: 4, hp: 3, speed: 2 },
       totalSteps: 50_000,
     };
-    expect(pendingPrestigePoints(s)).toBe(7);
+    expect(pendingPrestigePoints(s)).toBe(16);
     const next = prestige(s);
     expect(next).toMatchObject({
       floor: 1,
@@ -30,7 +30,7 @@ describe('prestige', () => {
       upgrades: { attack: 0, hp: 0, speed: 0 },
       totalSteps: 50_000,
     });
-    expect(next.prestige).toMatchObject({ points: 7, count: 1 });
+    expect(next.prestige).toMatchObject({ points: 16, count: 1 });
   });
 
   it('keeps permanent upgrades through a prestige and applies them', () => {
@@ -41,7 +41,7 @@ describe('prestige', () => {
     expect(s.prestige.upgrades.vigor).toBe(2);
     const after = prestige(s);
     expect(after.prestige.upgrades.vigor).toBe(2);
-    expect(after.hp).toBe(120);
+    expect(after.hp).toBe(140);
   });
 
   it('cannot buy a permanent upgrade without points', () => {

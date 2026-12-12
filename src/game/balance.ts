@@ -59,17 +59,17 @@ export const DEFAULT_BALANCE: Balance = {
   floorLengthGrowth: 1.05,
   enemyPositions: [0.3, 0.6, 0.9],
   enemyBaseHp: 10,
-  enemyHpGrowth: 1.2,
+  enemyHpGrowth: 1.25,
   enemyBaseAttack: 2,
-  enemyAttackGrowth: 1.15,
+  enemyAttackGrowth: 1.2,
   enemyBaseGold: 4,
   enemyGoldGrowth: 1.2,
 
   prestigeUnlockFloor: 10,
-  prestigeBasePoints: 2,
-  prestigePointGrowth: 1.3,
+  prestigeBasePoints: 3,
+  prestigePointGrowth: 1.4,
   permanentCostGrowth: 1.6,
-  permanentBonus: { might: 0.1, vigor: 0.1, stride: 0.05, greed: 0.1 },
+  permanentBonus: { might: 0.2, vigor: 0.2, stride: 0.1, greed: 0.2 },
 };
 
 export interface StatLevels {

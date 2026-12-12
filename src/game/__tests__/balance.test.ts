@@ -32,10 +32,10 @@ describe('balance formulas', () => {
 
   it('permanent upgrades add a flat percentage on top', () => {
     const perm = { might: 2, vigor: 1, stride: 2, greed: 1 };
-    expect(heroAttack(none, perm)).toBe(6); // 5 × 1.2
-    expect(heroMaxHp(none, perm)).toBe(110);
-    expect(heroSpeed(none, perm)).toBeCloseTo(1.1);
-    expect(enemyGold(1, perm)).toBe(Math.round(4 * 1.1));
+    expect(heroAttack(none, perm)).toBe(7); // 5 × 1.4
+    expect(heroMaxHp(none, perm)).toBe(120);
+    expect(heroSpeed(none, perm)).toBeCloseTo(1.2);
+    expect(enemyGold(1, perm)).toBe(Math.round(4 * 1.2));
   });
 
   it('upgrade cost is 10 × 1.4^level', () => {
@@ -50,7 +50,7 @@ describe('balance formulas', () => {
     expect(enemyPosition(1, 0)).toBe(180);
     expect(enemyPosition(1, 2)).toBe(540);
     expect(enemyMaxHp(1)).toBe(10);
-    expect(enemyMaxHp(2)).toBe(12);
+    expect(enemyMaxHp(2)).toBe(13);
     expect(enemyAttack(1)).toBe(2);
     expect(enemyGold(1, noPerm)).toBe(4);
     expect(enemyMaxHp(10)).toBeGreaterThan(enemyMaxHp(9));
@@ -58,10 +58,10 @@ describe('balance formulas', () => {
 
   it('prestige points scale with the deepest floor', () => {
     expect(prestigePointsFor(9)).toBe(0);
-    expect(prestigePointsFor(10)).toBe(2);
-    expect(prestigePointsFor(12)).toBe(3);
-    expect(prestigePointsFor(15)).toBe(7);
-    expect(prestigePointsFor(20)).toBe(27);
+    expect(prestigePointsFor(10)).toBe(3);
+    expect(prestigePointsFor(12)).toBe(5);
+    expect(prestigePointsFor(15)).toBe(16);
+    expect(prestigePointsFor(20)).toBe(86);
   });
 
   it('permanent upgrade costs scale', () => {

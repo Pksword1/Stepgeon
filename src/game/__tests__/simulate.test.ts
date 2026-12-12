@@ -13,6 +13,14 @@ describe('simulate', () => {
     expect(days.every((d) => d >= 0)).toBe(true);
   });
 
+  it('makes the second climb to floor 10 faster than the first', () => {
+    const sim = simulate({ days: 30, meanSteps: 7000 });
+    expect(sim.unlockDays.length).toBeGreaterThanOrEqual(2);
+    const first = sim.unlockDays[0];
+    const second = sim.unlockDays[1] - sim.prestigeDays[0];
+    expect(second).toBeLessThan(first);
+  });
+
   it('meets the core pacing targets for a 7,000-step walker', () => {
     const sim = simulate({ days: 14, meanSteps: 7000 });
     expect(sim.firstBlackoutDay).not.toBeNull();
