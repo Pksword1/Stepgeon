@@ -54,6 +54,9 @@ src/theme.ts        Colours
   - `build-dev-apk.yml`: manual (`npx eas-cli@latest workflow:run build-dev-apk.yml`)
   - `publish-dev-update.yml`: on push to `main`, publishes an EAS Update to the `development` channel
 
+## Local vs away workflow
+`docs/DEVELOPMENT.md` covers building on the Windows PC (`scripts/setup-android.ps1`, `npx expo run:android`) and the phone-only loop (merge to `main` publishes an EAS Update to the `development` channel). In a PR, say clearly when a change touches native code (new native package, `app.json` plugins/permissions, SDK bump): the fingerprint changes, so a new dev APK build is needed before the phone can load updates.
+
 ## Before every push
 ```bash
 npm run check   # = npm run typecheck && npm run lint && npm test
