@@ -1,11 +1,26 @@
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import {
-  BOOTS_BONUS_PER_LEVEL,
-  canBuyBoots,
-  floorCost,
-  nextBootsCost,
+  canBuyPermanent,
+  canBuyUpgrade,
+  canPrestige,
+  DEFAULT_BALANCE,
+  enemyAttack,
+  enemyMaxHp,
+  floorLength,
+  heroAttack,
+  heroMaxHp,
+  heroSpeed,
+  nextPermanentCost,
+  nextUpgradeCost,
+  pendingPrestigePoints,
+  PERMANENT_KEYS,
+  STAT_KEYS,
   type DelveReport,
+  type GameState,
+  type PermanentKey,
+  type StatKey,
 } from '@/game';
 import { useGame } from '@/hooks/useGame';
 import { FakeStepSource } from '@/steps';
@@ -13,8 +28,22 @@ import { colors } from '@/theme';
 
 const FAKE_STEP_AMOUNT = 1000;
 
+const STAT_INFO: Record<StatKey, { name: string; effect: string }> = {
+  attack: { name: 'Attack', effect: '+15% damage per step in a fight' },
+  hp: { name: 'HP', effect: '+15% max HP (and current HP)' },
+  speed: { name: 'Speed', effect: '+10% distance per step' },
+};
+
+const PERMANENT_INFO: Record<PermanentKey, { name: string; effect: string }> = {
+  might: { name: 'Might', effect: '+20% Attack, forever' },
+  vigor: { name: 'Vigor', effect: '+20% HP, forever' },
+  stride: { name: 'Stride', effect: '+10% Speed, forever' },
+  greed: { name: 'Greed', effect: '+20% gold, forever' },
+};
+
 export default function DungeonScreen() {
-  const { state, lastReport, status, source, sync, buyBoots, requestPermission } = useGame();
+  const game = useGame();
+  const { state, lastReport, status, source, sync, requestPermission } = game;
 
   if (!state) {
     return (
@@ -23,11 +52,6 @@ export default function DungeonScreen() {
       </View>
     );
   }
-
-  const cost = floorCost(state.floor);
-  const pct = Math.min(1, state.floorProgress / cost);
-  const bootsCost = nextBootsCost(state);
-  const affordable = canBuyBoots(state);
 
   const addFakeSteps = async () => {
     if (source instanceof FakeStepSource) {
@@ -42,43 +66,27 @@ export default function DungeonScreen() {
         <Notice text="Health Connect isn't available on this device. Install or update it to delve with your steps." />
       )}
       {status === 'no-permission' && (
-        <Notice
-          text="Stepgeon needs permission to read your steps."
-          action="Grant step access"
-          onPress={requestPermission}
-        />
+        <Notice text="Stepgeon needs permission to read your steps." action="Grant step access" onPress={requestPermission} />
       )}
       {status === 'error' && <Notice text="Couldn't read your steps. We'll try again next time." />}
 
       {lastReport && <ReportCard report={lastReport} />}
 
-      <View style={styles.card}>
-        <Text style={styles.label}>Current depth</Text>
-        <Text style={styles.big}>Floor {state.floor}</Text>
-        <View style={styles.barTrack} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: cost, now: state.floorProgress }}>
-          <View style={[styles.barFill, { width: `${pct * 100}%` }]} />
-        </View>
-        <Text style={styles.muted}>
-          {state.floorProgress} / {cost} to the next stairway
-        </Text>
-      </View>
+      <FloorCard state={state} />
+      <HeroCard state={state} />
 
-      <View style={styles.row}>
-        <Stat label="Gold" value={state.gold} color={colors.gold} />
-        <Stat label="Lifetime steps" value={state.totalSteps} />
-      </View>
+      <Text style={styles.section}>Upgrades · {state.gold.toLocaleString()} gold</Text>
+      {STAT_KEYS.map((stat) => (
+        <ShopButton
+          key={stat}
+          title={`${STAT_INFO[stat].name} · Lv ${state.upgrades[stat]}`}
+          sub={`${STAT_INFO[stat].effect} · ${nextUpgradeCost(state, stat).toLocaleString()} gold`}
+          enabled={canBuyUpgrade(state, stat)}
+          onPress={() => game.buyUpgrade(stat)}
+        />
+      ))}
 
-      <Pressable
-        style={[styles.button, !affordable && styles.buttonDisabled]}
-        onPress={buyBoots}
-        disabled={!affordable}
-        accessibilityRole="button"
-      >
-        <Text style={styles.buttonTitle}>Boots of Striding · Lv {state.upgrades.boots}</Text>
-        <Text style={styles.buttonSub}>
-          +{BOOTS_BONUS_PER_LEVEL * 100}% step power · {bootsCost} gold
-        </Text>
-      </Pressable>
+      <PrestigeSection state={state} onPrestige={game.prestige} onBuy={game.buyPermanent} />
 
       {source.kind === 'fake' && (
         <Pressable style={[styles.button, styles.devButton]} onPress={addFakeSteps} accessibilityRole="button">
@@ -88,33 +96,174 @@ export default function DungeonScreen() {
       )}
 
       <Text style={[styles.muted, styles.footer]}>
-        Put your phone away and go for a walk. Your hero delves while you do.
+        Put your phone away and go for a walk. Every step you take, your hero takes too.
       </Text>
     </ScrollView>
   );
 }
 
-function ReportCard({ report }: { report: DelveReport }) {
+function FloorCard({ state }: { state: GameState }) {
+  const length = floorLength(state.floor);
+  const pct = Math.min(1, state.distance / length);
+  const fighting = state.enemyHp !== null;
+  const eMax = enemyMaxHp(state.floor);
+  const enemiesLeft = DEFAULT_BALANCE.enemyPositions.length - state.nextEnemy;
   return (
-    <View style={[styles.card, styles.reportCard]}>
-      <Text style={styles.label}>While you walked…</Text>
-      <Text style={styles.reportLine}>{report.steps.toLocaleString()} steps</Text>
-      <Text style={styles.reportLine}>
-        {report.floorsCleared > 0
-          ? `Cleared ${report.floorsCleared} floor${report.floorsCleared === 1 ? '' : 's'} (${report.fromFloor} → ${report.toFloor})`
-          : 'Pressed deeper into the floor'}
+    <View style={styles.card}>
+      <Text style={styles.label}>Floor {state.floor} · deepest {state.deepestFloor}</Text>
+      <Text style={styles.big}>{fighting ? 'In a fight!' : 'Walking the corridor'}</Text>
+      <View
+        style={styles.barTrack}
+        accessibilityRole="progressbar"
+        accessibilityLabel="Floor progress"
+        accessibilityValue={{ min: 0, max: length, now: Math.floor(state.distance) }}
+      >
+        <View style={[styles.barFill, { width: `${pct * 100}%` }]} />
+        {DEFAULT_BALANCE.enemyPositions.map((pos, i) => (
+          <View
+            key={i}
+            style={[
+              styles.enemyMarker,
+              { left: `${pos * 100}%` },
+              i < state.nextEnemy ? styles.enemyBeaten : styles.enemyAhead,
+            ]}
+          />
+        ))}
+      </View>
+      <Text style={styles.muted}>
+        {Math.floor(state.distance)} / {length} to the stairs ·{' '}
+        {enemiesLeft === 1 ? '1 enemy left' : `${enemiesLeft} enemies left`}
       </Text>
-      {report.goldEarned > 0 && <Text style={[styles.reportLine, { color: colors.gold }]}>+{report.goldEarned} gold</Text>}
+      {fighting && (
+        <>
+          <Text style={styles.text}>
+            Enemy · {state.enemyHp} / {eMax} HP · hits for {enemyAttack(state.floor)}
+          </Text>
+          <Bar value={state.enemyHp ?? 0} max={eMax} color={colors.danger} label="Enemy HP" />
+        </>
+      )}
     </View>
   );
 }
 
-function Stat({ label, value, color = colors.text }: { label: string; value: number; color?: string }) {
+function HeroCard({ state }: { state: GameState }) {
+  const perm = state.prestige.upgrades;
+  const maxHp = heroMaxHp(state.upgrades, perm);
   return (
-    <View style={[styles.card, styles.stat]}>
-      <Text style={styles.label}>{label}</Text>
-      <Text style={[styles.statValue, { color }]}>{value.toLocaleString()}</Text>
+    <View style={styles.card}>
+      <Text style={styles.label}>Hero</Text>
+      <Text style={styles.text}>
+        HP {state.hp} / {maxHp}
+      </Text>
+      <Bar value={state.hp} max={maxHp} color={colors.progress} label="Hero HP" />
+      <View style={styles.row}>
+        <Text style={styles.text}>Attack {heroAttack(state.upgrades, perm)}</Text>
+        <Text style={styles.text}>Speed {heroSpeed(state.upgrades, perm).toFixed(2)}</Text>
+        <Text style={[styles.text, { color: colors.gold }]}>{state.gold.toLocaleString()} gold</Text>
+      </View>
+      <Text style={styles.muted}>HP does not heal. A blackout sends you back to floor 1 with your gold.</Text>
     </View>
+  );
+}
+
+function PrestigeSection({
+  state,
+  onPrestige,
+  onBuy,
+}: {
+  state: GameState;
+  onPrestige: () => void;
+  onBuy: (key: PermanentKey) => void;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const unlocked = canPrestige(state);
+  const showShop = state.prestige.count > 0 || state.prestige.points > 0;
+  if (!unlocked && !showShop) {
+    return (
+      <Text style={[styles.muted, styles.footer]}>
+        Reach floor {DEFAULT_BALANCE.prestigeUnlockFloor} to unlock prestige.
+      </Text>
+    );
+  }
+  return (
+    <>
+      <Text style={styles.section}>Prestige · {state.prestige.points} points</Text>
+      {unlocked && (
+        <ShopButton
+          title={confirming ? 'Tap again to confirm' : `Return to the surface · +${pendingPrestigePoints(state)} points`}
+          sub="Resets floor, gold and upgrades. Permanent upgrades stay."
+          enabled
+          onPress={() => {
+            if (!confirming) return setConfirming(true);
+            setConfirming(false);
+            onPrestige();
+          }}
+        />
+      )}
+      {showShop &&
+        PERMANENT_KEYS.map((key) => (
+          <ShopButton
+            key={key}
+            title={`${PERMANENT_INFO[key].name} · Lv ${state.prestige.upgrades[key]}`}
+            sub={`${PERMANENT_INFO[key].effect} · ${nextPermanentCost(state, key)} points`}
+            enabled={canBuyPermanent(state, key)}
+            onPress={() => onBuy(key)}
+          />
+        ))}
+    </>
+  );
+}
+
+function ReportCard({ report }: { report: DelveReport }) {
+  const lines = [
+    `${report.steps.toLocaleString()} steps`,
+    report.floorsCleared > 0
+      ? `Cleared ${report.floorsCleared} floor${report.floorsCleared === 1 ? '' : 's'}, reaching floor ${report.deepestFloor}`
+      : 'Pressed on along the corridor',
+    report.enemiesDefeated > 0 && `Defeated ${report.enemiesDefeated} enem${report.enemiesDefeated === 1 ? 'y' : 'ies'}`,
+    report.blackouts > 0 && `Blacked out ${report.blackouts === 1 ? 'once' : `${report.blackouts} times`}`,
+  ].filter(Boolean) as string[];
+  return (
+    <View style={[styles.card, styles.reportCard]}>
+      <Text style={styles.label}>While you walked…</Text>
+      {lines.map((l) => (
+        <Text key={l} style={styles.reportLine}>
+          {l}
+        </Text>
+      ))}
+      {report.goldEarned > 0 && (
+        <Text style={[styles.reportLine, { color: colors.gold }]}>+{report.goldEarned.toLocaleString()} gold</Text>
+      )}
+      <Text style={styles.muted}>Now on floor {report.toFloor}</Text>
+    </View>
+  );
+}
+
+function Bar({ value, max, color, label }: { value: number; max: number; color: string; label: string }) {
+  const pct = max > 0 ? Math.min(1, value / max) : 0;
+  return (
+    <View
+      style={styles.barTrack}
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      accessibilityValue={{ min: 0, max, now: value }}
+    >
+      <View style={[styles.barFill, { width: `${pct * 100}%`, backgroundColor: color }]} />
+    </View>
+  );
+}
+
+function ShopButton({ title, sub, enabled, onPress }: { title: string; sub: string; enabled: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      style={[styles.button, !enabled && styles.buttonDisabled]}
+      onPress={onPress}
+      disabled={!enabled}
+      accessibilityRole="button"
+    >
+      <Text style={styles.buttonTitle}>{title}</Text>
+      <Text style={styles.buttonSub}>{sub}</Text>
+    </Pressable>
   );
 }
 
@@ -144,16 +293,18 @@ const styles = StyleSheet.create({
   },
   reportCard: { borderColor: colors.accent },
   notice: { borderColor: colors.gold, gap: 10 },
-  row: { flexDirection: 'row', gap: 12 },
-  stat: { flex: 1 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   label: { color: colors.muted, fontSize: 13, textTransform: 'uppercase', letterSpacing: 1 },
-  big: { color: colors.text, fontSize: 32, fontWeight: '700' },
+  section: { color: colors.muted, fontSize: 13, textTransform: 'uppercase', letterSpacing: 1, marginTop: 8 },
+  big: { color: colors.text, fontSize: 26, fontWeight: '700' },
   text: { color: colors.text, fontSize: 15 },
   muted: { color: colors.muted, fontSize: 14 },
-  statValue: { fontSize: 24, fontWeight: '700' },
   reportLine: { color: colors.text, fontSize: 17 },
   barTrack: { height: 10, backgroundColor: colors.bg, borderRadius: 5, overflow: 'hidden', marginVertical: 4 },
   barFill: { height: '100%', backgroundColor: colors.progress },
+  enemyMarker: { position: 'absolute', top: 0, width: 4, height: '100%', marginLeft: -2 },
+  enemyAhead: { backgroundColor: colors.danger },
+  enemyBeaten: { backgroundColor: colors.muted },
   button: { backgroundColor: colors.accent, borderRadius: 12, padding: 14, alignItems: 'center', gap: 2 },
   buttonDisabled: { backgroundColor: colors.disabled },
   devButton: { backgroundColor: colors.border },

@@ -7,5 +7,6 @@ export const colors = {
   gold: '#F2C14E',
   accent: '#8B5CF6',
   progress: '#4ADE80',
+  danger: '#F87171',
   disabled: '#4B4258',
 };

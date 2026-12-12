@@ -1,0 +1,70 @@
+import {
+  DEFAULT_BALANCE,
+  heroMaxHp,
+  permanentCost,
+  prestigePointsFor,
+  type Balance,
+  type PermanentKey,
+} from './balance';
+import type { GameState } from './types';
+
+export const PERMANENT_KEYS: readonly PermanentKey[] = ['might', 'vigor', 'stride', 'greed'];
+
+export function canPrestige(state: GameState, b: Balance = DEFAULT_BALANCE): boolean {
+  return state.deepestFloor >= b.prestigeUnlockFloor;
+}
+
+/** Points a prestige would pay right now. */
+export function pendingPrestigePoints(state: GameState, b: Balance = DEFAULT_BALANCE): number {
+  return prestigePointsFor(state.deepestFloor, b);
+}
+
+/**
+ * Return to the surface: gold, gold upgrades and position reset; prestige
+ * points are paid for the deepest floor reached. Returns the same state if
+ * prestige isn't unlocked yet.
+ */
+export function prestige(state: GameState, b: Balance = DEFAULT_BALANCE): GameState {
+  if (!canPrestige(state, b)) return state;
+  const upgrades = { attack: 0, hp: 0, speed: 0 };
+  return {
+    ...state,
+    floor: 1,
+    distance: 0,
+    nextEnemy: 0,
+    enemyHp: null,
+    gold: 0,
+    deepestFloor: 1,
+    upgrades,
+    hp: heroMaxHp(upgrades, state.prestige.upgrades, b),
+    prestige: {
+      ...state.prestige,
+      points: state.prestige.points + pendingPrestigePoints(state, b),
+      count: state.prestige.count + 1,
+    },
+  };
+}
+
+export function nextPermanentCost(state: GameState, key: PermanentKey, b: Balance = DEFAULT_BALANCE): number {
+  return permanentCost(state.prestige.upgrades[key], b);
+}
+
+export function canBuyPermanent(state: GameState, key: PermanentKey, b: Balance = DEFAULT_BALANCE): boolean {
+  return state.prestige.points >= nextPermanentCost(state, key, b);
+}
+
+/** Spend prestige points on a permanent upgrade. Returns the same state if unaffordable. */
+export function buyPermanent(state: GameState, key: PermanentKey, b: Balance = DEFAULT_BALANCE): GameState {
+  if (!canBuyPermanent(state, key, b)) return state;
+  const upgrades = { ...state.prestige.upgrades, [key]: state.prestige.upgrades[key] + 1 };
+  const hpGain = heroMaxHp(state.upgrades, upgrades, b) - heroMaxHp(state.upgrades, state.prestige.upgrades, b);
+  return {
+    ...state,
+    hp: state.hp + hpGain,
+    prestige: {
+      ...state.prestige,
+      points: state.prestige.points - nextPermanentCost(state, key, b),
+      upgrades,
+    },
+  };
+}

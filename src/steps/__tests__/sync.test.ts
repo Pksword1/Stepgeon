@@ -1,4 +1,4 @@
-import { floorCost, initialState } from '../../game';
+import { initialState } from '../../game';
 import { FakeStepSource } from '../FakeStepSource';
 import { MAX_SYNC_WINDOW_MS, startOfDay, syncSteps, syncWindow } from '../sync';
 
@@ -28,11 +28,11 @@ describe('syncSteps', () => {
   it('credits steps since the start of today on first sync', async () => {
     const source = new FakeStepSource();
     source.addSteps(5000, new Date('2026-06-14T12:00:00')); // yesterday: ignored
-    source.addSteps(floorCost(1) + 50, new Date('2026-06-15T09:00:00'));
+    source.addSteps(700, new Date('2026-06-15T09:00:00'));
 
     const { state, report, status } = await syncSteps(initialState(), source, NOW);
     expect(status).toBe('ok');
-    expect(report?.steps).toBe(floorCost(1) + 50);
+    expect(report?.steps).toBe(700);
     expect(state.floor).toBe(2);
     expect(state.lastSyncAt).toBe(NOW.toISOString());
   });

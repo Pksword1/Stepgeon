@@ -11,16 +11,18 @@ Also read `AGENTS.md`: it is Expo's own guidance for this SDK (use versioned doc
 - **Steps are never lost.** A failed sync does not advance `lastSyncAt`, so the steps are only delayed.
 
 ## Current loop (keep it tiny)
-steps → progress points (× Boots multiplier) → auto-clear floors (each costs more) → gold per floor → buy **Boots of Striding** (+25% step power per level).
+Each real step moves the hero forward by **Speed** along a linear floor, or, while an enemy blocks the way, is one round of combat (hero deals **Attack**, enemy hits back). Beating an enemy pays gold; **HP** never heals, and at 0 the hero blacks out back to floor 1 (gold and upgrades kept). If both fall on the same step the hero gets the gold, then blacks out. Gold buys Attack / HP / Speed upgrades. Reaching floor 10 unlocks **prestige**: gold, upgrades and position reset for prestige points (scaling with the deepest floor) that buy permanent upgrades (Might, Vigor, Stride, Greed). Design plan: https://claude.ai/artifact/XxBmwCJZpikTioCcCXaZfN
 
 ## Architecture
 ```
 src/app/            Expo Router routes only (_layout.tsx, index.tsx). UI, no game rules.
 src/game/           Pure, deterministic game logic. NO React / React Native imports.
-  balance.ts        Every tuning number and formula lives here.
-  delve.ts          applySteps(state, steps) -> { state, report }
-  upgrades.ts       canBuyBoots / buyBoots
-  state.ts          initialState, versioned serialize/deserialize
+  balance.ts        Every tuning number and formula lives here (DEFAULT_BALANCE; functions take an optional Balance for the sim).
+  delve.ts          applySteps(state, steps) -> { state, report }: walking, combat, blackout (resolved in bulk, same result as step by step)
+  upgrades.ts       canBuyUpgrade / buyUpgrade (attack, hp, speed)
+  prestige.ts       canPrestige / prestige / buyPermanent
+  simulate.ts       seeded pacing simulator (`npm run simulate -- --mean 7000 --days 30`; compare variants with `npm run sweep`)
+  state.ts          initialState, versioned serialize/deserialize (v1 saves migrate)
 src/steps/          Step input
   StepSource.ts     interface (isAvailable, hasPermission, requestPermission, getStepsBetween)
   HealthConnectStepSource.ts   Android implementation (react-native-health-connect)

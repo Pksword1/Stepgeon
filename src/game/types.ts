@@ -1,29 +1,55 @@
-export const STATE_VERSION = 1;
+import type { PermanentLevels, StatLevels } from './balance';
 
-export interface Upgrades {
-  /** Boots of Striding: each level boosts how much progress a step is worth. */
-  boots: number;
+export const STATE_VERSION = 2;
+
+export interface PrestigeState {
+  /** Unspent prestige points. */
+  points: number;
+  /** How many times the player has prestiged. */
+  count: number;
+  /** Permanent upgrade levels: survive prestige. */
+  upgrades: PermanentLevels;
 }
 
 export interface GameState {
   version: typeof STATE_VERSION;
-  /** The floor currently being delved (1-based). */
+  /** The floor the hero is on (1-based). */
   floor: number;
-  /** Progress points accumulated toward clearing `floor`. */
-  floorProgress: number;
+  /** Distance walked into the current floor. */
+  distance: number;
+  /** Index of the next enemy on this floor that hasn't been beaten (= enemy count when all are down). */
+  nextEnemy: number;
+  /** HP of the enemy being fought, or null when the hero is walking. */
+  enemyHp: number | null;
+  /** Current hero HP. Never heals during a run; refills on blackout and prestige. */
+  hp: number;
   gold: number;
+  /** Deepest floor reached in this prestige cycle (unlocks prestige). */
+  deepestFloor: number;
+  /** Gold upgrade levels: reset on prestige. */
+  upgrades: StatLevels;
+  prestige: PrestigeState;
+  /** Lifetime records, never reset. */
+  records: {
+    deepestFloor: number;
+    blackouts: number;
+    enemiesDefeated: number;
+  };
   /** Lifetime steps credited to the game. */
   totalSteps: number;
-  upgrades: Upgrades;
   /** ISO timestamp of the last successful step sync, or null if never synced. */
   lastSyncAt: string | null;
 }
 
+/** What happened during one batch of steps: the "While you walked…" card. */
 export interface DelveReport {
   steps: number;
-  progress: number;
-  floorsCleared: number;
-  goldEarned: number;
   fromFloor: number;
   toFloor: number;
+  /** Deepest floor reached during this batch. */
+  deepestFloor: number;
+  floorsCleared: number;
+  enemiesDefeated: number;
+  goldEarned: number;
+  blackouts: number;
 }

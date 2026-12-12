@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { buyBoots as buyBootsPure, type DelveReport, type GameState } from '@/game';
+import {
+  buyPermanent as buyPermanentPure,
+  buyUpgrade as buyUpgradePure,
+  prestige as prestigePure,
+  type DelveReport,
+  type GameState,
+  type PermanentKey,
+  type StatKey,
+} from '@/game';
 import { loadGame, saveGame } from '@/storage/gameStorage';
 import { getStepSource, syncSteps, type StepSource, type SyncStatus } from '@/steps';
 
@@ -11,7 +19,9 @@ export interface UseGame {
   status: SyncStatus | 'loading';
   source: StepSource;
   sync: () => Promise<void>;
-  buyBoots: () => void;
+  buyUpgrade: (stat: StatKey) => void;
+  buyPermanent: (key: PermanentKey) => void;
+  prestige: () => void;
   requestPermission: () => Promise<void>;
 }
 
@@ -55,14 +65,24 @@ export function useGame(): UseGame {
     return () => sub.remove();
   }, [sync]);
 
-  const buyBoots = useCallback(() => {
-    if (stateRef.current) commit(buyBootsPure(stateRef.current));
-  }, [commit]);
+  const apply = useCallback(
+    (fn: (s: GameState) => GameState) => {
+      if (stateRef.current) commit(fn(stateRef.current));
+    },
+    [commit],
+  );
+
+  const buyUpgrade = useCallback((stat: StatKey) => apply((s) => buyUpgradePure(s, stat)), [apply]);
+  const buyPermanent = useCallback((key: PermanentKey) => apply((s) => buyPermanentPure(s, key)), [apply]);
+  const prestige = useCallback(() => {
+    apply((s) => prestigePure(s));
+    setLastReport(null);
+  }, [apply]);
 
   const requestPermission = useCallback(async () => {
     await source.requestPermission();
     await sync();
   }, [source, sync]);
 
-  return { state, lastReport, status, source, sync, buyBoots, requestPermission };
+  return { state, lastReport, status, source, sync, buyUpgrade, buyPermanent, prestige, requestPermission };
 }
