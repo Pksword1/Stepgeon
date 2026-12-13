@@ -1,0 +1,43 @@
+## MODIFIED Requirements
+
+### Requirement: Saves are versioned and migrated
+Each save SHALL carry a version number. A save from an older version SHALL be migrated to the current shape when loaded, keeping as much progress as the new rules allow. The current version is 8. Version 6 adds worn gear, the bag and the items found on the saved card; version 7 adds the player's settings; version 8 adds the Legacy level.
+
+#### Scenario: Save from the first prototype
+- **GIVEN** a version 1 save from the old progress-points loop
+- **WHEN** it is loaded
+- **THEN** gold, lifetime steps, last sync time and Boots (as Speed levels) are kept, and the hero starts at floor 1
+
+#### Scenario: Save from before per-day step tracking
+- **GIVEN** a version 2 save
+- **WHEN** it is loaded
+- **THEN** all progress is kept with an empty per-day step record
+
+#### Scenario: Save from before the saved card
+- **GIVEN** a version 2 or 3 save
+- **WHEN** it is loaded
+- **THEN** all progress is kept, there is no card, and the save gets a new random seed
+
+#### Scenario: Save from before swing timers
+- **GIVEN** a version 2, 3 or 4 save with the hero in the middle of a fight
+- **WHEN** it is loaded
+- **THEN** all progress is kept, the enemy keeps its HP, and the fight's tick count starts at 0
+
+#### Scenario: Save from before gear
+- **GIVEN** a version 5 save on floor 8 with a card showing
+- **WHEN** it is loaded
+- **THEN** all progress is kept, no gear is worn, the bag is empty and the card lists no items
+
+#### Scenario: Save from before settings
+- **GIVEN** a version 6 save with gear worn and items in the bag
+- **WHEN** it is loaded
+- **THEN** all progress and gear are kept and auto-equip is on
+
+#### Scenario: Save from before Legacy
+- **GIVEN** a version 7 save with Might at level 4 and 30 unspent points
+- **WHEN** it is loaded
+- **THEN** all progress is kept and Legacy is at level 0
+
+#### Scenario: Gear in a save must fit its slot
+- **WHEN** a save says the head slot holds a Wooden Sword, or names an item kind that doesn't exist
+- **THEN** the save is treated as invalid and the app starts a fresh game

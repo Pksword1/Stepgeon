@@ -13,7 +13,7 @@ import {
   type Balance,
 } from '../balance';
 
-const noPerm = { might: 0, vigor: 0, stride: 0, greed: 0 };
+const noPerm = { might: 0, vigor: 0, stride: 0, greed: 0, legacy: 0 };
 const names = (floor: number) => [0, 1, 2].map((i) => enemyType(floor, i).name);
 
 describe('enemy types', () => {

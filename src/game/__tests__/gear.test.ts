@@ -116,7 +116,7 @@ describe('gear stats', () => {
 
   it('adds weapon damage to base Attack before upgrades multiply it', () => {
     const levels = { attack: 2, hp: 0, speed: 0 };
-    const perm = { might: 0, vigor: 0, stride: 0, greed: 0 };
+    const perm = { might: 0, vigor: 0, stride: 0, greed: 0, legacy: 0 };
     expect(heroAttack(levels, perm, DEFAULT_BALANCE, 10)).toBe(20); // (5 + 10) × 1.15² = 19.8
   });
 });
@@ -330,17 +330,17 @@ describe('the card and the save', () => {
     const { equipment: _e, bag: _b, ...rest } = { ...initialState(), floor: 8, deepestFloor: 8 };
     const card = { steps: 10, fromFloor: 8, toFloor: 8, deepestFloor: 8, floorsCleared: 0, enemiesDefeated: 0, goldEarned: 0, blackouts: 0, since: '2026-12-13T08:00:00.000Z' };
     const s = deserialize(JSON.stringify({ ...rest, walkReport: card, version: 5 }));
-    expect(s).toMatchObject({ version: 7, floor: 8, equipment: noEquipment(), bag: [] });
+    expect(s).toMatchObject({ version: 8, floor: 8, equipment: noEquipment(), bag: [] });
     expect(s.walkReport?.itemsFound).toEqual([]);
   });
 
   it('migrates a version 6 save: gear kept, auto-equip on', () => {
     const { settings: _s, ...rest } = { ...initialState(), equipment: { ...noEquipment(), weapon: 'maul:1' }, bag: ['sword:1'] };
     const s = deserialize(JSON.stringify({ ...rest, version: 6 }));
-    expect(s).toMatchObject({ version: 7, equipment: { weapon: 'maul:1' }, bag: ['sword:1'], settings: { autoEquip: true } });
+    expect(s).toMatchObject({ version: 8, equipment: { weapon: 'maul:1' }, bag: ['sword:1'], settings: { autoEquip: true } });
   });
 
-  it('treats a version 7 save without settings as corrupt', () => {
+  it('treats a current-version save without settings as corrupt', () => {
     const { settings: _s, ...rest } = { ...initialState(), gold: 77 };
     expect(deserialize(JSON.stringify(rest)).gold).toBe(0);
   });

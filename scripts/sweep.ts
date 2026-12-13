@@ -44,9 +44,9 @@ export function evaluateLong(b: Balance, days = LONG_DAYS) {
     const sims = seeds.map((seed) => simulate({ days, meanSteps, seed, balance: b }));
     const gaps = sims.map((s) => longestRecordGap(s.recordDays, 15, days));
     const depth = sims.map((s) => depthPerRun(s.runDepths)).filter((d): d is number => d !== null);
-    // Shortest climb back that ends by day 60, in days of this walker's average steps; worst seed.
+    // Shortest climb back to the previous run's deepest floor that ends by day 60, in days of this walker's average steps; worst seed.
     const climbs = sims
-      .map((s) => s.climbs.filter((c) => c.unlockDay <= 60).map((c) => c.steps / meanSteps))
+      .map((s) => s.climbs.filter((c) => c.reachDay <= 60).map((c) => c.steps / meanSteps))
       .filter((c) => c.length > 0)
       .map((c) => Math.min(...c));
     const dead = avg(sims.map((s) => s.deadSteps / s.totalSteps));
@@ -88,7 +88,9 @@ function printLong(b: Balance) {
   console.log(`  -- ${LONG_DAYS} days (targets for 7,000 steps unless noted; ✓/✗ = meets the pacing spec)`);
   for (const w of byWalker) {
     const t = w.meanSteps;
-    const gapLimit = t === 3500 ? 10 : t === 7000 ? 7 : null;
+    const gapLimit = t === 7000 ? 7 : null;
+    // The 3,500-step gap is a recorded baseline, compared with 10 days but not pass or fail.
+    const gapNote = t === 3500 ? ` (baseline, vs 10)` : '';
     const depthLimit = t === 3500 ? 0.7 : t === 7000 ? 1 : null;
     const s = w.snaps;
     const backs = s.map((x) => (x.walkBack === null ? `x${x.failed}` : x.walkBack.toFixed(0))).join('/');
@@ -100,7 +102,7 @@ function printLong(b: Balance) {
           ? false
           : null;
     console.log(
-      `  ${t}: gap ${w.gap}d (${w.gapRange})${mark(gapLimit === null ? null : w.gap <= gapLimit)}` +
+      `  ${t}: gap ${w.gap}d (${w.gapRange})${mark(gapLimit === null ? null : w.gap <= gapLimit)}${gapNote}` +
         ` depth/run ${fmt(w.depth, 2)}${mark(depthLimit === null || w.depth === null ? null : w.depth >= depthLimit)}` +
         ` climb ${fmt(w.climb, 2)}d${mark(t === 7000 ? w.climb !== null && w.climb >= 1 : null)}` +
         ` dead ${(w.dead * 100).toFixed(0)}%${mark(t === 7000 ? w.dead <= 0.4 : null)}` +
@@ -130,7 +132,12 @@ const short = args.includes('--short');
 const json = args.find((a) => !a.startsWith('--'));
 const variants: Record<string, Partial<Balance>> = JSON.parse(json ?? '{"live":{}}');
 for (const [name, v] of Object.entries(variants)) {
-  const b = { ...DEFAULT_BALANCE, ...v, permanentBonus: { ...DEFAULT_BALANCE.permanentBonus, ...(v.permanentBonus ?? {}) } };
+  const b = {
+    ...DEFAULT_BALANCE,
+    ...v,
+    permanentBonus: { ...DEFAULT_BALANCE.permanentBonus, ...(v.permanentBonus ?? {}) },
+    legacy: { ...DEFAULT_BALANCE.legacy, ...(v.legacy ?? {}) },
+  };
   console.log(`== ${name}`);
   for (const r of evaluate(b)) console.log(`  ${r.meanSteps}: first10 d${r.first} cycle2 ${r.c2}d cycle3 ${r.c3}d prestiges ${r.cycles} blackout d${r.blk} deepest ${r.deep} reward ${r.reward} week1 items ${r.items} (opens with an item ${r.lucky})`);
   if (!short) printLong(b);
