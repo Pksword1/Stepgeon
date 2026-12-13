@@ -16,7 +16,7 @@ MVP line (Sam, 2026-12-13): every iteration below, 0 to 9 plus V1 to V3. Iterati
 | 7 | Prestige head starts | S | 2, 5 | Start a run with a starter weapon, then a basic armor set, then components |
 | 8 | Biomes | M | 1, 4 | Floors grouped into biomes with their own enemy roster, loot and colours |
 | 9 | Logbook | M | 8 | Creature (on kill), location (per step in a biome) and item entries; survive prestige; small capped bonuses |
-| V1 | Corridor view | M | 1 | Over-the-shoulder hero in a square corridor (original early-3D look); bobs forward live while the app is open, sped-up replay of synced steps on a later open. Drawing library = native package, new dev APK |
+| V1 | Corridor view. **Done 2026-12-13** (PRs 14 and 15, archived) | M | 1 | Over-the-shoulder hero in a square corridor (original early-3D look); bobs forward live while the app is open, sped-up replay of synced steps on a later open. Drawing library = native package, new dev APK |
 | V2 | Gear on the hero | S to M | 2 | Equipped items change the hero sprite |
 | V3 | Biome looks | S to M | 8 | Wall textures and colours per biome, chests drawn in the corridor |
 
