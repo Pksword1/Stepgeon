@@ -15,7 +15,7 @@ The game state SHALL be saved on the device after every change: each sync, purch
 - **THEN** the upgrade is still there
 
 ### Requirement: Saves are versioned and migrated
-Each save SHALL carry a version number. A save from an older version SHALL be migrated to the current shape when loaded, keeping as much progress as the new rules allow. The current version is 8. Version 6 adds worn gear, the bag and the items found on the saved card; version 7 adds the player's settings; version 8 adds the Legacy level.
+Each save SHALL carry a version number. A save from an older version SHALL be migrated to the current shape when loaded, keeping as much progress as the new rules allow. The current version is 9. Version 6 adds worn gear, the bag and the items found on the saved card; version 7 adds the player's settings; version 8 adds the Legacy level; version 9 adds item rarity, the current floor's chest, and chests and sales on the saved card.
 
 #### Scenario: Save from the first prototype
 - **GIVEN** a version 1 save from the old progress-points loop
@@ -51,6 +51,11 @@ Each save SHALL carry a version number. A save from an older version SHALL be mi
 - **GIVEN** a version 7 save with Might at level 4 and 30 unspent points
 - **WHEN** it is loaded
 - **THEN** all progress is kept and Legacy is at level 0
+
+#### Scenario: Save from before rarities
+- **GIVEN** a version 8 save wearing an Iron Maul with Wooden Boots in the bag and a card showing
+- **WHEN** it is loaded
+- **THEN** all progress is kept, both items are Common, the current floor has no chest, and the card shows no chests or sales
 
 #### Scenario: Gear in a save must fit its slot
 - **WHEN** a save says the head slot holds a Wooden Sword, or names an item kind that doesn't exist
