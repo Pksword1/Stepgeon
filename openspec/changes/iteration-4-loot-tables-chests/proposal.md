@@ -30,6 +30,14 @@ Every enemy drops the same way today: 30% per kill, evenly from the floor's five
 
 **Out of scope:** crafting components (iteration 5), breaking items down, a manual sell button, random events (banes and boons), new item kinds or named unique items, sets (iteration 6), biome loot (iteration 8), proper chest art (V3), re-walk tuning, card wording fixes.
 
+## As built (2026-12-13)
+
+- Sam approved as written, with rarity as Common / Rare / Epic grades.
+- Tuned in the build (see `sweep.md`): sale value is 0.25 × the base enemy gold on the tier's first floor (Common Wooden 1 gold, Rare 3, Epic 8), chest gold 2× the floor's base enemy gold, and chest odds 30% Rare / 8% Epic. The proposal's numbers (sale ×2, chest gold ×5, 40% / 12%) brought the 7,000-step first floor 10 to day 3.4. Enemy loot tables, rarity stats, the chest chance and spot, and the bag cap are as proposed.
+- **Sam's answer (2026-12-13):** chests and rarer loot bring the 3,500-step first floor 10 to day 8.2 (target 10-14). Sam chose to accept this and move the target to day 8-14 rather than make enemies hit harder or tone down the loot. The 7,000-step walker is at day 4.2 (target 4-7).
+- After: 7k first10 d4.2, blackout d1.4, second climb / first 0.62 (was 0.72, now within target), gap 6d, depth/run 12.9, dead 31%, armor reach +2 with Epic sets; walk-back still a known miss.
+- The Gear screen sorts the bag best first and shows "Bag · n / 30"; the floor bar marks a chest in gold and says "next: a treasure chest".
+
 ## Capabilities
 
 ### New Capabilities
@@ -40,6 +48,7 @@ Every enemy drops the same way today: 30% per kill, evenly from the floor's five
 - `randomness`: chest and rarity rolls.
 - `corridor-view`: chests in the corridor.
 - `save-data`: version 9.
+- `pacing`: 3,500-step first floor 10 range moves to day 8-14; luck columns add chests and sales; armor reach measured with Epic sets.
 
 ## Impact
 
