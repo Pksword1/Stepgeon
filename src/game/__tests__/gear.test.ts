@@ -1,5 +1,5 @@
 import { DEFAULT_BALANCE, heroAttack, type Balance } from '../balance';
-import { applySteps, applyStepsWithTimeline, blackout } from '../delve';
+import { applySteps, blackout } from '../delve';
 import { describeItem, floorPool, floorTier, foundLine, gearStats, getItem, noEquipment, takeItem, wearItem, type Equipment } from '../gear';
 import { prestige } from '../prestige';
 import { mergeReports } from '../report';
@@ -126,13 +126,12 @@ describe('drops', () => {
   const LUCKY: Balance = { ...DUNGEON, gear: { ...DEFAULT_BALANCE.gear, dropChance: 1 } };
 
   it('a beaten enemy drops an item of its floor tier, which goes on', () => {
-    const { state, report, timeline } = applyStepsWithTimeline(initialState(LUCKY), 60, LUCKY);
+    const { state, report } = applySteps(initialState(LUCKY), 60, LUCKY);
     expect(report.enemiesDefeated).toBe(1);
     expect(report.itemsFound).toHaveLength(1);
     const item = getItem(report.itemsFound[0]);
     expect(item?.tier).toBe(1);
     expect(state.equipment[item!.slot]).toBe(item!.id);
-    expect(timeline.segments).toContainEqual({ kind: 'drop', item: item!.id });
   });
 
   it('never drops what the hero owns, and nothing once the pool is owned', () => {

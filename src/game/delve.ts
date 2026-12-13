@@ -140,7 +140,6 @@ function resolveSteps(
         s = drop.state;
         if (drop.item) {
           itemsFound.push(drop.item);
-          record?.push({ kind: 'drop', item: drop.item });
           hero = fightStats(s.equipment);
         }
       }

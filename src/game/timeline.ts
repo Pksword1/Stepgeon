@@ -19,8 +19,6 @@ export type Segment =
       outcome: 'won' | 'lost' | 'both' | 'ongoing';
     }
   | { kind: 'stairs'; toFloor: number }
-  /** The enemy just beaten dropped an item (its id). */
-  | { kind: 'drop'; item: string }
   | { kind: 'blackout' };
 
 export interface Timeline {
