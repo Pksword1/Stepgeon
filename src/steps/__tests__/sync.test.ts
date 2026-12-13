@@ -146,6 +146,19 @@ describe('syncSteps with late-arriving steps', () => {
     expect(second.state).toBe(first.state);
   });
 
+  it("reads to the end of today, so a record ending after now counts in full", async () => {
+    const source = new FakeStepSource();
+    source.getStepsBetween = async (start, end) => {
+      // One 32-step record spanning the day, prorated like Health Connect.
+      const dayStart = new Date('2026-06-15T00:00:00').getTime();
+      const dayEnd = new Date('2026-06-16T00:00:00').getTime();
+      const overlap = Math.max(0, Math.min(end.getTime(), dayEnd) - Math.max(start.getTime(), dayStart));
+      return Math.round((32 * overlap) / (dayEnd - dayStart));
+    };
+    const { state } = await syncSteps(initialState(), source, at('2026-06-15T09:00:00'));
+    expect(state.totalSteps).toBe(32);
+  });
+
   it('formats day keys in local time', () => {
     expect(dayKey(at('2026-01-05T23:30:00'))).toBe('2026-01-05');
   });

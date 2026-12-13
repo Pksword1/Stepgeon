@@ -74,7 +74,11 @@ async function countNewSteps(
   let steps = 0;
   const next: Record<string, number> = {};
   for (; day <= today; day = addDays(day, 1)) {
-    const dayEnd = new Date(Math.min(addDays(day, 1).getTime(), now.getTime()));
+    // Read to the end of the day even for today: some apps (Samsung Health)
+    // write one record spanning a long interval, and Health Connect prorates a
+    // record that only partly overlaps the query, so stopping at `now` would
+    // count only part of steps already taken.
+    const dayEnd = addDays(day, 1);
     const key = dayKey(day);
     const total = await source.getStepsBetween(day, dayEnd);
     const credited = ledger[key];
