@@ -6,6 +6,7 @@ import {
   buyUpgrade as buyUpgradePure,
   dismissWalkReport,
   wearItem as wearItemPure,
+  setAutoEquip as setAutoEquipPure,
   prestige as prestigePure,
   type GameState,
   type PermanentKey,
@@ -34,6 +35,8 @@ export interface UseGame {
   dismissReport: () => void;
   /** Wear an item from the bag (by its id). */
   wearItem: (id: string) => void;
+  /** Settings: a higher-tier drop goes straight on (on) or every drop goes to the bag (off). */
+  setAutoEquip: (on: boolean) => void;
   requestPermission: () => Promise<void>;
 }
 
@@ -120,6 +123,7 @@ function useGameState(): UseGame {
   const prestige = useCallback(() => apply((s) => prestigePure(s)), [apply]);
   const dismissReport = useCallback(() => apply(dismissWalkReport), [apply]);
   const wearItem = useCallback((id: string) => apply((s) => wearItemPure(s, id)), [apply]);
+  const setAutoEquip = useCallback((on: boolean) => apply((s) => setAutoEquipPure(s, on)), [apply]);
 
   const requestPermission = useCallback(async () => {
     await source.requestPermission();
@@ -137,6 +141,7 @@ function useGameState(): UseGame {
     prestige,
     dismissReport,
     wearItem,
+    setAutoEquip,
     requestPermission,
   };
 }

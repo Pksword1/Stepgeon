@@ -1,7 +1,7 @@
 import type { PermanentLevels, StatLevels } from './balance';
 import type { Equipment } from './gear';
 
-export const STATE_VERSION = 6;
+export const STATE_VERSION = 7;
 
 export interface PrestigeState {
   /** Unspent prestige points. */
@@ -57,6 +57,13 @@ export interface GameState {
   rng: number;
   /** The "While you walked…" card: every walk since the player last dismissed it, or null. */
   walkReport: WalkReport | null;
+  /** Player settings: kept through blackout and prestige. */
+  settings: Settings;
+}
+
+export interface Settings {
+  /** A dropped item of a higher tier than the worn one goes straight on (otherwise every drop goes to the bag). */
+  autoEquip: boolean;
 }
 
 /** What happened during one batch of steps: the "While you walked…" card. */

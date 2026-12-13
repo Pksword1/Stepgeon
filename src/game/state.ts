@@ -1,9 +1,10 @@
 import { DEFAULT_BALANCE, heroMaxHp, type Balance, type PermanentLevels, type StatLevels } from './balance';
 import { getItem, noEquipment, SLOTS, wornItem, type Equipment } from './gear';
 import { isRngState, seedRng } from './rng';
-import { STATE_VERSION, type GameState, type WalkReport } from './types';
+import { STATE_VERSION, type GameState, type Settings, type WalkReport } from './types';
 
 const noStats = (): StatLevels => ({ attack: 0, hp: 0, speed: 0 });
+export const defaultSettings = (): Settings => ({ autoEquip: true });
 const noPermanent = (): PermanentLevels => ({ might: 0, vigor: 0, stride: 0, greed: 0 });
 
 /** A fresh game. `seed` starts its random numbers; the app passes a random one. */
@@ -30,6 +31,7 @@ export function initialState(b: Balance = DEFAULT_BALANCE, seed = 1): GameState 
     stepLedger: {},
     rng: seedRng(seed),
     walkReport: null,
+    settings: defaultSettings(),
   };
 }
 
@@ -78,6 +80,10 @@ function parseWalkReport(v: unknown, hasItems: boolean): WalkReport | null | und
 }
 
 /** Saved gear: each slot holds null or the id of an item for that slot. */
+function parseSettings(v: unknown): Settings | null {
+  return isRecord(v) && typeof v.autoEquip === 'boolean' ? { autoEquip: v.autoEquip } : null;
+}
+
 function parseEquipment(v: unknown): Equipment | null {
   if (!isRecord(v)) return null;
   const out = noEquipment();
@@ -117,18 +123,20 @@ function migrateV1(d: Record<string, unknown>, newSeed: number): GameState | nul
 }
 
 /**
- * Versions 2 to 6 share a shape. Version 3 adds the per-day step ledger: a
+ * Versions 2 to 7 share a shape. Version 3 adds the per-day step ledger: a
  * version 2 save starts with an empty ledger, so its next sync counts from
  * lastSyncAt as before and then switches to per-day re-reads. Version 4 adds
  * the random-number state (older saves get `newSeed`) and the saved card
  * (older saves have none). Version 5 adds the current fight's swing timer
  * (older saves start it at 0). Version 6 adds gear: worn items and the bag (older
- * saves start with none), and the items found on the card.
+ * saves start with none), and the items found on the card. Version 7 adds the
+ * settings (older saves get the defaults).
  */
-function parseV2toV6(d: Record<string, unknown>, newSeed: number): GameState | null {
+function parseV2toV7(d: Record<string, unknown>, newSeed: number): GameState | null {
   const stepLedger = d.version === 2 ? {} : parseLedger(d.stepLedger);
-  const v4 = d.version === 4 || d.version === 5 || d.version === 6;
-  const v6 = d.version === 6;
+  const v4 = d.version === 4 || d.version === 5 || d.version === 6 || d.version === 7;
+  const v6 = d.version === 6 || d.version === 7;
+  const settings = d.version === 7 ? parseSettings(d.settings) : defaultSettings();
   const equipment = v6 ? parseEquipment(d.equipment) : noEquipment();
   const bag = v6 ? d.bag : [];
   // Version 5 adds the swing timer of the current fight; older fights restart it at 0.
@@ -141,6 +149,7 @@ function parseV2toV6(d: Record<string, unknown>, newSeed: number): GameState | n
   const records = intFields(d.records, ['deepestFloor', 'blackouts', 'enemiesDefeated'] as const);
   if (
     !stepLedger ||
+    !settings ||
     !equipment ||
     !isItemList(bag) ||
     !isRngState(rng) ||
@@ -185,6 +194,7 @@ function parseV2toV6(d: Record<string, unknown>, newSeed: number): GameState | n
     stepLedger,
     rng,
     walkReport,
+    settings,
   };
 }
 
@@ -202,8 +212,8 @@ export function deserialize(raw: string | null | undefined, newSeed = 1): GameSt
     const parsed =
       d.version === 1
         ? migrateV1(d, newSeed)
-        : d.version === 2 || d.version === 3 || d.version === 4 || d.version === 5 || d.version === STATE_VERSION
-          ? parseV2toV6(d, newSeed)
+        : d.version === 2 || d.version === 3 || d.version === 4 || d.version === 5 || d.version === 6 || d.version === STATE_VERSION
+          ? parseV2toV7(d, newSeed)
           : null;
     return parsed ?? fresh();
   } catch {

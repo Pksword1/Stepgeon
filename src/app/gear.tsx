@@ -45,7 +45,9 @@ export default function GearScreen() {
       <Text style={styles.section}>Bag · tap to wear</Text>
       {bag.length === 0 && (
         <Text style={styles.muted}>
-          Empty. Beaten enemies sometimes drop gear: a better piece goes straight on, everything else lands here.
+          {state.settings.autoEquip
+            ? 'Empty. Beaten enemies sometimes drop gear: a higher tier than what you wear goes straight on, everything else lands here.'
+            : 'Empty. Beaten enemies sometimes drop gear, and it all lands here (auto-equip is off in Settings).'}
         </Text>
       )}
       {bag.map((item) => {

@@ -39,7 +39,7 @@ Each beaten enemy SHALL drop an item with a fixed chance (currently 30%), drawn 
 - **THEN** it is an Iron item
 
 ### Requirement: Better drops go straight on
-A dropped item SHALL go straight into its slot when the slot is empty or the item is a higher tier than the worn one; the worn one moves to the bag. Otherwise the dropped item goes to the bag.
+While the auto-equip setting is on (the default), a dropped item SHALL go straight into its slot when the slot is empty or the item is a higher tier than the worn one; the worn one moves to the bag. Otherwise the dropped item goes to the bag. While the setting is off, every dropped item goes to the bag.
 
 #### Scenario: Upgrading a slot
 - **GIVEN** the hero wears a Wooden Sword
@@ -50,6 +50,19 @@ A dropped item SHALL go straight into its slot when the slot is empty or the ite
 - **GIVEN** the hero wears a Wooden Sword
 - **WHEN** a Wooden Maul drops
 - **THEN** the hero still wears the Wooden Sword and the Wooden Maul is in the bag
+
+#### Scenario: Auto-equip turned off
+- **GIVEN** the player turned auto-equip off in Settings and the hero wears a Wooden Sword
+- **WHEN** a Copper Maul drops, or Wooden Boots drop with the feet slot empty
+- **THEN** the hero still wears only the Wooden Sword and the dropped item is in the bag
+
+### Requirement: Settings screen
+A Settings screen, opened from the main screen's header, SHALL hold the auto-equip switch (on by default). Settings SHALL be saved and kept through blackouts and prestige.
+
+#### Scenario: Prestige keeps settings
+- **GIVEN** auto-equip is off
+- **WHEN** the hero blacks out or the player prestiges
+- **THEN** auto-equip is still off
 
 ### Requirement: Swapping gear
 On the Gear screen the player SHALL be able to wear any item in the bag; the item it replaces goes to the bag. Swapping costs nothing and changes no other state.
