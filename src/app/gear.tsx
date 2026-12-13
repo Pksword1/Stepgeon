@@ -8,6 +8,7 @@ import {
   DEFAULT_BALANCE,
   describeItem,
   gearStats,
+  beats,
   getItem,
   RARITIES,
   recipes,
@@ -82,7 +83,7 @@ export default function GearScreen() {
           ))}
         </View>
         {recipes(state, rarity).map((r) => (
-          <RecipeRow key={r.id} recipe={r} onCraft={() => craft(r.id)} />
+          <RecipeRow key={r.id} recipe={r} worn={wornItem(state.equipment, r.item.slot)} onCraft={() => craft(r.id)} />
         ))}
         <Text style={styles.muted}>Rats drop Hide, Goblins Scrap, Ogres Tusk; chests hold some of each. Crafted gear goes straight on. Recipes are for the tier of your deepest floor this run.</Text>
       </View>
@@ -127,15 +128,18 @@ const materialName = (tier: number) => getItem(`sword:${tier}`)?.name.replace(/ 
 const BLOCK_TEXT = { owned: 'Owned', short: 'Need more', tier: 'Go deeper', unknown: '' } as const;
 
 /** One recipe: the item, its stats, its cost, and a Craft button (greyed when it can't be crafted). */
-function RecipeRow({ recipe, onCraft }: { recipe: Recipe; onCraft: () => void }) {
+function RecipeRow({ recipe, worn, onCraft }: { recipe: Recipe; worn: Item | null; onCraft: () => void }) {
   const { item, cost, block } = recipe;
   const ok = block === null;
+  // Crafted gear goes straight on, so warn when it wouldn't beat what is worn.
+  const worse = ok && worn !== null && !beats(item, worn);
   return (
     <View style={styles.recipe}>
       <View style={styles.slotItem}>
         <Text style={[styles.text, { color: rarityColor(item) }]}>{item.name}</Text>
         <Text style={styles.muted}>{describeItem(item)}</Text>
         <Text style={styles.muted}>{componentList(cost)}</Text>
+        {worse && <Text style={styles.warn}>Not better than your {worn.name}</Text>}
       </View>
       <Pressable
         style={[styles.craftButton, !ok && styles.craftOff]}
@@ -196,5 +200,6 @@ const styles = StyleSheet.create({
   recipe: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   craftButton: { backgroundColor: colors.accent, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12, minWidth: 92, alignItems: 'center' },
   craftOff: { backgroundColor: colors.disabled },
+  warn: { color: colors.danger, fontSize: 13 },
   craftText: { color: colors.text, fontSize: 14, fontWeight: '600' },
 });
