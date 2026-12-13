@@ -1,0 +1,67 @@
+schema: spec-driven
+skillsScope: project
+
+# Lasting rules for every OpenSpec change in Stepgeon. Keep this short: one
+# solo developer, one phone, prototype stage.
+context: |
+  Stepgeon is a solo-developer prototype. Keep every artifact short: a proposal
+  fits on one screen, design.md is optional and only for changes with a real
+  technical choice, and tasks are a checklist, not a project plan.
+
+  Specs cannot capture game feel. Any change that affects gameplay (stats,
+  formulas, rewards, combat, floors, upgrades, prestige, the step-to-progress
+  rules, or what the player sees after a walk) is not done until it has been
+  measured with the pacing simulator and played on a real phone.
+
+  Design pillars every change must respect: no screen time while walking, the
+  app answers "what happened while I walked?" at a glance, no background step
+  tracking, and steps are never lost (a failed sync only delays them).
+
+  Decisions already made and ideas already rejected are recorded in
+  openspec/decisions.md. Read it before proposing gameplay changes and do not
+  re-propose a rejected idea unless the proposal says why it is different now.
+
+rules:
+  proposal:
+    - Say whether the change affects gameplay. If it does, list the pacing targets
+      in openspec/specs/pacing/spec.md that it might move, and any new target.
+    - Say whether the change touches native code (new native package, app.json
+      plugins or permissions, SDK bump). That changes the runtime fingerprint, so a
+      new dev APK build is needed before the phone can load updates.
+    - State what is out of scope.
+  specs:
+    - Describe what the player experiences and the rules and numbers they depend on,
+      not file or function names. Tuning numbers are fine in scenarios as examples,
+      but src/game/balance.ts is the source of truth for their current values.
+  tasks:
+    - Every rule in the change gets a unit test task (CLAUDE.md requires a test per
+      game rule and sync edge case).
+    - >-
+      If the change affects gameplay, end tasks.md with a "Pacing and playtest"
+      group containing, in order:
+      (a) run `npm run sweep` (and `npm run simulate` for detail) and record the
+      before and after numbers for 3.5k, 7k and 12k steps a day in the change;
+      (b) confirm the targets in the pacing spec still hold, or update that spec in
+      this change with the reason;
+      (c) get it onto the phone (merge to main publishes an EAS Update to the
+      development channel; a dev APK build is needed first if native code changed)
+      and play it for at least a few real walks;
+      (d) write a short playtest note in the change (what felt right, what felt
+      off). Sam ticks the playtest task; the change is not archived before that.
+    - Always end with `npm run check` passing.
+
+operations:
+  apply:
+    guidance:
+      - Follow CLAUDE.md conventions (pure game logic, balance numbers in balance.ts,
+        bump STATE_VERSION with a migration when the save shape changes).
+      - Open one pull request per change. Merging to main is how a change reaches the
+        phone (it publishes an EAS Update to the development channel only), so the
+        playtest happens after merge; if it goes badly, the fix or revert is the
+        next change. Nothing reaches production before its playtest.
+  archive:
+    guidance:
+      - Archive only after the PR is merged and, for gameplay changes, the playtest
+        task is ticked.
+      - Add a line to openspec/decisions.md for each design decision made or idea
+        rejected during the change.
