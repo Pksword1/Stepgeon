@@ -1,6 +1,6 @@
 import type { PermanentLevels, StatLevels } from './balance';
 
-export const STATE_VERSION = 4;
+export const STATE_VERSION = 5;
 
 export interface PrestigeState {
   /** Unspent prestige points. */
@@ -21,6 +21,8 @@ export interface GameState {
   nextEnemy: number;
   /** HP of the enemy being fought, or null when the hero is walking. */
   enemyHp: number | null;
+  /** Ticks (steps) spent in the current fight, so swing timing carries over between syncs. 0 when walking. */
+  fightTicks: number;
   /** Current hero HP. Never heals during a run; refills on blackout and prestige. */
   hp: number;
   gold: number;

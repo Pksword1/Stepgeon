@@ -8,6 +8,8 @@ import {
   DEFAULT_BALANCE,
   enemyAttack,
   enemyMaxHp,
+  enemySwing,
+  enemyType,
   floorLength,
   heroAttack,
   heroMaxHp,
@@ -28,10 +30,13 @@ import { colors } from '@/theme';
 
 const FAKE_STEP_AMOUNT = 1000;
 
+/** 1.29 → "29%". */
+const pct = (growth: number) => `${Math.round((growth - 1) * 100)}%`;
+
 const STAT_INFO: Record<StatKey, { name: string; effect: string }> = {
-  attack: { name: 'Attack', effect: '+15% damage per step in a fight' },
-  hp: { name: 'HP', effect: '+15% max HP (and current HP)' },
-  speed: { name: 'Speed', effect: '+10% distance per step' },
+  attack: { name: 'Attack', effect: `+${pct(DEFAULT_BALANCE.attackGrowth)} damage per swing` },
+  hp: { name: 'HP', effect: `+${pct(DEFAULT_BALANCE.hpGrowth)} max HP (and current HP)` },
+  speed: { name: 'Speed', effect: `+${pct(DEFAULT_BALANCE.speedGrowth)} distance per step` },
 };
 
 const PERMANENT_INFO: Record<PermanentKey, { name: string; effect: string }> = {
@@ -106,8 +111,11 @@ function FloorCard({ state }: { state: GameState }) {
   const length = floorLength(state.floor);
   const pct = Math.min(1, state.distance / length);
   const fighting = state.enemyHp !== null;
-  const eMax = enemyMaxHp(state.floor, state.nextEnemy);
+  // Only look up the enemy while there is one: after the last enemy the spot index is past the line-up.
+  const eMax = fighting ? enemyMaxHp(state.floor, state.nextEnemy) : 0;
   const enemiesLeft = DEFAULT_BALANCE.enemyPositions.length - state.nextEnemy;
+  const enemyName = enemiesLeft > 0 ? enemyType(state.floor, state.nextEnemy).name : null;
+  const swing = enemiesLeft > 0 ? enemySwing(state.floor, state.nextEnemy) : 1;
   return (
     <View style={styles.card}>
       <Text style={styles.label}>Floor {state.floor} · deepest {state.deepestFloor}</Text>
@@ -133,11 +141,13 @@ function FloorCard({ state }: { state: GameState }) {
       <Text style={styles.muted}>
         {Math.floor(state.distance)} / {length} to the stairs ·{' '}
         {enemiesLeft === 1 ? '1 enemy left' : `${enemiesLeft} enemies left`}
+        {!fighting && enemyName ? ` · next: ${enemyName}` : ''}
       </Text>
       {fighting && (
         <>
           <Text style={styles.text}>
-            Enemy · {state.enemyHp} / {eMax} HP · hits for {enemyAttack(state.floor, state.nextEnemy)}
+            {enemyName} · {state.enemyHp} / {eMax} HP · hits for {enemyAttack(state.floor, state.nextEnemy)}{' '}
+            {swing === 1 ? 'every step' : `every ${swing} steps`}
           </Text>
           <Bar value={state.enemyHp ?? 0} max={eMax} color={colors.danger} label="Enemy HP" />
         </>

@@ -7,6 +7,7 @@ describe('state persistence', () => {
       floor: 4,
       distance: 12.5,
       enemyHp: 7,
+      fightTicks: 3,
       nextEnemy: 1,
       hp: 33,
       gold: 12,
@@ -32,7 +33,7 @@ describe('state persistence', () => {
   it('migrates a version 2 save with an empty step ledger', () => {
     const { stepLedger: _omit, ...rest } = { ...initialState(), gold: 5, lastSyncAt: '2026-12-13T13:52:38.920Z' };
     const s = deserialize(JSON.stringify({ ...rest, version: 2 }));
-    expect(s).toMatchObject({ version: 4, gold: 5, lastSyncAt: '2026-12-13T13:52:38.920Z', stepLedger: {} });
+    expect(s).toMatchObject({ version: 5, gold: 5, lastSyncAt: '2026-12-13T13:52:38.920Z', stepLedger: {} });
   });
 
   it('rejects a malformed step ledger', () => {
@@ -61,7 +62,7 @@ describe('state persistence', () => {
     });
     const s = deserialize(v1);
     expect(s).toMatchObject({
-      version: 4,
+      version: 5,
       floor: 1,
       gold: 77,
       totalSteps: 12_345,
@@ -88,6 +89,19 @@ describe('state persistence', () => {
     expect(deserialize(serialize(saved), 999).rng).toBe(42);
   });
 
+  it('migrates a version 4 save mid-fight: enemy HP kept, swing timer restarts', () => {
+    const { fightTicks: _f, ...rest } = { ...initialState(undefined, 5), distance: 255, enemyHp: 4, nextEnemy: 0, hp: 60 };
+    const s = deserialize(JSON.stringify({ ...rest, version: 4 }));
+    expect(s).toMatchObject({ version: 5, distance: 255, enemyHp: 4, hp: 60, fightTicks: 0, rng: 5 });
+  });
+
+  it('keeps the swing timer of a version 5 fight, and drops it when not fighting', () => {
+    const fighting = { ...initialState(), distance: 255, enemyHp: 4, fightTicks: 3 };
+    expect(deserialize(serialize(fighting)).fightTicks).toBe(3);
+    const walking = { ...initialState(), fightTicks: 3 };
+    expect(deserialize(serialize(walking)).fightTicks).toBe(0);
+  });
+
   it('seeds a fresh game with the new seed', () => {
     expect(deserialize(null, 77)).toEqual(initialState(undefined, 77));
     expect(deserialize('not json', 77).rng).toBe(77);
@@ -95,6 +109,8 @@ describe('state persistence', () => {
 
   it.each([
     ['a negative random state', { rng: -1 }],
+    ['a fractional swing timer', { fightTicks: 1.5 }],
+    ['a missing swing timer', { fightTicks: undefined }],
     ['a fractional random state', { rng: 1.5 }],
     ['a missing random state', { rng: undefined }],
     ['a card without its start time', { walkReport: { ...initialState(), steps: 5 } }],

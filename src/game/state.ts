@@ -15,6 +15,7 @@ export function initialState(b: Balance = DEFAULT_BALANCE, seed = 1): GameState 
     distance: 0,
     nextEnemy: 0,
     enemyHp: null,
+    fightTicks: 0,
     hp: heroMaxHp(upgrades, perm, b),
     gold: 0,
     deepestFloor: 1,
@@ -94,15 +95,18 @@ function migrateV1(d: Record<string, unknown>, newSeed: number): GameState | nul
 }
 
 /**
- * Versions 2 to 4 share a shape. Version 3 adds the per-day step ledger: a
+ * Versions 2 to 5 share a shape. Version 3 adds the per-day step ledger: a
  * version 2 save starts with an empty ledger, so its next sync counts from
  * lastSyncAt as before and then switches to per-day re-reads. Version 4 adds
  * the random-number state (older saves get `newSeed`) and the saved card
- * (older saves have none).
+ * (older saves have none). Version 5 adds the current fight's swing timer
+ * (older saves start it at 0).
  */
-function parseV2toV4(d: Record<string, unknown>, newSeed: number): GameState | null {
+function parseV2toV5(d: Record<string, unknown>, newSeed: number): GameState | null {
   const stepLedger = d.version === 2 ? {} : parseLedger(d.stepLedger);
-  const v4 = d.version === 4;
+  const v4 = d.version === 4 || d.version === 5;
+  // Version 5 adds the swing timer of the current fight; older fights restart it at 0.
+  const fightTicks = d.version === 5 ? d.fightTicks : 0;
   const rng = v4 ? d.rng : seedRng(newSeed);
   const walkReport = v4 ? parseWalkReport(d.walkReport) : null;
   const upgrades = intFields(d.upgrades, ['attack', 'hp', 'speed'] as const);
@@ -112,6 +116,7 @@ function parseV2toV4(d: Record<string, unknown>, newSeed: number): GameState | n
   if (
     !stepLedger ||
     !isRngState(rng) ||
+    !isNonNegInt(fightTicks) ||
     walkReport === undefined ||
     !upgrades ||
     !permanent ||
@@ -138,6 +143,7 @@ function parseV2toV4(d: Record<string, unknown>, newSeed: number): GameState | n
     distance: d.distance,
     nextEnemy: d.nextEnemy,
     enemyHp: d.enemyHp,
+    fightTicks: d.enemyHp === null ? 0 : fightTicks,
     hp: d.hp,
     gold: d.gold,
     deepestFloor: Math.max(d.deepestFloor, d.floor),
@@ -166,8 +172,8 @@ export function deserialize(raw: string | null | undefined, newSeed = 1): GameSt
     const parsed =
       d.version === 1
         ? migrateV1(d, newSeed)
-        : d.version === 2 || d.version === 3 || d.version === STATE_VERSION
-          ? parseV2toV4(d, newSeed)
+        : d.version === 2 || d.version === 3 || d.version === 4 || d.version === STATE_VERSION
+          ? parseV2toV5(d, newSeed)
           : null;
     return parsed ?? fresh();
   } catch {

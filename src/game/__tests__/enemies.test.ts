@@ -1,29 +1,46 @@
-import { DEFAULT_BALANCE, enemyAttack, enemyGold, enemyMaxHp, enemyType, type Balance } from '../balance';
+import { DEFAULT_BALANCE, enemyAttack, enemyGold, enemyMaxHp, enemySwing, enemyType, floorEnemyAttack, floorEnemyGold, type Balance } from '../balance';
 
 const noPerm = { might: 0, vigor: 0, stride: 0, greed: 0 };
-
-// The formulas from before enemy types existed: every enemy was the floor's base enemy.
-const oldHp = (f: number) => Math.max(1, Math.round(10 * 1.25 ** (f - 1)));
-const oldAttack = (f: number) => Math.max(1, Math.round(2 * 1.2 ** (f - 1)));
-const oldGold = (f: number, greed: number) => Math.max(1, Math.round(4 * 1.2 ** (f - 1) * (1 + 0.2 * greed)));
+const names = (floor: number) => [0, 1, 2].map((i) => enemyType(floor, i).name);
 
 describe('enemy types', () => {
-  it('has one Goblin at every spot', () => {
-    expect(DEFAULT_BALANCE.enemyRoster).toHaveLength(DEFAULT_BALANCE.enemyPositions.length);
-    for (let i = 0; i < DEFAULT_BALANCE.enemyPositions.length; i++) {
-      expect(enemyType(1, i).name).toBe('Goblin');
-    }
+  it('cycles three line-ups, every third floor ending with an Ogre', () => {
+    expect(names(1)).toEqual(['Rat', 'Goblin', 'Rat']);
+    expect(names(2)).toEqual(['Goblin', 'Rat', 'Goblin']);
+    expect(names(3)).toEqual(['Rat', 'Goblin', 'Ogre']);
+    expect(names(4)).toEqual(names(1));
+    expect(names(30)).toEqual(names(3));
+    for (const line of DEFAULT_BALANCE.enemyRoster) expect(line).toHaveLength(DEFAULT_BALANCE.enemyPositions.length);
   });
 
-  it('gives exactly the same enemy numbers as before enemy types (floors 1 to 60)', () => {
-    for (let floor = 1; floor <= 60; floor++) {
-      for (let spot = 0; spot < 3; spot++) {
-        expect(enemyMaxHp(floor, spot)).toBe(oldHp(floor));
-        expect(enemyAttack(floor, spot)).toBe(oldAttack(floor));
-        expect(enemyGold(floor, spot, noPerm)).toBe(oldGold(floor, 0));
-        expect(enemyGold(floor, spot, { ...noPerm, greed: 3 })).toBe(oldGold(floor, 3));
-      }
+  it("floor 1's first enemy is a Rat: 6 HP, hits for 1 every tick, pays 2 gold", () => {
+    expect(enemyMaxHp(1, 0)).toBe(6);
+    expect(enemyAttack(1, 0)).toBe(1);
+    expect(enemySwing(1, 0)).toBe(1);
+    expect(enemyGold(1, 0, noPerm)).toBe(2);
+  });
+
+  it("the Goblin matches today's enemy, hitting twice as hard every 2nd tick", () => {
+    expect(enemyMaxHp(1, 1)).toBe(10);
+    expect(enemyGold(1, 1, noPerm)).toBe(4);
+    expect(enemyAttack(1, 1)).toBe(4);
+    expect(enemySwing(1, 1)).toBe(2);
+  });
+
+  it('the Ogre hits for 5 times the base every 4th tick', () => {
+    expect(enemySwing(3, 2)).toBe(4);
+    expect(enemyAttack(3, 2)).toBe(Math.round(floorEnemyAttack(3) * 5));
+    expect(enemyAttack(3, 2)).toBe(14);
+  });
+
+  it("keeps gold per floor about the same as today's single enemy type (within 5% over floors 1 to 30)", () => {
+    let typed = 0;
+    let plain = 0;
+    for (let f = 1; f <= 30; f++) {
+      for (let i = 0; i < 3; i++) typed += enemyGold(f, i, noPerm);
+      plain += 3 * floorEnemyGold(f);
     }
+    expect(Math.abs(typed / plain - 1)).toBeLessThan(0.05);
   });
 
   it('scales the floor numbers by the type multipliers, rounded, never below 1', () => {
@@ -35,19 +52,24 @@ describe('enemy types', () => {
       enemyAttackGrowth: 1,
       enemyBaseGold: 6,
       enemyGoldGrowth: 1,
-      enemyTypes: { brute: { name: 'Brute', hp: 2, attack: 0.5, gold: 3 }, mite: { name: 'Mite', hp: 0.01, attack: 0.01, gold: 0.01 } },
-      enemyRoster: ['brute', 'mite', 'brute'],
+      enemyTypes: {
+        brute: { name: 'Brute', hp: 2, attack: 0.5, gold: 3, swing: 3 },
+        mite: { name: 'Mite', hp: 0.01, attack: 0.01, gold: 0.01, swing: 0 },
+      },
+      enemyRoster: [['brute', 'mite', 'brute']],
     };
     expect(enemyMaxHp(5, 0, b)).toBe(40);
     expect(enemyAttack(5, 0, b)).toBe(2);
     expect(enemyGold(5, 0, noPerm, b)).toBe(18);
+    expect(enemySwing(5, 0, b)).toBe(3);
     expect(enemyMaxHp(5, 1, b)).toBe(1);
     expect(enemyAttack(5, 1, b)).toBe(1);
     expect(enemyGold(5, 1, noPerm, b)).toBe(1);
+    expect(enemySwing(5, 1, b)).toBe(1);
   });
 
-  it('refuses a roster spot with no known type', () => {
-    const b: Balance = { ...DEFAULT_BALANCE, enemyRoster: ['ghost'] };
+  it('refuses a line-up spot with no known type', () => {
+    const b: Balance = { ...DEFAULT_BALANCE, enemyRoster: [['ghost']] };
     expect(() => enemyMaxHp(1, 0, b)).toThrow();
   });
 });

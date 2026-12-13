@@ -4,6 +4,7 @@ import {
   enemyGold,
   enemyMaxHp,
   enemyPosition,
+  enemySwing,
   floorLength,
   heroAttack,
   heroMaxHp,
@@ -25,6 +26,7 @@ export function blackout(state: GameState, b: Balance = DEFAULT_BALANCE): GameSt
     distance: 0,
     nextEnemy: 0,
     enemyHp: null,
+    fightTicks: 0,
     hp: heroMaxHp(state.upgrades, state.prestige.upgrades, b),
   };
 }
@@ -48,6 +50,7 @@ export function applySteps(
   const perm = start.prestige.upgrades;
   const atk = heroAttack(start.upgrades, perm, b);
   const speed = heroSpeed(start.upgrades, perm, b);
+  const heroSwing = Math.max(1, Math.round(b.heroSwing));
   const enemyCount = b.enemyPositions.length;
 
   let s: GameState = start;
@@ -60,20 +63,30 @@ export function applySteps(
 
   while (left > 0) {
     if (s.enemyHp !== null) {
-      // Fight: rounds until one side falls, or until the steps run out.
+      // Fight: each step is a tick. The hero swings every heroSwing ticks and
+      // the enemy every enemySwing ticks, counted from the fight's first tick;
+      // swings on the same tick land together. Resolve ticks until one side
+      // falls, or until the steps run out.
       const eAtk = enemyAttack(s.floor, s.nextEnemy, b);
-      const toKill = Math.ceil(s.enemyHp / atk);
-      const toDie = Math.ceil(s.hp / eAtk);
+      const eSwing = enemySwing(s.floor, s.nextEnemy, b);
+      const t0 = s.fightTicks;
+      const swingsBy = (ticks: number, every: number) => Math.floor(ticks / every);
+      const ticksUntil = (swings: number, every: number) => (swingsBy(t0, every) + swings) * every - t0;
+      const toKill = ticksUntil(Math.ceil(s.enemyHp / atk), heroSwing);
+      const toDie = ticksUntil(Math.ceil(s.hp / eAtk), eSwing);
       const rounds = Math.min(toKill, toDie, left);
       left -= rounds;
-      const enemyHp = Math.max(0, s.enemyHp - rounds * atk);
-      const hp = Math.max(0, s.hp - rounds * eAtk);
-      s = { ...s, enemyHp, hp };
+      const t1 = t0 + rounds;
+      const heroHits = swingsBy(t1, heroSwing) - swingsBy(t0, heroSwing);
+      const enemyHits = swingsBy(t1, eSwing) - swingsBy(t0, eSwing);
+      const enemyHp = Math.max(0, s.enemyHp - heroHits * atk);
+      const hp = Math.max(0, s.hp - enemyHits * eAtk);
+      s = { ...s, enemyHp, hp, fightTicks: t1 };
       if (enemyHp === 0) {
         const gold = enemyGold(s.floor, s.nextEnemy, perm, b);
         goldEarned += gold;
         enemiesDefeated += 1;
-        s = { ...s, gold: s.gold + gold, enemyHp: null, nextEnemy: s.nextEnemy + 1 };
+        s = { ...s, gold: s.gold + gold, enemyHp: null, fightTicks: 0, nextEnemy: s.nextEnemy + 1 };
       }
       if (hp === 0) {
         blackouts += 1;
@@ -93,7 +106,7 @@ export function applySteps(
     }
     left -= needed;
     if (enemyAhead) {
-      s = { ...s, distance: target, enemyHp: enemyMaxHp(s.floor, s.nextEnemy, b) };
+      s = { ...s, distance: target, enemyHp: enemyMaxHp(s.floor, s.nextEnemy, b), fightTicks: 0 };
     } else {
       const floor = s.floor + 1;
       floorsCleared += 1;

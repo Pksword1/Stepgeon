@@ -11,7 +11,7 @@ Also read `AGENTS.md`: it is Expo's own guidance for this SDK (use versioned doc
 - **Steps are never lost.** A failed sync does not advance `lastSyncAt` or the step ledger, so the steps are only delayed. Steps that reach Health Connect late (Samsung Health writes in batches, with the original timestamps) are still credited, because today and yesterday are re-read in full on every sync.
 
 ## Current loop (keep it tiny)
-Each real step moves the hero forward by **Speed** along a linear floor, or, while an enemy blocks the way, is one round of combat (hero deals **Attack**, enemy hits back). Beating an enemy pays gold; **HP** never heals, and at 0 the hero blacks out back to floor 1 (gold and upgrades kept). If both fall on the same step the hero gets the gold, then blacks out. Gold buys Attack / HP / Speed upgrades. Reaching floor 10 unlocks **prestige**: gold, upgrades and position reset for prestige points (scaling with the deepest floor) that buy permanent upgrades (Might, Vigor, Stride, Greed). Design plan: https://claude.ai/artifact/XxBmwCJZpikTioCcCXaZfN
+Each real step is one tick: it moves the hero forward by **Speed** floor units, or, while an enemy blocks the way, is one tick of combat. The hero swings every tick (dealing **Attack**) and each enemy type swings on its own timer (Rat every tick, Goblin every 2nd, Ogre every 4th), counted from the fight's first tick; floors cycle through three enemy line-ups. Beating an enemy pays gold; **HP** never heals, and at 0 the hero blacks out back to floor 1 (gold and upgrades kept). If both fall on the same step the hero gets the gold, then blacks out. Gold buys Attack / HP / Speed upgrades. Reaching floor 10 unlocks **prestige**: gold, upgrades and position reset for prestige points (scaling with the deepest floor) that buy permanent upgrades (Might, Vigor, Stride, Greed). Design plan: https://claude.ai/artifact/XxBmwCJZpikTioCcCXaZfN
 
 ## Changing the game: OpenSpec
 Behavior changes go through [OpenSpec](https://github.com/Fission-AI/OpenSpec) (CLI: `npx openspec`, skills in `.claude/skills/openspec-*`).
@@ -29,7 +29,7 @@ src/app/            Expo Router routes only (_layout.tsx, index.tsx). UI, no gam
 src/game/           Pure, deterministic game logic. NO React / React Native imports.
   balance.ts        Every tuning number and formula lives here (DEFAULT_BALANCE; functions take an optional Balance for the sim).
                     Enemy types (name + HP/attack/gold multipliers) and the roster of which type stands at each spot are data here too.
-  delve.ts          applySteps(state, steps) -> { state, report }: walking, combat, blackout (resolved in bulk, same result as step by step)
+  delve.ts          applySteps(state, steps) -> { state, report }: walking, combat on swing timers, blackout (resolved in bulk, same result as step by step)
   upgrades.ts       canBuyUpgrade / buyUpgrade (attack, hp, speed)
   prestige.ts       canPrestige / prestige / buyPermanent
   report.ts         the saved "While you walked" card: addToWalkReport (adds up syncs) / dismissWalkReport

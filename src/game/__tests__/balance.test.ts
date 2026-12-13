@@ -27,7 +27,7 @@ describe('balance formulas', () => {
     const lv2 = { attack: 2, hp: 2, speed: 2 };
     expect(heroAttack(lv2, noPerm)).toBe(Math.round(5 * 1.15 ** 2));
     expect(heroMaxHp(lv2, noPerm)).toBe(Math.round(100 * 1.15 ** 2));
-    expect(heroSpeed(lv2, noPerm)).toBeCloseTo(1.21);
+    expect(heroSpeed(lv2, noPerm)).toBeCloseTo(1.29 ** 2);
   });
 
   it('permanent upgrades add a flat percentage on top', () => {
@@ -35,7 +35,8 @@ describe('balance formulas', () => {
     expect(heroAttack(none, perm)).toBe(7); // 5 × 1.4
     expect(heroMaxHp(none, perm)).toBe(120);
     expect(heroSpeed(none, perm)).toBeCloseTo(1.2);
-    expect(enemyGold(1, 0, perm)).toBe(Math.round(4 * 1.2));
+    // Floor 1's first enemy is a Rat (×0.6 gold): 4 × 0.6 × 1.2.
+    expect(enemyGold(1, 0, perm)).toBe(Math.round(4 * 0.6 * 1.2));
   });
 
   it('upgrade cost is 10 × 1.4^level', () => {
@@ -45,23 +46,25 @@ describe('balance formulas', () => {
   });
 
   it('floors and enemies scale per floor', () => {
-    expect(floorLength(1)).toBe(600);
-    expect(floorLength(2)).toBe(630);
-    expect(enemyPosition(1, 0)).toBe(180);
-    expect(enemyPosition(1, 2)).toBe(540);
-    expect(enemyMaxHp(1, 0)).toBe(10);
-    expect(enemyMaxHp(2, 0)).toBe(13);
-    expect(enemyAttack(1, 0)).toBe(2);
-    expect(enemyGold(1, 0, noPerm)).toBe(4);
-    expect(enemyMaxHp(10, 0)).toBeGreaterThan(enemyMaxHp(9, 0));
+    expect(floorLength(1)).toBe(900);
+    expect(floorLength(2)).toBe(1080);
+    expect(floorLength(10)).toBe(4644);
+    expect(enemyPosition(1, 0)).toBe(270);
+    expect(enemyPosition(1, 2)).toBe(810);
+    // Spot 1 is a Goblin on floors 1 and 3 (×1 HP, ×2 hit, ×1 gold).
+    expect(enemyMaxHp(1, 1)).toBe(10);
+    expect(enemyMaxHp(3, 1)).toBe(16);
+    expect(enemyAttack(1, 1)).toBe(4);
+    expect(enemyGold(1, 1, noPerm)).toBe(4);
+    expect(enemyMaxHp(10, 1)).toBeGreaterThan(enemyMaxHp(7, 1));
   });
 
   it('prestige points scale with the deepest floor', () => {
     expect(prestigePointsFor(9)).toBe(0);
-    expect(prestigePointsFor(10)).toBe(3);
-    expect(prestigePointsFor(12)).toBe(5);
-    expect(prestigePointsFor(15)).toBe(16);
-    expect(prestigePointsFor(20)).toBe(86);
+    expect(prestigePointsFor(10)).toBe(4);
+    expect(prestigePointsFor(12)).toBe(7);
+    expect(prestigePointsFor(15)).toBe(21);
+    expect(prestigePointsFor(20)).toBe(115);
   });
 
   it('permanent upgrade costs scale', () => {
