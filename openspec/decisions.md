@@ -6,7 +6,7 @@ Short record of what was chosen and what was rejected, so settled questions stay
 
 - 2026-12-13: MVP scope and order are in `roadmap.md` (iterations 0 to 9 plus visual steps V1 to V3). Run-wide prestige multipliers come right after gear (iteration 3); head starts stay after crafting.
 - 2026-12-13: No auto-walk or skip through floors that armor makes harmless. Speed scaling (gold upgrades and Stride-style prestige upgrades) is the intended answer to re-walking: blackouts are normal, and a strong hero crosses early floors in very few steps.
-- 2026-12-13: Pacing targets from the incremental-game design research go into the pacing spec and are measured by the sim from iteration 0.
+- 2026-12-13: The seven pacing targets from the incremental-game design research (listed in `roadmap.md`) go into the pacing spec in iteration 0 and are measured by the sim from then on.
 - 2026-12-13: Randomness is allowed (crit, dodge, drops), using a seeded generator saved in the game state so the sim reproduces each run. This replaces the fixed-only rule of 2026-12-12 for those systems.
 - 2026-12-13: Armor, dodge and crit come only from gear. Attack, HP and Speed stay on the gold upgrade bar.
 - 2026-12-13: Armor is a flat reduction per hit, with no minimum: enough armor fully blocks weak enemies, which guarantees progress through low floors.
