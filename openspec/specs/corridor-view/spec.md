@@ -53,3 +53,11 @@ The corridor SHALL only draw what the delve already decided; the replay and live
 #### Scenario: Leaving during a replay
 - **WHEN** the player leaves the app halfway through a replay
 - **THEN** the saved state already holds the whole walk, and the next open shows the corridor at the current spot
+
+### Requirement: Chests in the corridor
+A treasure chest on the hero's floor SHALL be drawn in the corridor at its spot (placeholder art until V3), the hero stops at it, and opening it shows briefly in the live view and the replay.
+
+#### Scenario: Walking up to a chest
+- **GIVEN** a chest stands ahead on the current floor
+- **WHEN** the hero walks toward it
+- **THEN** the chest is drawn ahead, the hero stops at it, and the next step shows it opening

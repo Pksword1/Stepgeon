@@ -25,10 +25,10 @@
 - [x] 4.1 Sweep luck columns: chests and sales in the first week
 - [x] 4.2 Run `npm run sweep` (and `npm run simulate` for detail); record before and after for 3.5k, 7k and 12k in `sweep.md`
 - [x] 4.3 Confirm the pacing targets hold, or update the pacing spec in this change with the reason
-- [ ] 4.4 Playtest in the Android emulator: a few walks' worth of steps, at least one chest opened, a rare drop and a duplicate sale seen on the card, Gear screen colours
-- [ ] 4.5 Playtest note in this file (what felt right, what felt off); Sam ticks the playtest
-- [ ] 4.6 `roadmap.md` (iteration 4 done) and `decisions.md` updated
-- [ ] 4.7 `npm run check` passes
+- [x] 4.4 Playtest in the Android emulator: a few walks' worth of steps, at least one chest opened, a rare drop and a duplicate sale seen on the card, Gear screen colours
+- [x] 4.5 Playtest note in this file (what felt right, what felt off); Sam ticks the playtest
+- [x] 4.6 `roadmap.md` (iteration 4 done) and `decisions.md` updated
+- [x] 4.7 `npm run check` passes
 
 ## Playtest note (emulator, 2026-12-13)
 
