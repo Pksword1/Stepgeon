@@ -30,6 +30,11 @@ Each beaten enemy SHALL drop an item with its type's drop chance, drawn from the
 - **WHEN** many Ogres and many Rats are beaten on the same floors
 - **THEN** a larger share of the Ogres drop an item, and a larger share of their drops are Rare or Epic
 
+#### Scenario: No duplicates
+- **GIVEN** the hero owns all five Common Wooden items
+- **WHEN** enemies on floors 1 to 4 drop Common items
+- **THEN** the hero still owns one of each, and every such drop was sold for gold
+
 #### Scenario: Deeper floors drop better tiers
 - **WHEN** an enemy on floor 13 drops an item
 - **THEN** it is an Iron item
