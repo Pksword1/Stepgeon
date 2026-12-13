@@ -11,7 +11,10 @@ context: |
   Specs cannot capture game feel. Any change that affects gameplay (stats,
   formulas, rewards, combat, floors, upgrades, prestige, the step-to-progress
   rules, or what the player sees after a walk) is not done until it has been
-  measured with the pacing simulator and played on a real phone.
+  measured with the pacing simulator and playtested. Until the MVP timeline in
+  openspec/roadmap.md (iterations 0 to 9 and V1 to V3) is finished, playtests
+  run in the Android emulator (Sam, 2026-12-13); real-phone playtests resume
+  after the MVP.
 
   Design pillars every change must respect: no screen time while walking, the
   app answers "what happened while I walked?" at a glance, no background step
@@ -43,9 +46,10 @@ rules:
       before and after numbers for 3.5k, 7k and 12k steps a day in the change;
       (b) confirm the targets in the pacing spec still hold, or update that spec in
       this change with the reason;
-      (c) get it onto the phone (merge to main publishes an EAS Update to the
-      development channel; a dev APK build is needed first if native code changed)
-      and play it for at least a few real walks;
+      (c) playtest it: until the MVP timeline is finished, in the Android emulator
+      (dev build on the PC, or the development channel update; a dev APK build is
+      needed first if native code changed), crediting a few walks' worth of steps;
+      after the MVP, on the phone for at least a few real walks;
       (d) write a short playtest note in the change (what felt right, what felt
       off). Sam ticks the playtest task; the change is not archived before that.
     - Always end with `npm run check` passing.
@@ -55,10 +59,10 @@ operations:
     guidance:
       - Follow CLAUDE.md conventions (pure game logic, balance numbers in balance.ts,
         bump STATE_VERSION with a migration when the save shape changes).
-      - Open one pull request per change. Merging to main is how a change reaches the
-        phone (it publishes an EAS Update to the development channel only), so the
-        playtest happens after merge; if it goes badly, the fix or revert is the
-        next change. Nothing reaches production before its playtest.
+      - Open one pull request per change. Merging to main publishes an EAS Update to
+        the development channel only. The playtest (emulator until the MVP is
+        finished, phone after) happens after merge; if it goes badly, the fix or
+        revert is the next change. Nothing reaches production before its playtest.
   archive:
     guidance:
       - Archive only after the PR is merged and, for gameplay changes, the playtest

@@ -17,7 +17,7 @@ Each real step moves the hero forward by **Speed** along a linear floor, or, whi
 Behavior changes go through [OpenSpec](https://github.com/Fission-AI/OpenSpec) (CLI: `npx openspec`, skills in `.claude/skills/openspec-*`).
 - `openspec/specs/` are the living specs: how the game works today (delve, upgrades, prestige, step-sync, save-data, pacing). Read the relevant one before changing behavior.
 - New work starts as a change (`/openspec-propose`): proposal, spec deltas, tasks in `openspec/changes/<name>/`. Sam approves the proposal before code is written; then `/openspec-apply-change`, and `/openspec-archive-change` once it has shipped and been playtested.
-- Gameplay changes always end with pacing sim numbers (`npm run sweep`, targets in `openspec/specs/pacing/spec.md`) and a phone playtest. The rules for every artifact are in `openspec/config.yaml`.
+- Gameplay changes always end with pacing sim numbers (`npm run sweep`, targets in `openspec/specs/pacing/spec.md`) and a playtest (in the Android emulator until the MVP timeline is finished, then on a phone). The rules for every artifact are in `openspec/config.yaml`.
 - `openspec/decisions.md` logs what was decided and rejected, and where the code still differs from the design plan.
 - Bug fixes, tooling and docs that don't change behavior can skip OpenSpec.
 - `.claude/skills/openspec-*` are committed as plain copies (not symlinks) so they work on the Windows clone. After upgrading the CLI, run `npx openspec update` and replace any symlinks it creates with copies.

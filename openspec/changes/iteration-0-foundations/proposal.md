@@ -13,7 +13,7 @@ Iterations 1 to 9 of the MVP roadmap need randomness, several enemy types and a 
 - **Simulator measures them.** `npm run sweep` keeps today's 45-day lines unchanged and adds a 90-day block with one column per target, alternative buy policies (never Attack, never HP, never Speed), and walk-back steps plus distance to floor 1's first enemy on days 30, 60 and 90.
 - Save version 3 → 4 (adds the card and the random state). Older saves migrate with no progress lost.
 
-**Gameplay:** no rule or number changes, so every existing target stays where it is; the before/after sweep must match exactly. The card is a visible UI change, so it still gets a short phone playtest. New targets: the seven above. Main is expected to miss several of them today (record cadence, dead-step share, walk-back, likely depth per run at 3,500); they are recorded as baselines here and fixed in later iterations, not in this one.
+**Gameplay:** no rule or number changes, so every existing target stays where it is; the before/after sweep must match exactly. The card is a visible UI change, so it still gets a short playtest (in the emulator, per Sam's rule until the MVP is finished). New targets: the seven above. Main is expected to miss several of them today (record cadence, dead-step share, walk-back, likely depth per run at 3,500); they are recorded as baselines here and fixed in later iterations, not in this one.
 
 **Native code:** none. No new package or app.json change, so the fingerprint stays the same and the existing dev APK picks it up as an EAS Update.
 
@@ -27,7 +27,7 @@ Iterations 1 to 9 of the MVP roadmap need randomness, several enemy types and a 
 ### Modified Capabilities
 - `delve`: enemies come from enemy types; the While-you-walked card is saved and adds up across syncs until dismissed.
 - `save-data`: version 4 adds the card and the random state; migration from versions 1 to 3.
-- `pacing`: seven new targets, a 90-day sweep and alternative buy policies.
+- `pacing`: seven new targets, a 90-day sweep and alternative buy policies; playtests run in the emulator until the MVP is finished.
 
 ## Impact
 

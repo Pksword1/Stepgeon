@@ -65,3 +65,16 @@ A 3,500-step walker SHALL reach each milestone (first floor 10, and lifetime dee
 #### Scenario: Walker spread
 - **WHEN** the 90-day sweep runs
 - **THEN** the largest 3,500 / 12,000 day ratio across those milestones is 3.0 or less
+
+### Requirement: Feel is confirmed in a playtest
+A change that affects gameplay SHALL be playtested for at least a few walks' worth of steps before it is archived, and the result noted in the change. Until the MVP timeline is finished the playtest runs in the Android emulator; after it, on a real phone with real walks. Passing the simulator targets is necessary but not enough.
+
+#### Scenario: Playtest note
+- **WHEN** a gameplay change is ready to archive
+- **THEN** its tasks include a ticked playtest task and a short note on how it felt
+
+## REMOVED Requirements
+
+### Requirement: Feel is confirmed on a phone
+**Reason**: Until the MVP timeline is finished, playtests run in the Android emulator (Sam, 2026-12-13); replaced by "Feel is confirmed in a playtest".
+**Migration**: Phone playtests return after the MVP under the new requirement.

@@ -25,7 +25,7 @@
 
 - [x] 5.1 Run `npm run sweep` on main and on this branch and record both for 3,500, 7,000 and 12,000 steps; the 45-day lines must match exactly
 - [x] 5.2 Confirm the existing pacing targets still hold (they must, as nothing changed) and that the new targets are in the pacing spec
-- [ ] 5.3 Merge to main (EAS Update to the development channel; no native change, so no new dev APK) and play a few real walks, checking that the card adds up across opens and survives closing the app
+- [ ] 5.3 Merge to main (EAS Update to the development channel; no native change, so no new dev APK) and playtest in the Android emulator (Sam's rule until the MVP is finished): credit a few walks' worth of steps and check that the card adds up across opens and survives closing the app
 - [ ] 5.4 Write a short playtest note in this change (Sam ticks the playtest)
 - [x] 5.5 `npm run check` passes
 

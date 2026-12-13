@@ -5,6 +5,7 @@ Short record of what was chosen and what was rejected, so settled questions stay
 ## Decided
 
 - 2026-12-13: Buying an HP or Vigor level mid-run also raises current HP by the same amount. Sam accepted this for now, even though repeated buys act like healing.
+- 2026-12-13: Until the MVP timeline (iterations 0 to 9 and V1 to V3) is finished, playtests happen in the Android emulator instead of on the phone. Phone playtests come back after the MVP.
 - 2026-12-13: Adopt OpenSpec for game changes. Every gameplay change includes pacing sim numbers and a phone playtest before it is archived.
 - 2026-12-12: Tuned numbers (PR 2): hero ATK 5 / HP 100 / SPD 1; upgrades +15% / +15% / +10% compounding, cost 10 × 1.4^level; enemy HP 10 (+25%/floor), ATK 2 (+20%), gold 4 (+20%); floor 600 (+5%); 3 enemies at 30/60/90%. Prestige points floor(3 × 1.4^(deepest − 10)); permanent upgrades +20% (Stride +10%), cost ceil(1.6^level).
 - 2026-12-12: No healing (per step or between floors) for now. It may come later as an upgrade or prestige upgrade.
