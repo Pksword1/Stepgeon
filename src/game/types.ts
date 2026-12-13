@@ -1,6 +1,6 @@
 import type { PermanentLevels, StatLevels } from './balance';
 
-export const STATE_VERSION = 2;
+export const STATE_VERSION = 3;
 
 export interface PrestigeState {
   /** Unspent prestige points. */
@@ -39,6 +39,13 @@ export interface GameState {
   totalSteps: number;
   /** ISO timestamp of the last successful step sync, or null if never synced. */
   lastSyncAt: string | null;
+  /**
+   * Step totals already credited, per local day ("YYYY-MM-DD"), for the recent
+   * days that are re-read on each sync. Health Connect can receive steps late
+   * with earlier timestamps (Samsung Health writes in batches); re-reading the
+   * whole day and crediting only the increase means those steps still count.
+   */
+  stepLedger: Record<string, number>;
 }
 
 /** What happened during one batch of steps: the "While you walked…" card. */
