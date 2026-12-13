@@ -7,7 +7,7 @@ Also read `AGENTS.md`: it is Expo's own guidance for this SDK (use versioned doc
 ## Design pillars
 - **No screen time while walking.** This is the opposite of Pokémon GO: the phone stays in a pocket. All progress happens on the next app open.
 - **Glanceable.** Opening the app should answer "what happened while I walked?" in a second (the "While you walked…" card).
-- **No background service.** There are no background step tracking jobs. Health Connect already records steps, and we read the aggregate on open/foreground.
+- **No background service.** There are no background step tracking jobs. Health Connect already records steps, and we read the aggregate on open/foreground (and every 15 s while the app stays in the foreground, so the corridor can show steps live).
 - **Steps are never lost.** A failed sync does not advance `lastSyncAt` or the step ledger, so the steps are only delayed. Steps that reach Health Connect late (Samsung Health writes in batches, with the original timestamps) are still credited, because today and yesterday are re-read in full on every sync.
 
 ## Current loop (keep it tiny)
@@ -29,7 +29,8 @@ src/app/            Expo Router routes only (_layout.tsx, index.tsx). UI, no gam
 src/game/           Pure, deterministic game logic. NO React / React Native imports.
   balance.ts        Every tuning number and formula lives here (DEFAULT_BALANCE; functions take an optional Balance for the sim).
                     Enemy types (name + HP/attack/gold multipliers) and the roster of which type stands at each spot are data here too.
-  delve.ts          applySteps(state, steps) -> { state, report }: walking, combat on swing timers, blackout (resolved in bulk, same result as step by step)
+  delve.ts          applySteps(state, steps) -> { state, report }: walking, combat on swing timers, blackout (resolved in bulk, same result as step by step).
+                    applyStepsWithTimeline also returns the timeline (timeline.ts): walk / fight / stairs / blackout segments, capped, never saved
   upgrades.ts       canBuyUpgrade / buyUpgrade (attack, hp, speed)
   prestige.ts       canPrestige / prestige / buyPermanent
   report.ts         the saved "While you walked" card: addToWalkReport (adds up syncs) / dismissWalkReport
@@ -44,8 +45,12 @@ src/steps/          Step input
   sync.ts           syncSteps(state, source, now): re-reads each local day from (day of lastSyncAt - 1) to today and credits the
                     increase over state.stepLedger[day]; days with no ledger entry count from lastSyncAt (or start of today). Capped at 30 days
   index.ts          getStepSource(): HC on Android, Fake elsewhere (HC is require()'d lazily)
+src/corridor/       The corridor view (UI side; the only Skia code)
+  playback.ts       pure: timeline -> timed plan (live at walking pace, or a replay capped at 6 s) and the view at any moment
+  draw.ts           draws one frame with Skia (placeholder vector art)
+  CorridorCanvas.tsx  the component (rAF loop, overlay, tap to skip); CorridorView.web.tsx loads CanvasKit first
 src/storage/        AsyncStorage persistence (gameStorage.ts)
-src/hooks/useGame.ts  Glue: load, sync on mount and on AppState 'active', persist each change
+src/hooks/useGame.ts  Glue: load, sync on mount, on AppState 'active' and every 15 s while active, persist each change, hand each sync's timeline to the corridor
 src/theme.ts        Colours
 ```
 
@@ -61,7 +66,8 @@ src/theme.ts        Colours
 ## Platform notes
 - Health Connect: `READ_STEPS` permission and `minSdkVersion 26` (set with `expo-build-properties`). The plugin `react-native-health-connect` adds the rationale intent and activity-alias.
 - Expo Go is **not** supported, because the app has native modules. Use the dev client build (`expo-dev-client`).
-- The web preview uses `FakeStepSource`, with a "+1000 fake steps" button.
+- The web preview uses `FakeStepSource`, with a "+1000 fake steps" button. `npm run web` copies Skia's `canvaskit.wasm` into `public/` first.
+- Skia (`@shopify/react-native-skia`) draws the corridor. It is a native module: changing its version needs a new dev build.
 
 ## EAS
 - Project: `@symboleft/stepgeon` (projectId `3da781fe-811a-45c0-abd3-8657687733ed`), Android package `com.symboleft.stepgeon`.

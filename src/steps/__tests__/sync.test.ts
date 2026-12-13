@@ -30,9 +30,10 @@ describe('syncSteps', () => {
     source.addSteps(5000, new Date('2026-06-14T12:00:00')); // yesterday: ignored
     source.addSteps(700, new Date('2026-06-15T09:00:00'));
 
-    const { state, report, status } = await syncSteps(initialState(), source, NOW);
+    const { state, report, status, timeline } = await syncSteps(initialState(), source, NOW);
     expect(status).toBe('ok');
     expect(report?.steps).toBe(700);
+    expect(timeline?.segments[0]).toMatchObject({ kind: 'walk', floor: 1, steps: 270, enemyAhead: 'rat' });
     expect(state.totalSteps).toBe(700);
     expect(state.distance).toBeGreaterThan(0);
     expect(state.lastSyncAt).toBe(NOW.toISOString());
@@ -54,7 +55,7 @@ describe('syncSteps', () => {
     const source = new FakeStepSource({ granted: false });
     const start = initialState();
     const result = await syncSteps(start, source, NOW);
-    expect(result).toEqual({ state: start, report: null, status: 'no-permission' });
+    expect(result).toEqual({ state: start, report: null, timeline: null, status: 'no-permission' });
   });
 
   it('reports unavailable providers', async () => {
