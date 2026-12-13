@@ -7,7 +7,7 @@ Sets the pacing targets the balance numbers must hit for real walkers, measured 
 ## Requirements
 
 ### Requirement: Targets are measured with the simulator
-Pacing SHALL be measured with `npm run sweep`: 3,500, 7,000 and 12,000-step walkers, 5 seeds, 3 app opens a day, the cheapest upgrade bought on every open, the gear the game puts on by itself (no swaps), and prestige after a day with no new deepest floor. A change that affects gameplay SHALL record the sweep output before and after.
+Pacing SHALL be measured with `npm run sweep`: 3,500, 7,000 and 12,000-step walkers, 5 seeds, 3 app opens a day, the cheapest upgrade bought on every open, the gear the game puts on by itself (no swaps), the best gear upgrade it can afford crafted on every open (rarest first), and prestige after a day with no new deepest floor. A change that affects gameplay SHALL record the sweep output before and after.
 
 #### Scenario: Checking a balance change
 - **WHEN** a change touches a stat, formula, reward or rule
@@ -23,7 +23,7 @@ Pacing SHALL be measured with `npm run sweep`: 3,500, 7,000 and 12,000-step walk
 
 #### Scenario: Luck columns
 - **WHEN** the sweep runs
-- **THEN** it prints, per walker, the items found and kept in the first week, the share of first-week walks of 1,000+ steps that found an item, and the chests opened and items sold in the first week
+- **THEN** it prints, per walker, the items found and kept in the first week, the share of first-week walks of 1,000+ steps that found an item, the chests opened and items sold in the first week, and the items crafted in the first week
 
 ### Requirement: Every walk pays off
 For every walker, every app open with 1,000 or more new steps SHALL defeat at least one enemy.
@@ -37,21 +37,21 @@ A 7,000-step walker SHALL black out for the first time on day 1 or 2.
 
 #### Scenario: Early blackout
 - **WHEN** the sweep runs
-- **THEN** the 7,000-step "blackout" day is between 1.0 and 2.9 (currently 1.4)
+- **THEN** the 7,000-step "blackout" day is between 1.0 and 2.9 (currently 2.0)
 
 ### Requirement: First prestige within a week
-A 7,000-step walker SHALL first reach floor 10 between day 4 and day 7, and a 3,500-step walker between day 8 and day 14. (Until iteration 4 the 3,500-step range was day 10 to 14; chests and rarer loot bring a slow walker's first prestige about two days forward, and Sam accepted that, since keeping slow and fast walkers level is not a goal.)
+A 7,000-step walker SHALL first reach floor 10 between day 3.5 and day 7, and a 3,500-step walker between day 6 and day 14. (Until iteration 4 the 3,500-step range was day 10 to 14, and until iteration 5 the ranges were day 4-7 and 8-14. Chests and rarer loot, then crafting, each bring the first prestige forward, and Sam accepted that both times rather than make enemies tougher.)
 
 #### Scenario: Time to unlock prestige
 - **WHEN** the sweep runs
-- **THEN** the 7,000-step "first10" day is between 4 and 7 (currently 4.2) and the 3,500-step one is between 8 and 14 (currently 8.2)
+- **THEN** the 7,000-step "first10" day is between 3.5 and 7 (currently 3.8) and the 3,500-step one is between 6 and 14 (currently 6.6)
 
 ### Requirement: Prestige speeds up the next climb
 After one prestige, the climb back to floor 10 SHALL take about 40% less time than the first climb for a 7,000-step walker (between 50% and 70% of the first climb's days).
 
 #### Scenario: Second climb
 - **WHEN** the sweep runs
-- **THEN** the 7,000-step "cycle2" days divided by "first10" days is between 0.5 and 0.7 (currently 2.6 / 4.2 ≈ 0.62)
+- **THEN** the 7,000-step "cycle2" days divided by "first10" days is between 0.5 and 0.7 (currently 2.8 / 3.8 ≈ 0.74 on the sweep's 5 seeds, a known miss for iteration 7's head starts; 0.70 over 20 seeds)
 
 ### Requirement: New deepest floors keep coming
 After day 14, the longest stretch of days with no new lifetime deepest floor SHALL be at most 7 days for a 7,000-step walker. For a 3,500-step walker the stretch is recorded and compared with 10 days, but is not pass or fail: it reaches about floor 15 in 90 days and earns too few prestige points for Legacy to move its record. The result depends on the simulator's "prestige after one day with no new deepest floor" rule.

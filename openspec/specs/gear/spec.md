@@ -14,7 +14,7 @@ The hero SHALL have four gear slots: weapon, head, body and feet, each empty or 
 - **THEN** all four slots are empty, the bag is empty, and the hero swings every step with bare hands
 
 ### Requirement: Items have fixed stats
-Every item SHALL be one of five kinds (Sword, Maul, Helm, Mail, Boots) in a material tier and a rarity (Common, Rare or Epic), and its stats SHALL follow from its kind, tier and rarity alone, never rolled. Attack and armor grow with the tier (currently 12% per floor, 4 floors per tier); dodge and crit grow a point per tier. A Rare item multiplies the Common one's attack and armor and adds points to the dodge or crit it already has; an Epic one more so (currently ×1.25 and +2 points for Rare, ×1.5 and +4 points for Epic). Tiers are named Wooden, Copper, Bronze, Iron, Steel, Silver, Mithril, Runed, Obsidian, Dragon, then Dragon +1, Dragon +2 …; a Rare or Epic item's name starts with its rarity ("Rare Iron Maul").
+Every item SHALL be one of five kinds (Sword, Maul, Helm, Mail, Boots) in a material tier and a rarity (Common, Rare or Epic), and its stats SHALL follow from its kind, tier and rarity alone, never rolled. Attack and armor grow with the tier (currently 12% per floor, 4 floors per tier); dodge and crit grow a point per tier. A Rare item multiplies the Common one's attack and armor and adds points to the dodge or crit it already has (as dodge for Mail, which has neither); an Epic one more so (currently ×1.25 and +2 points for Rare, ×1.5 and +4 points for Epic). Tiers are named Wooden, Copper, Bronze, Iron, Steel, Silver, Mithril, Runed, Obsidian, Dragon, then Dragon +1, Dragon +2 …; a Rare or Epic item's name starts with its rarity ("Rare Iron Maul").
 
 #### Scenario: The Wooden tier
 - **WHEN** the player looks at the Common Wooden items
@@ -53,7 +53,7 @@ Each beaten enemy SHALL drop an item with its type's drop chance, drawn from the
 - **THEN** it is an Iron item
 
 ### Requirement: Better drops go straight on
-While the auto-equip setting is on (the default), a dropped item SHALL go straight into its slot when the slot is empty, or the item is a higher tier than the worn one, or the same tier and a higher rarity; the worn one moves to the bag. Otherwise the dropped item goes to the bag. While the setting is off, every dropped item goes to the bag.
+While the auto-equip setting is on (the default), a dropped item SHALL go straight into its slot when the slot is empty or it beats the worn one; the worn one moves to the bag. A weapon beats the worn one when it is a higher tier, or the same tier and a higher rarity. An armor piece beats the worn one when it has more armor, or the same armor and more dodge plus crit. Otherwise the dropped item goes to the bag. While the setting is off, every dropped item goes to the bag.
 
 #### Scenario: Upgrading a slot
 - **GIVEN** the hero wears a Wooden Sword
@@ -69,6 +69,11 @@ While the auto-equip setting is on (the default), a dropped item SHALL go straig
 - **GIVEN** the hero wears a Wooden Sword
 - **WHEN** a Wooden Maul drops
 - **THEN** the hero still wears the Wooden Sword and the Wooden Maul is in the bag
+
+#### Scenario: Lower tier, better stats
+- **GIVEN** the hero wears Bronze Boots
+- **WHEN** Epic Copper Boots drop with more dodge than the Bronze Boots and the same armor
+- **THEN** the hero wears the Epic Copper Boots and the Bronze Boots are in the bag
 
 #### Scenario: Auto-equip turned off
 - **GIVEN** the player turned auto-equip off in Settings and the hero wears a Wooden Sword
@@ -126,3 +131,10 @@ The Gear screen and the "While you walked…" card SHALL show each item's rarity
 #### Scenario: Gear screen
 - **GIVEN** the hero wears an Epic Copper Maul
 - **THEN** the weapon slot reads "Epic Copper Maul" in the Epic colour
+
+### Requirement: Rarity always shows
+A Rare or Epic item SHALL differ from the Common one of the same kind and tier in a stat the player can see, even at the lowest tiers. A kind with no dodge or crit of its own (Mail) gets the rarity's points as dodge (currently +2% for Rare and +4% for Epic).
+
+#### Scenario: Wooden Mail
+- **WHEN** comparing Common, Rare and Epic Wooden Mail
+- **THEN** all three have 1 armor, and the Rare has 2% dodge and the Epic 4%
