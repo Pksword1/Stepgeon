@@ -1,15 +1,15 @@
 # Tasks
 
-## 1. Gear and chests
+## 1. Items and drops
 
-- [ ] 1.1 Add slots, the chest item list (materials, Sword / Maul, armor pieces, growth, caps, crit multiplier) to `balance.ts` and a pure `gear.ts`; verify with tests for the first four chests, the floor 13 chest, names past the material list, and gear stats adding up with caps
-- [ ] 1.2 Open each floor's chest once per run in `delve.ts` and put the item on (the old one to the bag); verify with tests for first clear, replacing, no chest after a blackout, chests again after prestige, and the report's items
-- [ ] 1.3 Swapping from the bag (`wearItem`); verify with tests (swap back, unknown item ignored)
+- [ ] 1.1 Item kinds, material tiers, growth, drop chance, caps and crit multiplier in `balance.ts`, and a pure `gear.ts` (item ids like "maul:3"); verify with tests for the Wooden tier, the Iron Maul, names past the material list, unknown ids, and gear stats adding up with caps
+- [ ] 1.2 Drops on a kill in `delve.ts` (chance, then an even pick from the floor's pool minus what the hero owns); a better tier goes on, the rest to the bag; verify with tests for a drop, no duplicates, a full pool dropping nothing, deeper tiers, upgrade vs. bag, and the report's items
+- [ ] 1.3 Swapping from the bag (`wearItem`); verify with tests (swap back, fill an empty slot, an item not in the bag is ignored)
 
 ## 2. Combat stats
 
-- [ ] 2.1 Fights roll dodge and crit per swing from the saved random state (hero's swing first), armor takes a flat amount off each enemy hit down to 0, the weapon sets the hero's swing; verify with tests for every scenario in the delve and randomness deltas, including bulk = step by step with dodge and crit on both sides and a fight split across serialize / deserialize
-- [ ] 2.2 Enemy dodge and crit (Rat 10% dodge, Goblin 10% crit) and the enemy growth retune; update balance and enemy tests
+- [ ] 2.1 Fights roll dodge and crit per swing from the saved random state (hero's swing first), armor takes a flat amount off each enemy hit down to 0, the weapon sets the hero's swing; verify with tests for every scenario in the delve and randomness deltas, including bulk = step by step with dodge, crit and drops, and a fight split across serialize / deserialize
+- [ ] 2.2 Enemy dodge and crit (Rat 10% dodge, Goblin 10% crit) and the retune (base HP 12, growth 26% / 22%); update balance and enemy tests
 
 ## 3. Save, prestige, card
 
@@ -19,13 +19,14 @@
 
 ## 4. Screens
 
-- [ ] 4.1 Gear screen (Expo Router route): four slots with each item's stats, the bag, tap to wear; a Gear button on the main screen; Armor, Dodge and Crit on the hero card; verify in the web preview with fake steps
+- [ ] 4.1 One game shared by every screen (a provider in the root layout); Gear screen (Expo Router route): four slots with each item's stats, the bag, tap to wear; a Gear button and Armor, Dodge and Crit on the hero card; the enemy line shows dodge and crit; verify in the web preview with fake steps
 
 ## 5. Pacing and playtest
 
-- [ ] 5.1 Walk-back measured to the frontier, and the armor-reach check, in the simulator and sweep; test both
+- [ ] 5.1 Simulator and sweep: walk-back to the frontier, items found in the first week, armor reach, no walker spread; test the new measures
 - [ ] 5.2 Run `npm run sweep` on main and on this branch and record both for 3,500, 7,000 and 12,000 steps in `sweep.md`
 - [ ] 5.3 Confirm which pacing targets hold and which still miss; update the pacing spec's "currently" numbers in this change if they moved
-- [ ] 5.4 Merge to main (EAS Update to the development channel; no native change) and playtest in the Android emulator: credit a few walks' worth of steps with Health Connect Toolbox, check that chests show on the card, the Gear screen swaps items, a Maul swings every 3rd step, and armor shows on the hero card
-- [ ] 5.5 Write a short playtest note in this change (Sam ticks the playtest)
-- [ ] 5.6 `npm run check` passes
+- [ ] 5.4 Update `roadmap.md` (iteration 2 and 4 split, target 7 removed) and log the decisions in `decisions.md`
+- [ ] 5.5 Merge to main (EAS Update to the development channel; no native change) and playtest in the Android emulator: credit a few walks' worth of steps with Health Connect Toolbox, check that drops show on the card, the Gear screen swaps items, a Maul swings every 3rd step, and armor shows on the hero card
+- [ ] 5.6 Write a short playtest note in this change (Sam ticks the playtest)
+- [ ] 5.7 `npm run check` passes

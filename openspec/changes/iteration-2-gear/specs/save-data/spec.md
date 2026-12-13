@@ -26,8 +26,8 @@ Each save SHALL carry a version number. A save from an older version SHALL be mi
 #### Scenario: Save from before gear
 - **GIVEN** a version 5 save on floor 8 with a card showing
 - **WHEN** it is loaded
-- **THEN** all progress is kept, no gear is worn, the bag is empty, the card lists no items, and chests for floors already cleared this run do not open again
+- **THEN** all progress is kept, no gear is worn, the bag is empty and the card lists no items
 
 #### Scenario: Gear in a save must fit its slot
-- **WHEN** a save says the head slot holds the item from floor 1's chest (a weapon)
+- **WHEN** a save says the head slot holds a Wooden Sword, or names an item kind that doesn't exist
 - **THEN** the save is treated as invalid and the app starts a fresh game

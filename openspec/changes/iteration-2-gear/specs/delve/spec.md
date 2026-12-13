@@ -49,17 +49,17 @@ Every enemy SHALL be an instance of an enemy type. A type has a name, multiplier
 | Goblin | ×1 | ×2 | ×1 | every 2nd tick | 0 | 10% |
 | Ogre | ×2.2 | ×5 | ×2.5 | every 4th tick | 0 | 0 |
 
-Line-ups: floors 1, 4, 7 … have Rat, Goblin, Rat; floors 2, 5, 8 … have Goblin, Rat, Goblin; floors 3, 6, 9 … have Rat, Goblin, Ogre. The floor's base enemy grows 26% in HP and 22% in hit damage per floor.
+Line-ups: floors 1, 4, 7 … have Rat, Goblin, Rat; floors 2, 5, 8 … have Goblin, Rat, Goblin; floors 3, 6, 9 … have Rat, Goblin, Ogre. The floor 1 base enemy has 12 HP, hits for 2 and pays 4 gold, and grows 26% in HP, 22% in hit damage and 20% in gold per floor.
 
 #### Scenario: Floor 1's first enemy
-- **GIVEN** the floor 1 base enemy has 10 HP, hits for 2 and pays 4 gold
+- **GIVEN** the floor 1 base enemy has 12 HP, hits for 2 and pays 4 gold
 - **WHEN** the hero meets the first enemy on floor 1
-- **THEN** it is a Rat with 6 HP that hits for 1 every tick, pays 2 gold and dodges 10% of the hero's swings
+- **THEN** it is a Rat with 7 HP that hits for 1 every tick, pays 2 gold and dodges 10% of the hero's swings
 
 #### Scenario: Goblin matches today's enemy
-- **GIVEN** the floor 1 base enemy has 10 HP, hits for 2 and pays 4 gold
+- **GIVEN** the floor 1 base enemy has 12 HP, hits for 2 and pays 4 gold
 - **WHEN** the hero meets the Goblin in the middle of floor 1
-- **THEN** it has 10 HP and pays 4 gold, and hits for 4 every 2nd tick (the same damage over a fight as the old single enemy, in bigger hits), 10% of them crits for 8
+- **THEN** it has 12 HP and pays 4 gold like the base enemy, and hits for 4 every 2nd tick (the same damage over a fight as the base enemy, in bigger hits), 10% of them crits for 8
 
 #### Scenario: Every third floor ends with an Ogre
 - **WHEN** the hero meets the last enemy on floor 3
@@ -71,11 +71,11 @@ Line-ups: floors 1, 4, 7 … have Rat, Goblin, Rat; floors 2, 5, 8 … have Gobl
 - **THEN** it has 40 HP, hits for 2 and pays 18 gold (each rounded, never below 1)
 
 ### Requirement: Each walk produces a report
-Each batch of credited steps SHALL produce a report of what happened: steps, starting and ending floor, deepest floor reached, floors cleared, enemies defeated, gold earned, blackouts and the items found in chests, in order.
+Each batch of credited steps SHALL produce a report of what happened: steps, starting and ending floor, deepest floor reached, floors cleared, enemies defeated, gold earned, blackouts and the items dropped, in order.
 
 #### Scenario: Report after a walk
-- **GIVEN** the hero is on floor 2 and has never cleared it this run
-- **WHEN** a sync credits 3,000 steps in which the hero clears 1 floor, beats 4 enemies and earns 30 gold
+- **GIVEN** the hero is on floor 2
+- **WHEN** a sync credits 3,000 steps in which the hero clears 1 floor, beats 4 enemies, earns 30 gold and one enemy drops Wooden Boots
 - **THEN** the report has 3,000 steps, 1 floor cleared, floor 3 reached, 4 enemies defeated, 30 gold and Wooden Boots found
 
 ### Requirement: The While-you-walked card adds up and is saved
@@ -83,7 +83,7 @@ The "While you walked…" card SHALL add up every report with steps since the pl
 
 #### Scenario: First walk after dismissing
 - **GIVEN** there is no card and the hero is on floor 2
-- **WHEN** a sync credits 3,000 steps in which the hero clears 1 floor, beats 4 enemies and earns 30 gold
+- **WHEN** a sync credits 3,000 steps in which the hero clears 1 floor, beats 4 enemies, earns 30 gold and finds nothing
 - **THEN** the card shows 3,000 steps, the floor cleared and the floor reached, 4 enemies defeated, +30 gold, the current floor and the time it started counting
 
 #### Scenario: Several opens add up
