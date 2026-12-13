@@ -4,6 +4,7 @@ Short record of what was chosen and what was rejected, so settled questions stay
 
 ## Decided
 
+- 2026-12-13: Buying an HP or Vigor level mid-run also raises current HP by the same amount. Sam accepted this for now, even though repeated buys act like healing.
 - 2026-12-13: Adopt OpenSpec for game changes. Every gameplay change includes pacing sim numbers and a phone playtest before it is archived.
 - 2026-12-12: Tuned numbers (PR 2): hero ATK 5 / HP 100 / SPD 1; upgrades +15% / +15% / +10% compounding, cost 10 × 1.4^level; enemy HP 10 (+25%/floor), ATK 2 (+20%), gold 4 (+20%); floor 600 (+5%); 3 enemies at 30/60/90%. Prestige points floor(3 × 1.4^(deepest − 10)); permanent upgrades +20% (Stride +10%), cost ceil(1.6^level).
 - 2026-12-12: No healing (per step or between floors) for now. It may come later as an upgrade or prestige upgrade.
@@ -28,7 +29,6 @@ Short record of what was chosen and what was rejected, so settled questions stay
 
 These are open, not decided. The specs describe what the code does today.
 
-- **HP upgrades raise current HP.** Buying an HP or Vigor level adds the same amount to current HP. The plan says HP only refills on blackout or prestige. The code treats this as "the upgrade works now", not healing, but repeated HP buys mid-run do act like healing.
 - **Daily soft cap not built.** The plan says steps above ~30,000 a day count at half value. The code credits every step.
 - **Clock running backwards.** The plan says the last sync time never moves back. The code ignores a last sync time in the future, but saves `now` as the new last sync time even if it is earlier than the old one.
 - **30-day limit vs "steps are never lost".** Steps older than 30 days before a sync are not credited (Health Connect's default history limit).
