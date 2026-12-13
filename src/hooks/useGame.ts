@@ -10,14 +10,22 @@ import {
   type PermanentKey,
   type StatKey,
 } from '@/game';
+import type { PlaybackRequest } from '@/corridor/CorridorCanvas';
+import { playbackMode } from '@/corridor/playback';
 import { loadGame, saveGame } from '@/storage/gameStorage';
 import { getStepSource, syncSteps, type StepSource, type SyncStatus } from '@/steps';
+
+/** While the app is in the foreground it also syncs this often, so the corridor can show steps live. */
+export const LIVE_SYNC_MS = 15_000;
 
 export interface UseGame {
   state: GameState | null;
   status: SyncStatus | 'loading';
   source: StepSource;
-  sync: () => Promise<void>;
+  /** The latest synced steps for the corridor to play, or null. */
+  playback: PlaybackRequest | null;
+  /** 'open' (start or return to the foreground; the default) replays the steps, 'live' plays them at walking pace. */
+  sync: (reason?: 'open' | 'live') => Promise<void>;
   buyUpgrade: (stat: StatKey) => void;
   buyPermanent: (key: PermanentKey) => void;
   prestige: () => void;
@@ -27,8 +35,10 @@ export interface UseGame {
 }
 
 /**
- * Owns the game state on screen: loads it, syncs steps on mount and whenever
- * the app returns to the foreground, and persists every change.
+ * Owns the game state on screen: loads it, syncs steps on mount, whenever the
+ * app returns to the foreground and every LIVE_SYNC_MS while it stays there,
+ * and persists every change. Each sync that credits steps becomes a playback
+ * for the corridor view.
  */
 export function useGame(): UseGame {
   const source = getStepSource();
@@ -36,6 +46,8 @@ export function useGame(): UseGame {
   const [status, setStatus] = useState<SyncStatus | 'loading'>('loading');
   const stateRef = useRef<GameState | null>(null);
   const syncing = useRef(false);
+  const [playback, setPlayback] = useState<PlaybackRequest | null>(null);
+  const playbackId = useRef(0);
 
   const commit = useCallback((next: GameState) => {
     stateRef.current = next;
@@ -43,7 +55,8 @@ export function useGame(): UseGame {
     void saveGame(next);
   }, []);
 
-  const sync = useCallback(async () => {
+  const sync = useCallback(
+    async (reason: 'open' | 'live' = 'open') => {
     if (syncing.current) return;
     syncing.current = true;
     try {
@@ -51,17 +64,45 @@ export function useGame(): UseGame {
       const result = await syncSteps(current, source, new Date());
       commit(result.state);
       setStatus(result.status);
+      if (result.timeline && result.report && result.report.steps > 0) {
+        playbackId.current += 1;
+        setPlayback({
+          id: playbackId.current,
+          mode: playbackMode(reason, result.report.steps),
+          timeline: result.timeline,
+          before: current,
+        });
+      }
     } finally {
       syncing.current = false;
     }
-  }, [source, commit]);
+    },
+    [source, commit],
+  );
 
   useEffect(() => {
-    void sync();
+    let timer: ReturnType<typeof setInterval> | null = null;
+    const startLive = () => {
+      if (timer === null) timer = setInterval(() => void sync('live'), LIVE_SYNC_MS);
+    };
+    const stopLive = () => {
+      if (timer !== null) clearInterval(timer);
+      timer = null;
+    };
+    void sync('open');
+    if (AppState.currentState === 'active' || AppState.currentState == null) startLive();
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') void sync();
+      if (s === 'active') {
+        void sync('open');
+        startLive();
+      } else {
+        stopLive();
+      }
     });
-    return () => sub.remove();
+    return () => {
+      sub.remove();
+      stopLive();
+    };
   }, [sync]);
 
   const apply = useCallback(
@@ -81,5 +122,5 @@ export function useGame(): UseGame {
     await sync();
   }, [source, sync]);
 
-  return { state, status, source, sync, buyUpgrade, buyPermanent, prestige, dismissReport, requestPermission };
+  return { state, status, source, playback, sync, buyUpgrade, buyPermanent, prestige, dismissReport, requestPermission };
 }

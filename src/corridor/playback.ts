@@ -1,0 +1,317 @@
+/**
+ * Turns a delve timeline into something the corridor can draw: a plan of
+ * timed items, and the view at any moment of it. Pure (no React, no Skia),
+ * so it is unit-tested. Times are in seconds on any clock the caller picks.
+ *
+ * The plan only pictures what the delve already decided: it never changes
+ * game state, and dropping it loses nothing.
+ */
+import {
+  DEFAULT_BALANCE,
+  enemyPosition,
+  enemyTypeId,
+  heroSpeed,
+  type Balance,
+  type GameState,
+  type Segment,
+  type Timeline,
+} from '@/game';
+
+export type PlaybackMode = 'live' | 'replay';
+
+/** How fast each kind of segment plays. */
+export interface Rates {
+  /** Seconds per walking step and per combat tick. */
+  step: number;
+  tick: number;
+  /** Most bobs shown for one stretch of walking and swings for one fight. */
+  maxSteps: number;
+  maxTicks: number;
+  stairs: number;
+  blackout: number;
+}
+
+export const LIVE_RATES: Rates = { step: 0.5, tick: 0.5, maxSteps: Infinity, maxTicks: Infinity, stairs: 1.2, blackout: 1.6 };
+export const REPLAY_RATES: Rates = { step: 0.13, tick: 0.2, maxSteps: 8, maxTicks: 5, stairs: 0.7, blackout: 1.1 };
+/** A replay never runs longer than this (seconds). */
+export const REPLAY_BUDGET = 6;
+/** A live batch that would take longer than this is replayed instead. */
+export const LIVE_LIMIT = 15;
+/** The fade that stands in for the skipped start of a long replay. */
+export const SKIP_DURATION = 0.9;
+/** Corridor blocks walked per shown step, and how far in front of the hero a blocking enemy stands. */
+export const BLOCKS_PER_STEP = 0.6;
+export const FIGHT_GAP = 1.7;
+/** A defeated enemy fades out over this many ticks' worth of time. */
+const DEFEAT_TICKS = 1.2;
+
+export interface EnemySpot {
+  type: string;
+  /** Corridor position (blocks) where it stands. */
+  at: number;
+}
+
+/** Where things stand: the camera's position along the corridor, the floor, and the enemy ahead. */
+export interface Pose {
+  cam: number;
+  floor: number;
+  enemy: EnemySpot | null;
+  /** The overlay line while standing still (a fight's enemy and swing), or null. */
+  label: string | null;
+}
+
+/** One tick of a shown fight: who swings. */
+export interface Swing {
+  hero: boolean;
+  enemy: boolean;
+}
+
+export type PlanItem =
+  | { kind: 'walk'; start: number; dur: number; shown: number; from: Pose; to: Pose }
+  | {
+      kind: 'fight';
+      start: number;
+      dur: number;
+      swings: Swing[];
+      defeated: boolean;
+      from: Pose;
+      to: Pose;
+    }
+  | { kind: 'fade'; start: number; dur: number; label: string; from: Pose; to: Pose };
+
+export interface Plan {
+  mode: PlaybackMode;
+  items: PlanItem[];
+  /** Pose once everything has played. */
+  end: Pose;
+}
+
+/** What the corridor draws at one moment. */
+export interface View {
+  cam: number;
+  floor: number;
+  /** 0..1: height of the hero's step bob. */
+  heroBob: number;
+  /** Small vertical camera shake in pixels (bob and hits). */
+  shake: number;
+  /** 0..1: the hero's swing. */
+  lunge: number;
+  /** 0..1: red tint when the hero is hit. */
+  hurt: number;
+  /** 0..1: black over the whole view. */
+  fade: number;
+  enemy: { type: string; dist: number; flash: number; gone: number } | null;
+  label: string | null;
+  mode: PlaybackMode | null;
+}
+
+const enemyName = (type: string, b: Balance) => b.enemyTypes[type]?.name ?? type;
+
+export function fightLabel(type: string, swing: number, b: Balance = DEFAULT_BALANCE): string {
+  return `${enemyName(type, b)} · hits ${swing === 1 ? 'every step' : `every ${swing} steps`}`;
+}
+
+/** The pose that matches a saved state: walking toward the next enemy, facing it in a fight, or heading for the stairs. */
+export function restPose(state: GameState, cam = 0, b: Balance = DEFAULT_BALANCE): Pose {
+  const base = { cam, floor: state.floor };
+  if (state.nextEnemy >= b.enemyPositions.length) return { ...base, enemy: null, label: null };
+  const type = enemyTypeId(state.floor, state.nextEnemy, b);
+  if (state.enemyHp !== null) {
+    const swing = Math.max(1, Math.round(b.enemyTypes[type].swing));
+    return { ...base, enemy: { type, at: cam + FIGHT_GAP }, label: fightLabel(type, swing, b) };
+  }
+  const speed = heroSpeed(state.upgrades, state.prestige.upgrades, b);
+  const steps = Math.max(0, Math.ceil((enemyPosition(state.floor, state.nextEnemy, b) - state.distance) / speed - 1e-9));
+  return { ...base, enemy: { type, at: cam + FIGHT_GAP + steps * BLOCKS_PER_STEP }, label: null };
+}
+
+/** Live or replay for a sync's steps: steps found on open or return are replayed, and so is a live batch too long to watch. */
+export function playbackMode(reason: 'open' | 'live', steps: number): PlaybackMode {
+  if (reason !== 'live') return 'replay';
+  return steps * LIVE_RATES.step > LIVE_LIMIT ? 'replay' : 'live';
+}
+
+/** Lay segments out one after another from `from`, starting at time `t0`. */
+function layOut(segments: readonly Segment[], from: Pose, t0: number, r: Rates, b: Balance): { items: PlanItem[]; end: Pose } {
+  const items: PlanItem[] = [];
+  let pose = from;
+  let t = t0;
+  for (const s of segments) {
+    let item: PlanItem;
+    if (s.kind === 'walk') {
+      const shown = Math.min(s.steps, r.maxSteps);
+      const cam = pose.cam + shown * BLOCKS_PER_STEP;
+      const enemy = s.enemyAhead ? { type: s.enemyAhead, at: cam + FIGHT_GAP + s.stepsLeft * BLOCKS_PER_STEP } : null;
+      item = { kind: 'walk', start: t, dur: shown * r.step, shown, from: pose, to: { cam, floor: s.floor, enemy, label: null } };
+    } else if (s.kind === 'fight') {
+      const shown = Math.min(s.ticks, r.maxTicks);
+      const swings: Swing[] = [];
+      for (let i = 0; i < shown; i++) {
+        // Show the last ticks of a shortened fight, so its outcome lines up; tick numbers count from the fight's start.
+        const tick = s.startTick + s.ticks - shown + i + 1;
+        swings.push({ hero: tick % s.heroSwing === 0, enemy: tick % s.enemySwing === 0 });
+      }
+      const defeated = s.outcome === 'won' || s.outcome === 'both';
+      const enemy = pose.enemy?.type === s.enemy ? pose.enemy : { type: s.enemy, at: pose.cam + FIGHT_GAP };
+      const label = fightLabel(s.enemy, s.enemySwing, b);
+      const start = { ...pose, floor: s.floor, enemy, label };
+      item = {
+        kind: 'fight',
+        start: t,
+        dur: (shown + (defeated ? DEFEAT_TICKS : 0)) * r.tick,
+        swings,
+        defeated,
+        from: start,
+        to: defeated ? { ...start, enemy: null, label: null } : start,
+      };
+    } else if (s.kind === 'stairs') {
+      const to = { cam: pose.cam, floor: s.toFloor, enemy: null, label: null };
+      item = { kind: 'fade', start: t, dur: r.stairs, label: `Floor ${s.toFloor}`, from: pose, to };
+    } else {
+      const to = { cam: pose.cam, floor: 1, enemy: null, label: null };
+      item = { kind: 'fade', start: t, dur: r.blackout, label: 'Blacked out', from: pose, to };
+    }
+    items.push(item);
+    t += item.dur;
+    pose = item.to;
+  }
+  return { items, end: pose };
+}
+
+/** Floor at the start of each segment, given the floor the timeline started on. */
+function floorsAt(timeline: Timeline): number[] {
+  let floor = timeline.fromFloor;
+  return timeline.segments.map((s) => {
+    if (s.kind === 'walk' || s.kind === 'fight') floor = s.floor;
+    const at = floor;
+    if (s.kind === 'stairs') floor = s.toFloor;
+    if (s.kind === 'blackout') floor = 1;
+    return at;
+  });
+}
+
+const segmentTime = (s: Segment, r: Rates) => {
+  if (s.kind === 'walk') return Math.min(s.steps, r.maxSteps) * r.step;
+  if (s.kind === 'fight') {
+    const defeated = s.outcome === 'won' || s.outcome === 'both';
+    return (Math.min(s.ticks, r.maxTicks) + (defeated ? DEFEAT_TICKS : 0)) * r.tick;
+  }
+  return s.kind === 'stairs' ? r.stairs : r.blackout;
+};
+
+/**
+ * A replay of a whole sync, from `from` at time `t0`, in at most REPLAY_BUDGET
+ * seconds: the newest segments that fit (always with the walk up to a fight
+ * shown), and one fade naming the floors skipped for the rest.
+ */
+export function planReplay(timeline: Timeline, from: Pose, t0: number, b: Balance = DEFAULT_BALANCE): Plan {
+  const r = REPLAY_RATES;
+  const segs = timeline.segments;
+  let first = segs.length;
+  let total = 0;
+  while (first > 0) {
+    const d = segmentTime(segs[first - 1], r);
+    if (total + d + (first - 1 > 0 || timeline.dropped > 0 ? SKIP_DURATION : 0) > REPLAY_BUDGET) break;
+    total += d;
+    first--;
+  }
+  if (first < segs.length && first > 0 && segs[first].kind === 'fight' && segs[first - 1].kind === 'walk') first--;
+  if (first === segs.length && first > 0) first--; // always show at least the last segment
+  const skipped = first > 0 || timeline.dropped > 0;
+  if (!skipped) {
+    const laid = layOut(segs, from, t0, r, b);
+    return { mode: 'replay', ...laid };
+  }
+  const floors = floorsAt(timeline);
+  const fromFloor = timeline.fromFloor;
+  const toFloor = floors[first];
+  const label = fromFloor === toFloor ? `Floor ${toFloor}` : `Floor ${fromFloor} → ${toFloor}`;
+  const afterSkip: Pose = { cam: from.cam, floor: toFloor, enemy: null, label: null };
+  const fade: PlanItem = { kind: 'fade', start: t0, dur: SKIP_DURATION, label, from, to: afterSkip };
+  const laid = layOut(segs.slice(first), afterSkip, t0 + SKIP_DURATION, r, b);
+  return { mode: 'replay', items: [fade, ...laid.items], end: laid.end };
+}
+
+/** Live play: the segments at walking pace, queued after whatever is still playing in `plan`. */
+export function planLive(timeline: Timeline, plan: Plan | null, now: number, from: Pose, b: Balance = DEFAULT_BALANCE): Plan {
+  const playing = plan && planEnd(plan) > now ? plan : null;
+  const start = playing ? planEnd(playing) : now;
+  const laid = layOut(timeline.segments, playing ? playing.end : from, start, LIVE_RATES, b);
+  const kept = playing ? playing.items.filter((i) => i.start + i.dur > now) : [];
+  return { mode: playing?.mode === 'replay' ? 'replay' : 'live', items: [...kept, ...laid.items], end: laid.end };
+}
+
+export function planEnd(plan: Plan): number {
+  const last = plan.items.at(-1);
+  return last ? last.start + last.dur : -Infinity;
+}
+
+const still = (pose: Pose, mode: PlaybackMode | null): View => ({
+  cam: pose.cam,
+  floor: pose.floor,
+  heroBob: 0,
+  shake: 0,
+  lunge: 0,
+  hurt: 0,
+  fade: 0,
+  enemy: pose.enemy ? { type: pose.enemy.type, dist: pose.enemy.at - pose.cam, flash: 0, gone: 0 } : null,
+  label: pose.label,
+  mode,
+});
+
+/** The view at time `t`. Before or between items it holds the last pose; after the plan, `rest` (or the plan's end). */
+export function sampleView(plan: Plan | null, t: number, rest: Pose): View {
+  if (!plan || plan.items.length === 0 || t >= planEnd(plan)) return still(plan && plan.items.length ? plan.end : rest, null);
+  let item: PlanItem | undefined;
+  let before: Pose = plan.items[0].from;
+  for (const it of plan.items) {
+    if (t < it.start) break;
+    if (t < it.start + it.dur) {
+      item = it;
+      break;
+    }
+    before = it.to;
+  }
+  if (!item) return still(before, plan.mode);
+  const p = item.dur > 0 ? (t - item.start) / item.dur : 1;
+  const v = still(item.from, plan.mode);
+
+  if (item.kind === 'walk') {
+    const x = p * item.shown;
+    const phase = x % 1;
+    const bob = Math.sin(Math.PI * phase);
+    v.cam = item.from.cam + x * BLOCKS_PER_STEP;
+    v.heroBob = bob;
+    v.shake = -bob * 3;
+    v.floor = item.to.floor;
+    const e = item.to.enemy;
+    v.enemy = e ? { type: e.type, dist: e.at - v.cam, flash: 0, gone: 0 } : null;
+    v.label = null;
+    return v;
+  }
+
+  if (item.kind === 'fight') {
+    const n = item.swings.length;
+    const x = p * (n + (item.defeated ? DEFEAT_TICKS : 0));
+    const i = Math.floor(x);
+    const phase = x - i;
+    if (i < n && v.enemy) {
+      const s = item.swings[i];
+      // Hero swings in the first third of the tick, the enemy's blow lands in the second half.
+      if (s.hero && phase < 0.35) v.lunge = Math.sin((Math.PI * phase) / 0.35);
+      if (s.hero && phase > 0.15 && phase < 0.4) v.enemy.flash = 0.6;
+      if (s.enemy && phase > 0.5 && phase < 0.8) {
+        v.hurt = 0.5;
+        v.shake = 4 * Math.sin(phase * 40);
+      }
+    } else if (v.enemy) {
+      v.enemy.gone = Math.min(1, (x - n) / DEFEAT_TICKS);
+    }
+    return v;
+  }
+
+  // Fade: to black, switch pose at the darkest point, back.
+  v.fade = Math.sin(Math.PI * p);
+  const after = p >= 0.5 ? item.to : item.from;
+  return { ...still(after, plan.mode), fade: v.fade, label: item.label };
+}

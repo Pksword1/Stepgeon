@@ -1,0 +1,156 @@
+import { applyStepsWithTimeline, initialState, type Segment, type Timeline } from '@/game';
+
+import {
+  BLOCKS_PER_STEP,
+  FIGHT_GAP,
+  LIVE_RATES,
+  planEnd,
+  planLive,
+  planReplay,
+  playbackMode,
+  REPLAY_BUDGET,
+  restPose,
+  sampleView,
+  type Pose,
+} from '../playback';
+
+const START: Pose = { cam: 0, floor: 3, enemy: null, label: null };
+const tl = (segments: Segment[], fromFloor = 3, dropped = 0): Timeline => ({ fromFloor, segments, dropped });
+
+const ogreFight = (ticks: number, startTick = 0): Segment => ({
+  kind: 'fight',
+  floor: 3,
+  enemy: 'ogre',
+  ticks,
+  startTick,
+  heroSwing: 1,
+  enemySwing: 4,
+  outcome: 'ongoing',
+});
+
+describe('playbackMode', () => {
+  it('replays steps found on open', () => {
+    expect(playbackMode('open', 5)).toBe('replay');
+  });
+  it('plays a short live batch live and a long one as a replay', () => {
+    expect(playbackMode('live', 12)).toBe('live');
+    expect(playbackMode('live', 30)).toBe('live');
+    expect(playbackMode('live', 31)).toBe('replay');
+  });
+});
+
+describe('live play', () => {
+  it('plays 12 walking steps as 12 bobs over about 6 seconds', () => {
+    const plan = planLive(tl([{ kind: 'walk', floor: 3, steps: 12, enemyAhead: null, stepsLeft: 0 }]), null, 100, START);
+    expect(planEnd(plan) - 100).toBeCloseTo(12 * LIVE_RATES.step);
+    // Mid-step the hero is up; on each step boundary the hero is down.
+    expect(sampleView(plan, 100 + 0.25, START).heroBob).toBeCloseTo(1);
+    expect(sampleView(plan, 100 + 0.5, START).heroBob).toBeCloseTo(0);
+    expect(sampleView(plan, 100 + 3, START).cam).toBeCloseTo(6 * BLOCKS_PER_STEP);
+    expect(sampleView(plan, 200, START).cam).toBeCloseTo(12 * BLOCKS_PER_STEP);
+  });
+
+  it('shows an Ogre hitting on the 4th and 8th of 8 ticks', () => {
+    const plan = planLive(tl([ogreFight(8)]), null, 0, START);
+    const item = plan.items[0];
+    expect(item.kind).toBe('fight');
+    if (item.kind !== 'fight') return;
+    expect(item.swings.map((s) => s.hero)).toEqual(Array(8).fill(true));
+    expect(item.swings.map((s) => s.enemy)).toEqual([false, false, false, true, false, false, false, true]);
+    // The hero is hurt during the 4th tick only, not the 3rd.
+    expect(sampleView(plan, 3 * 0.5 + 0.3, START).hurt).toBeGreaterThan(0);
+    expect(sampleView(plan, 2 * 0.5 + 0.3, START).hurt).toBe(0);
+  });
+
+  it('continues a fight from its tick count', () => {
+    const plan = planLive(tl([ogreFight(2, 3)]), null, 0, START);
+    const item = plan.items[0];
+    if (item.kind !== 'fight') throw new Error('expected a fight');
+    expect(item.swings.map((s) => s.enemy)).toEqual([true, false]);
+  });
+
+  it('queues a new batch after the one still playing', () => {
+    const walk = (steps: number): Segment => ({ kind: 'walk', floor: 3, steps, enemyAhead: null, stepsLeft: 0 });
+    const first = planLive(tl([walk(10)]), null, 0, START);
+    const second = planLive(tl([walk(4)]), first, 2, START);
+    expect(planEnd(second)).toBeCloseTo(14 * LIVE_RATES.step);
+    expect(second.end.cam).toBeCloseTo(14 * BLOCKS_PER_STEP);
+  });
+});
+
+describe('replay', () => {
+  it('fits a long walk into the budget and ends at the right spot', () => {
+    let s = initialState(undefined, 1);
+    s = { ...s, floor: 3, deepestFloor: 3, upgrades: { attack: 6, hp: 4, speed: 2 }, hp: 175 };
+    const { state, timeline } = applyStepsWithTimeline(s, 6000);
+    const plan = planReplay(timeline, restPose(s), 0);
+    expect(planEnd(plan)).toBeLessThanOrEqual(REPLAY_BUDGET + 1e-9);
+    expect(plan.end.floor).toBe(state.floor);
+    expect(sampleView(plan, 1000, restPose(s)).floor).toBe(state.floor);
+  });
+
+  it('skips the start with one fade naming the floors', () => {
+    const segs: Segment[] = [];
+    for (let f = 3; f < 7; f++) {
+      segs.push({ kind: 'walk', floor: f, steps: 300, enemyAhead: null, stepsLeft: 0 }, { kind: 'stairs', toFloor: f + 1 });
+    }
+    segs.push({ kind: 'walk', floor: 7, steps: 200, enemyAhead: 'rat', stepsLeft: 0 });
+    const plan = planReplay(tl(segs), START, 0);
+    expect(plan.items[0]).toMatchObject({ kind: 'fade' });
+    const label = plan.items[0].kind === 'fade' ? plan.items[0].label : '';
+    expect(label).toMatch(/^Floor 3 → \d$/);
+    expect(sampleView(plan, 0.45, START).label).toBe(label);
+    expect(planEnd(plan)).toBeLessThanOrEqual(REPLAY_BUDGET + 1e-9);
+  });
+
+  it('keeps the walk up to a fight', () => {
+    const segs: Segment[] = [];
+    for (let i = 0; i < 6; i++) {
+      segs.push(
+        { kind: 'walk', floor: 3, steps: 200, enemyAhead: 'goblin', stepsLeft: 0 },
+        { kind: 'fight', floor: 3, enemy: 'goblin', ticks: 9, startTick: 0, heroSwing: 1, enemySwing: 2, outcome: 'won' },
+      );
+    }
+    const plan = planReplay(tl(segs), START, 0);
+    const kinds = plan.items.map((i) => i.kind);
+    expect(kinds[0]).toBe('fade');
+    expect(kinds[1]).toBe('walk');
+  });
+
+  it('plays a short sync whole, with no fade', () => {
+    const plan = planReplay(tl([{ kind: 'walk', floor: 3, steps: 40, enemyAhead: null, stepsLeft: 0 }]), START, 0);
+    expect(plan.items.map((i) => i.kind)).toEqual(['walk']);
+  });
+
+  it('shows a blackout and lands on floor 1', () => {
+    const plan = planReplay(
+      tl([
+        { kind: 'fight', floor: 3, enemy: 'ogre', ticks: 3, startTick: 0, heroSwing: 1, enemySwing: 4, outcome: 'lost' },
+        { kind: 'blackout' },
+      ]),
+      START,
+      0,
+    );
+    expect(plan.items.at(-1)).toMatchObject({ kind: 'fade', label: 'Blacked out' });
+    expect(plan.end.floor).toBe(1);
+  });
+});
+
+describe('rest pose', () => {
+  it('faces the enemy mid-fight, with its line', () => {
+    const s = { ...initialState(), floor: 2, nextEnemy: 0, enemyHp: 5, fightTicks: 1 };
+    const pose = restPose(s);
+    expect(pose.enemy).toEqual({ type: 'goblin', at: FIGHT_GAP });
+    expect(pose.label).toBe('Goblin · hits every 2 steps');
+    expect(sampleView(null, 0, pose).enemy?.dist).toBeCloseTo(FIGHT_GAP);
+  });
+
+  it('places the next enemy by the steps left to it', () => {
+    const s = { ...initialState(), distance: 265 }; // floor 1's Rat stands at 270
+    expect(restPose(s).enemy).toEqual({ type: 'rat', at: FIGHT_GAP + 5 * BLOCKS_PER_STEP });
+  });
+
+  it('shows no enemy once the floor is cleared', () => {
+    expect(restPose({ ...initialState(), nextEnemy: 3 }).enemy).toBeNull();
+  });
+});

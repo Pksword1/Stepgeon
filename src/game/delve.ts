@@ -5,12 +5,14 @@ import {
   enemyMaxHp,
   enemyPosition,
   enemySwing,
+  enemyTypeId,
   floorLength,
   heroAttack,
   heroMaxHp,
   heroSpeed,
   type Balance,
 } from './balance';
+import { capTimeline, type Segment, type Timeline } from './timeline';
 import type { DelveReport, GameState } from './types';
 
 function sanitizeSteps(steps: number): number {
@@ -45,6 +47,29 @@ export function applySteps(
   start: GameState,
   rawSteps: number,
   b: Balance = DEFAULT_BALANCE,
+): { state: GameState; report: DelveReport } {
+  return resolveSteps(start, rawSteps, b, null);
+}
+
+/**
+ * applySteps, plus the timeline of what happened in order (for the corridor
+ * view). Same state and report as applySteps.
+ */
+export function applyStepsWithTimeline(
+  start: GameState,
+  rawSteps: number,
+  b: Balance = DEFAULT_BALANCE,
+): { state: GameState; report: DelveReport; timeline: Timeline } {
+  const segments: Segment[] = [];
+  const result = resolveSteps(start, rawSteps, b, segments);
+  return { ...result, timeline: capTimeline(start.floor, segments) };
+}
+
+function resolveSteps(
+  start: GameState,
+  rawSteps: number,
+  b: Balance,
+  record: Segment[] | null,
 ): { state: GameState; report: DelveReport } {
   const steps = sanitizeSteps(rawSteps);
   const perm = start.prestige.upgrades;
@@ -81,6 +106,16 @@ export function applySteps(
       const enemyHits = swingsBy(t1, eSwing) - swingsBy(t0, eSwing);
       const enemyHp = Math.max(0, s.enemyHp - heroHits * atk);
       const hp = Math.max(0, s.hp - enemyHits * eAtk);
+      record?.push({
+        kind: 'fight',
+        floor: s.floor,
+        enemy: enemyTypeId(s.floor, s.nextEnemy, b),
+        ticks: rounds,
+        startTick: t0,
+        heroSwing,
+        enemySwing: eSwing,
+        outcome: enemyHp === 0 ? (hp === 0 ? 'both' : 'won') : hp === 0 ? 'lost' : 'ongoing',
+      });
       s = { ...s, enemyHp, hp, fightTicks: t1 };
       if (enemyHp === 0) {
         const gold = enemyGold(s.floor, s.nextEnemy, perm, b);
@@ -90,6 +125,7 @@ export function applySteps(
       }
       if (hp === 0) {
         blackouts += 1;
+        record?.push({ kind: 'blackout' });
         s = blackout(s, b);
       }
       continue;
@@ -99,6 +135,11 @@ export function applySteps(
     const enemyAhead = s.nextEnemy < enemyCount;
     const target = enemyAhead ? enemyPosition(s.floor, s.nextEnemy, b) : floorLength(s.floor, b);
     const needed = Math.max(0, Math.ceil((target - s.distance) / speed - 1e-9));
+    const ahead = enemyAhead ? enemyTypeId(s.floor, s.nextEnemy, b) : null;
+    const walked = Math.min(needed, left);
+    if (walked > 0) {
+      record?.push({ kind: 'walk', floor: s.floor, steps: walked, enemyAhead: ahead, stepsLeft: needed - walked });
+    }
     if (needed > left) {
       s = { ...s, distance: s.distance + left * speed };
       left = 0;
@@ -111,6 +152,7 @@ export function applySteps(
       const floor = s.floor + 1;
       floorsCleared += 1;
       deepest = Math.max(deepest, floor);
+      record?.push({ kind: 'stairs', toFloor: floor });
       s = { ...s, floor, distance: 0, nextEnemy: 0, deepestFloor: Math.max(s.deepestFloor, floor) };
     }
   }

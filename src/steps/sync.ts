@@ -1,4 +1,4 @@
-import { addToWalkReport, applySteps, type DelveReport, type GameState } from '../game';
+import { addToWalkReport, applyStepsWithTimeline, type DelveReport, type GameState, type Timeline } from '../game';
 import type { StepSource } from './StepSource';
 
 /** Health Connect only returns ~30 days of history without extra permission. */
@@ -9,6 +9,8 @@ export type SyncStatus = 'ok' | 'unavailable' | 'no-permission' | 'error';
 export interface SyncResult {
   state: GameState;
   report: DelveReport | null;
+  /** What happened, in order, for the corridor view (null when the sync failed). */
+  timeline: Timeline | null;
   status: SyncStatus;
 }
 
@@ -104,19 +106,20 @@ export async function syncSteps(
   now: Date,
 ): Promise<SyncResult> {
   try {
-    if (!(await source.isAvailable())) return { state, report: null, status: 'unavailable' };
-    if (!(await source.hasPermission())) return { state, report: null, status: 'no-permission' };
+    if (!(await source.isAvailable())) return { state, report: null, timeline: null, status: 'unavailable' };
+    if (!(await source.hasPermission())) return { state, report: null, timeline: null, status: 'no-permission' };
 
     const { steps, ledger } = await countNewSteps(state.lastSyncAt, state.stepLedger, source, now);
-    const { state: next, report } = applySteps(state, steps);
+    const { state: next, report, timeline } = applyStepsWithTimeline(state, steps);
     // The card is updated in the same state as the steps, so they are saved together.
     const withCard = addToWalkReport(next, report, now.toISOString());
     return {
       state: { ...withCard, lastSyncAt: now.toISOString(), stepLedger: ledger },
       report,
+      timeline,
       status: 'ok',
     };
   } catch {
-    return { state, report: null, status: 'error' };
+    return { state, report: null, timeline: null, status: 'error' };
   }
 }

@@ -24,6 +24,7 @@ import {
   type StatKey,
   type WalkReport,
 } from '@/game';
+import { CorridorView } from '@/corridor';
 import { useGame } from '@/hooks/useGame';
 import { FakeStepSource } from '@/steps';
 import { colors } from '@/theme';
@@ -61,7 +62,7 @@ export default function DungeonScreen() {
   const addFakeSteps = async () => {
     if (source instanceof FakeStepSource) {
       source.addSteps(FAKE_STEP_AMOUNT);
-      await sync();
+      await sync('open');
     }
   };
 
@@ -77,6 +78,7 @@ export default function DungeonScreen() {
 
       {state.walkReport && <ReportCard report={state.walkReport} onDismiss={game.dismissReport} />}
 
+      <CorridorView state={state} playback={game.playback} />
       <FloorCard state={state} />
       <HeroCard state={state} />
 
