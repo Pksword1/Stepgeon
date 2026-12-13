@@ -10,3 +10,4 @@ export * from './simulate';
 export * from './timeline';
 export * from './gear';
 export * from './format';
+export * from './crafting';

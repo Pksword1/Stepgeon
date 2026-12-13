@@ -36,8 +36,9 @@ export function evaluate(b: Balance, days = 45) {
     const items = avg(sims.map((s) => s.firstWeekItems));
     const chests = avg(sims.map((s) => s.firstWeekChests));
     const sold = avg(sims.map((s) => s.firstWeekSold));
+    const crafted = avg(sims.map((s) => s.firstWeekCrafted));
     const blk = avg(sims.map((s) => s.firstBlackoutDay ?? 99));
-    return { meanSteps, first: first.toFixed(1), c2: c2.toFixed(1), c3: c3.toFixed(1), cycles: cycles.toFixed(1), reward: reward.toFixed(2), lucky: lucky.toFixed(2), items: items.toFixed(1), chests: chests.toFixed(1), sold: sold.toFixed(1), blk: blk.toFixed(1), deep: avg(sims.map((s) => s.final.records.deepestFloor)).toFixed(0) };
+    return { meanSteps, first: first.toFixed(1), c2: c2.toFixed(1), c3: c3.toFixed(1), cycles: cycles.toFixed(1), reward: reward.toFixed(2), lucky: lucky.toFixed(2), items: items.toFixed(1), chests: chests.toFixed(1), sold: sold.toFixed(1), crafted: crafted.toFixed(1), blk: blk.toFixed(1), deep: avg(sims.map((s) => s.final.records.deepestFloor)).toFixed(0) };
   });
 }
 
@@ -142,6 +143,6 @@ for (const [name, v] of Object.entries(variants)) {
     gear: { ...DEFAULT_BALANCE.gear, ...(v.gear ?? {}) },
   };
   console.log(`== ${name}`);
-  for (const r of evaluate(b)) console.log(`  ${r.meanSteps}: first10 d${r.first} cycle2 ${r.c2}d cycle3 ${r.c3}d prestiges ${r.cycles} blackout d${r.blk} deepest ${r.deep} reward ${r.reward} week1 items ${r.items} (opens with an item ${r.lucky}) chests ${r.chests} sold ${r.sold}`);
+  for (const r of evaluate(b)) console.log(`  ${r.meanSteps}: first10 d${r.first} cycle2 ${r.c2}d cycle3 ${r.c3}d prestiges ${r.cycles} blackout d${r.blk} deepest ${r.deep} reward ${r.reward} week1 items ${r.items} (opens with an item ${r.lucky}) chests ${r.chests} sold ${r.sold} crafted ${r.crafted}`);
   if (!short) printLong(b);
 }

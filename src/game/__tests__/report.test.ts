@@ -16,6 +16,7 @@ const walk = (over: Partial<DelveReport>): DelveReport => ({
   chestsOpened: 0,
   itemsSold: 0,
   saleGold: 0,
+  componentsGained: {},
   ...over,
 });
 
@@ -30,8 +31,8 @@ describe('While-you-walked card', () => {
   });
 
   it('adds up several opens until dismissed', () => {
-    const a = walk({ steps: 3000, fromFloor: 2, toFloor: 3, deepestFloor: 3, floorsCleared: 1, enemiesDefeated: 4, goldEarned: 30 });
-    const b = walk({ steps: 2000, fromFloor: 3, toFloor: 1, deepestFloor: 4, floorsCleared: 1, enemiesDefeated: 2, goldEarned: 25, blackouts: 1 });
+    const a = walk({ steps: 3000, fromFloor: 2, toFloor: 3, deepestFloor: 3, floorsCleared: 1, enemiesDefeated: 4, goldEarned: 30, componentsGained: { hide: 2 } });
+    const b = walk({ steps: 2000, fromFloor: 3, toFloor: 1, deepestFloor: 4, floorsCleared: 1, enemiesDefeated: 2, goldEarned: 25, blackouts: 1, componentsGained: { hide: 1, scrap: 3 } });
     const s = addToWalkReport(addToWalkReport(initialState(), a, MORNING), b, NOON);
     expect(s.walkReport).toEqual({
       steps: 5000,
@@ -45,6 +46,7 @@ describe('While-you-walked card', () => {
       chestsOpened: 0,
       itemsSold: 0,
       saleGold: 0,
+      componentsGained: { hide: 3, scrap: 3 },
       blackouts: 1,
       since: MORNING,
     });

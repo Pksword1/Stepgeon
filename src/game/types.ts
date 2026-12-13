@@ -1,7 +1,10 @@
 import type { PermanentLevels, StatLevels } from './balance';
 import type { Equipment } from './gear';
 
-export const STATE_VERSION = 9;
+export const STATE_VERSION = 10;
+
+/** Crafting components the hero carries, by component id (Hide, Scrap, Tusk). */
+export type Components = Record<string, number>;
 
 export interface PrestigeState {
   /** Unspent prestige points. */
@@ -37,6 +40,8 @@ export interface GameState {
   equipment: Equipment;
   /** Items found this run and not worn (ids, oldest first). Reset on prestige, kept on blackout. */
   bag: string[];
+  /** Crafting components carried: reset on prestige, kept on blackout. */
+  components: Components;
   prestige: PrestigeState;
   /** Lifetime records, never reset. */
   records: {
@@ -64,7 +69,7 @@ export interface GameState {
 }
 
 export interface Settings {
-  /** A dropped item that beats the worn one (higher tier, or same tier and rarer) goes straight on (otherwise every drop goes to the bag). */
+  /** A dropped item with better stats than the worn one goes straight on (otherwise every drop goes to the bag). */
   autoEquip: boolean;
 }
 
@@ -86,6 +91,8 @@ export interface DelveReport {
   /** Items sold (duplicates and a full bag's weakest) and the gold they made (also in goldEarned). */
   itemsSold: number;
   saleGold: number;
+  /** Components gathered from enemies and chests, by id (only kinds gathered). */
+  componentsGained: Components;
 }
 
 /** The saved "While you walked…" card: reports added up since `since`. */

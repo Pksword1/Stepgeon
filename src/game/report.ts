@@ -1,4 +1,11 @@
-import type { DelveReport, GameState, WalkReport } from './types';
+import type { Components, DelveReport, GameState, WalkReport } from './types';
+
+/** Component counts added up (kinds in either). */
+export function addComponents(a: Components, b: Components): Components {
+  const out: Components = { ...a };
+  for (const [k, n] of Object.entries(b)) out[k] = (out[k] ?? 0) + n;
+  return out;
+}
 
 /** Two reports in a row as one: totals add up, `from` is the first's, `to` the second's. */
 export function mergeReports(a: DelveReport, b: DelveReport): DelveReport {
@@ -15,6 +22,7 @@ export function mergeReports(a: DelveReport, b: DelveReport): DelveReport {
     chestsOpened: a.chestsOpened + b.chestsOpened,
     itemsSold: a.itemsSold + b.itemsSold,
     saleGold: a.saleGold + b.saleGold,
+    componentsGained: addComponents(a.componentsGained, b.componentsGained),
   };
 }
 
