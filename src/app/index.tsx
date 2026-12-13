@@ -58,7 +58,10 @@ const PERMANENT_INFO: Record<PermanentKey, { name: string; effect: string }> = {
   },
 };
 
-/** "now ×4.05 / ×1.63" once Legacy has a level. */
+/** "1 point", "5 points", "12.3k points". */
+const pointsLabel = (n: number) => `${formatCompact(n)} ${n === 1 ? 'point' : 'points'}`;
+
+/** "now ×4.05 / ×1.34" once Legacy has a level. */
 function legacyNow(level: number): string {
   if (level === 0) return '';
   const m = legacyMultipliers(level);
@@ -233,10 +236,10 @@ function PrestigeSection({
   }
   return (
     <>
-      <Text style={styles.section}>Prestige · {formatCompact(state.prestige.points)} points</Text>
+      <Text style={styles.section}>Prestige · {pointsLabel(state.prestige.points)}</Text>
       {unlocked && (
         <ShopButton
-          title={confirming ? 'Tap again to confirm' : `Return to the surface · +${formatCompact(pendingPrestigePoints(state))} points`}
+          title={confirming ? 'Tap again to confirm' : `Return to the surface · +${pointsLabel(pendingPrestigePoints(state))}`}
           sub="Resets floor, gold, upgrades and gear. Permanent upgrades stay."
           enabled
           onPress={() => {
@@ -251,7 +254,7 @@ function PrestigeSection({
           <ShopButton
             key={key}
             title={`${PERMANENT_INFO[key].name} · Lv ${state.prestige.upgrades[key]}`}
-            sub={`${PERMANENT_INFO[key].effect}${key === 'legacy' ? legacyNow(state.prestige.upgrades.legacy) : ''} · ${formatCompact(nextPermanentCost(state, key))} points`}
+            sub={`${PERMANENT_INFO[key].effect}${key === 'legacy' ? legacyNow(state.prestige.upgrades.legacy) : ''} · ${pointsLabel(nextPermanentCost(state, key))}`}
             enabled={canBuyPermanent(state, key)}
             onPress={() => onBuy(key)}
           />
