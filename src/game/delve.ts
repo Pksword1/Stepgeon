@@ -15,7 +15,8 @@ import {
   heroSpeed,
   type Balance,
 } from './balance';
-import { gainItem, gearStats, lootItem, lootTable, type Equipment, type LootTable } from './gear';
+import { floorTier, gainItem, gearStats, lootItem, lootTable, type Equipment, type LootTable } from './gear';
+import { addComponents } from './report';
 import { nextRandom } from './rng';
 import { capTimeline, type Segment, type Timeline } from './timeline';
 import type { DelveReport, GameState } from './types';
@@ -111,6 +112,13 @@ function resolveSteps(
   let saleGold = 0;
   let deepest = start.floor;
   const itemsFound: string[] = [];
+  let componentsGained: Record<string, number> = {};
+  /** Gather components: carried and counted on the report. */
+  const gather = (got: Record<string, number>) => {
+    if (Object.keys(got).length === 0) return;
+    s = { ...s, components: addComponents(s.components, got) };
+    componentsGained = addComponents(componentsGained, got);
+  };
   /** Find an item: kept or sold; the hero's fight stats follow what is worn. */
   const find = (id: string) => {
     const gain = gainItem(s, id, b);
@@ -162,9 +170,13 @@ function resolveSteps(
         goldEarned += gold;
         enemiesDefeated += 1;
         s = { ...s, gold: s.gold + gold, enemyHp: null, fightTicks: 0, nextEnemy: idx + 1 };
-        const drop = rollLoot(s, lootTable(enemyTypeId(s.floor, idx, b), b), b);
+        const table = lootTable(enemyTypeId(s.floor, idx, b), b);
+        const drop = rollLoot(s, table, b);
         s = drop.state;
         if (drop.item) find(drop.item);
+        const parts = rollComponents(s, table, b);
+        s = parts.state;
+        gather(parts.got);
       }
       if (hp === 0) {
         blackouts += 1;
@@ -205,6 +217,7 @@ function resolveSteps(
       s = loot.state;
       record?.push({ kind: 'chest', floor: s.floor, gold });
       if (loot.item) find(loot.item);
+      gather(chestComponents(s.floor, b));
     } else if (enemyAhead) {
       s = { ...s, distance: target, enemyHp: enemyMaxHp(s.floor, s.nextEnemy, b), fightTicks: 0 };
     } else {
@@ -240,6 +253,7 @@ function resolveSteps(
       chestsOpened,
       itemsSold,
       saleGold,
+      componentsGained,
     },
   };
 }
@@ -317,4 +331,28 @@ function rollLoot(start: GameState, table: LootTable, b: Balance): { state: Game
   const kind = nextRandom(rng);
   const rarity = nextRandom(kind.state);
   return { state: { ...start, rng: rarity.state }, item: lootItem(table, start.floor, kind.value, rarity.value, b) };
+}
+
+/**
+ * Roll an enemy type's component drop: with its chance (no draw at 0 or 1),
+ * perTier × the floor's tier of its component. One draw when 0 < chance < 1.
+ */
+function rollComponents(start: GameState, table: LootTable, b: Balance): { state: GameState; got: Record<string, number> } {
+  const drop = table.component;
+  if (!drop || drop.chance <= 0) return { state: start, got: {} };
+  let state = start;
+  if (drop.chance < 1) {
+    const roll = nextRandom(start.rng);
+    state = { ...start, rng: roll.state };
+    if (roll.value >= drop.chance) return { state, got: {} };
+  }
+  const n = Math.max(0, Math.round(drop.perTier * floorTier(start.floor, b)));
+  return { state, got: n > 0 ? { [drop.component]: n } : {} };
+}
+
+/** A chest's components on `floor`: chestComponentsPerTier × the tier of every kind. */
+export function chestComponents(floor: number, b: Balance = DEFAULT_BALANCE): Record<string, number> {
+  const n = Math.max(0, Math.round(b.gear.chestComponentsPerTier * floorTier(floor, b)));
+  if (n === 0) return {};
+  return Object.fromEntries(Object.keys(b.gear.components).map((k) => [k, n]));
 }

@@ -18,6 +18,7 @@ import {
   floorLength,
   formatCompact,
   foundLine,
+  gatheredLine,
   soldLine,
   gearStats,
   heroAttack,
@@ -293,6 +294,7 @@ function ReportCard({ report, onDismiss }: { report: WalkReport; onDismiss: () =
     foundLine(report.itemsFound),
     report.chestsOpened > 0 && `Opened ${report.chestsOpened} chest${report.chestsOpened === 1 ? '' : 's'}`,
     soldLine(report.itemsSold, report.saleGold),
+    gatheredLine(report.componentsGained),
     report.blackouts > 0 && `Blacked out ${report.blackouts === 1 ? 'once' : `${report.blackouts} times`}`,
   ].filter(Boolean) as string[];
   return (

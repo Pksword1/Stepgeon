@@ -1,5 +1,5 @@
 import { DEFAULT_BALANCE, heroMaxHp, type Balance, type PermanentLevels, type StatLevels } from './balance';
-import { getItem, noEquipment, SLOTS, wornItem, type Equipment } from './gear';
+import { getItem, noComponents, noEquipment, SLOTS, wornItem, type Equipment } from './gear';
 import { isRngState, seedRng } from './rng';
 import { STATE_VERSION, type GameState, type Settings, type WalkReport } from './types';
 
@@ -25,6 +25,7 @@ export function initialState(b: Balance = DEFAULT_BALANCE, seed = 1): GameState 
     upgrades,
     equipment: noEquipment(),
     bag: [],
+    components: noComponents(b),
     prestige: { points: 0, count: 0, upgrades: perm },
     records: { deepestFloor: 1, blackouts: 0, enemiesDefeated: 0 },
     totalSteps: 0,
@@ -76,14 +77,31 @@ const LOOT_FIELDS = ['chestsOpened', 'itemsSold', 'saleGold'] as const;
  * A saved card, null for "no card", or undefined when the value is invalid.
  * Cards from before gear found no items; cards from before chests opened none and sold nothing.
  */
-function parseWalkReport(v: unknown, hasItems: boolean, hasLoot: boolean): WalkReport | null | undefined {
+function parseWalkReport(v: unknown, hasItems: boolean, hasLoot: boolean, hasComponents: boolean): WalkReport | null | undefined {
   if (v === null) return null;
   const fields = intFields(v, REPORT_FIELDS);
   const loot = hasLoot ? intFields(v, LOOT_FIELDS) : { chestsOpened: 0, itemsSold: 0, saleGold: 0 };
   if (!fields || !loot || !isRecord(v) || typeof v.since !== 'string') return undefined;
   const itemsFound = hasItems ? v.itemsFound : [];
   if (!isItemList(itemsFound)) return undefined;
-  return { ...fields, itemsFound, ...loot, since: v.since };
+  const componentsGained = hasComponents ? parseComponents(v.componentsGained, false) : {};
+  if (!componentsGained) return undefined;
+  return { ...fields, itemsFound, ...loot, componentsGained, since: v.since };
+}
+
+/**
+ * Component counts: whole numbers by known component id. With `full`, every
+ * kind is filled in (missing = 0), as the hero carries them.
+ */
+function parseComponents(v: unknown, full: boolean): Record<string, number> | null {
+  if (!isRecord(v)) return null;
+  const known = DEFAULT_BALANCE.gear.components;
+  const out: Record<string, number> = full ? noComponents(DEFAULT_BALANCE) : {};
+  for (const [k, n] of Object.entries(v)) {
+    if (!Object.prototype.hasOwnProperty.call(known, k) || !isNonNegInt(n)) return null;
+    out[k] = n;
+  }
+  return out;
 }
 
 /** Saved gear: each slot holds null or the id of an item for that slot. */
@@ -140,9 +158,10 @@ function migrateV1(d: Record<string, unknown>, newSeed: number): GameState | nul
  * settings (older saves get the defaults). Version 8 adds the Legacy permanent
  * upgrade (older saves start it at 0). Version 9 adds rarity to item ids (older
  * ids read as Common, unchanged), the floor's chest (older saves have none) and
- * chests and sales on the card (none).
+ * chests and sales on the card (none). Version 10 adds crafting components
+ * (older saves carry none) and components on the card (none).
  */
-function parseV2toV9(d: Record<string, unknown>, newSeed: number): GameState | null {
+function parseV2toV10(d: Record<string, unknown>, newSeed: number): GameState | null {
   const stepLedger = d.version === 2 ? {} : parseLedger(d.stepLedger);
   const v4 = typeof d.version === 'number' && d.version >= 4;
   const v6 = typeof d.version === 'number' && d.version >= 6;
@@ -152,8 +171,10 @@ function parseV2toV9(d: Record<string, unknown>, newSeed: number): GameState | n
   // Version 5 adds the swing timer of the current fight; older fights restart it at 0.
   const fightTicks = d.version === 5 || v6 ? d.fightTicks : 0;
   const rng = v4 ? d.rng : seedRng(newSeed);
-  const v9 = d.version === STATE_VERSION;
-  const walkReport = v4 ? parseWalkReport(d.walkReport, v6, v9) : null;
+  const v9 = d.version === 9 || d.version === STATE_VERSION;
+  const v10 = d.version === STATE_VERSION;
+  const walkReport = v4 ? parseWalkReport(d.walkReport, v6, v9, v10) : null;
+  const components = v10 ? parseComponents(d.components, true) : noComponents(DEFAULT_BALANCE);
   const chest = v9 ? d.chest : false;
   const upgrades = intFields(d.upgrades, ['attack', 'hp', 'speed'] as const);
   const p = d.prestige;
@@ -167,6 +188,7 @@ function parseV2toV9(d: Record<string, unknown>, newSeed: number): GameState | n
     !settings ||
     !equipment ||
     !isItemList(bag) ||
+    !components ||
     !isRngState(rng) ||
     !isNonNegInt(fightTicks) ||
     typeof chest !== 'boolean' ||
@@ -204,6 +226,7 @@ function parseV2toV9(d: Record<string, unknown>, newSeed: number): GameState | n
     upgrades,
     equipment,
     bag,
+    components,
     prestige: { points: p.points, count: p.count, upgrades: permanent },
     records,
     totalSteps: d.totalSteps,
@@ -229,8 +252,8 @@ export function deserialize(raw: string | null | undefined, newSeed = 1): GameSt
     const parsed =
       d.version === 1
         ? migrateV1(d, newSeed)
-        : d.version === 2 || d.version === 3 || d.version === 4 || d.version === 5 || d.version === 6 || d.version === 7 || d.version === 8 || d.version === STATE_VERSION
-          ? parseV2toV9(d, newSeed)
+        : d.version === 2 || d.version === 3 || d.version === 4 || d.version === 5 || d.version === 6 || d.version === 7 || d.version === 8 || d.version === 9 || d.version === STATE_VERSION
+          ? parseV2toV10(d, newSeed)
           : null;
     return parsed ?? fresh();
   } catch {

@@ -54,7 +54,7 @@ describe('rarities', () => {
     for (const id of ['maul:4:common', 'maul:4:legendary', 'maul:4:', 'maul:rare']) expect(getItem(id)).toBeNull();
   });
 
-  it('has fixed stats: rarer is better, and points go only to chances the kind has', () => {
+  it('has fixed stats: rarer is better, and points go to the chances the kind has (Mail: dodge)', () => {
     const show = (id: string) => describeItem(getItem(id)!);
     expect(show('maul:4')).toBe('+47 Attack · every 3rd step · 15% crit');
     expect(show('maul:4:rare')).toBe('+58 Attack · every 3rd step · 17% crit');
@@ -63,7 +63,10 @@ describe('rarities', () => {
     const mail = ['mail:6', 'mail:6:rare', 'mail:6:epic'].map((id) => getItem(id)!.armor);
     expect(mail[1]).toBeGreaterThan(mail[0]);
     expect(mail[2]).toBeGreaterThan(mail[1]);
-    expect(getItem('mail:6:epic')).toMatchObject({ dodge: 0, crit: 0 });
+    expect(getItem('mail:6:epic')).toMatchObject({ dodge: 0.04, crit: 0 });
+    // Rarity shows on low-tier Mail even though its armor rounds the same.
+    expect(['mail:1', 'mail:1:rare', 'mail:1:epic'].map(show)).toEqual(['1 armor', '1 armor · 2% dodge', '1 armor · 4% dodge']);
+    expect(getItem('sword:3:epic')).toMatchObject({ dodge: 0 });
   });
 
   it('orders items by tier, then rarity', () => {
@@ -150,7 +153,10 @@ describe('auto-equip by rarity', () => {
     expect(takeItem(s, 'mail:4:rare')).toMatchObject({ equipment: { body: 'mail:4:rare' }, bag: ['mail:4'] });
     const rare = { ...initialState(), equipment: { ...noEquipment(), body: 'mail:4:rare' } };
     expect(takeItem(rare, 'mail:4')).toMatchObject({ equipment: { body: 'mail:4:rare' }, bag: ['mail:4'] });
-    expect(takeItem(rare, 'mail:3:epic')).toMatchObject({ equipment: { body: 'mail:4:rare' }, bag: ['mail:3:epic'] });
+    // Stats decide, not tier: Epic Bronze Mail (armor 1, 4% dodge) beats Rare Iron Mail (armor 1, 2% dodge).
+    expect(getItem('mail:3:epic')!.armor).toBe(getItem('mail:4:rare')!.armor);
+    expect(takeItem(rare, 'mail:3:epic')).toMatchObject({ equipment: { body: 'mail:3:epic' }, bag: ['mail:4:rare'] });
+    expect(takeItem(rare, 'mail:3')).toMatchObject({ equipment: { body: 'mail:4:rare' }, bag: ['mail:3'] });
   });
 });
 
@@ -287,7 +293,7 @@ describe('the card and the save', () => {
     expect(soldLine(0, 0)).toBeNull();
     expect(soldLine(1, 3)).toBe('Sold 1 item for 3 gold');
     expect(soldLine(3, 1200)).toBe(`Sold 3 items for ${(1200).toLocaleString()} gold`);
-    const walk = { steps: 1, fromFloor: 1, toFloor: 1, deepestFloor: 1, floorsCleared: 0, enemiesDefeated: 0, goldEarned: 0, blackouts: 0, itemsFound: [] };
+    const walk = { steps: 1, fromFloor: 1, toFloor: 1, deepestFloor: 1, floorsCleared: 0, enemiesDefeated: 0, goldEarned: 0, blackouts: 0, itemsFound: [], componentsGained: {} };
     expect(mergeReports({ ...walk, chestsOpened: 1, itemsSold: 2, saleGold: 5 }, { ...walk, chestsOpened: 2, itemsSold: 1, saleGold: 4 })).toMatchObject({
       chestsOpened: 3,
       itemsSold: 3,
@@ -313,7 +319,7 @@ describe('the card and the save', () => {
     };
     const card = { steps: 10, fromFloor: 1, toFloor: 1, deepestFloor: 1, floorsCleared: 0, enemiesDefeated: 0, goldEarned: 0, blackouts: 0, itemsFound: ['boots:1'], since: '2026-12-13T08:00:00.000Z' };
     const s = deserialize(JSON.stringify({ ...rest, walkReport: card, version: 8 }));
-    expect(s).toMatchObject({ version: 9, chest: false, equipment: { weapon: 'maul:4' }, bag: ['boots:1'] });
+    expect(s).toMatchObject({ version: 10, chest: false, equipment: { weapon: 'maul:4' }, bag: ['boots:1'] });
     expect(getItem(s.equipment.weapon!)?.rarity).toBe('common');
     expect(s.walkReport).toMatchObject({ chestsOpened: 0, itemsSold: 0, saleGold: 0, itemsFound: ['boots:1'] });
   });

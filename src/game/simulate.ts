@@ -1,5 +1,6 @@
 import { DEFAULT_BALANCE, enemyAttack, enemyPosition, heroSpeed, type Balance, type StatKey } from './balance';
-import { floorTier, gearStats, itemId, noEquipment, type Equipment, type Rarity } from './gear';
+import { craft, recipes } from './crafting';
+import { floorTier, gearStats, itemId, beats, noEquipment, wornItem, type Equipment, type Rarity } from './gear';
 import { applySteps, blackout } from './delve';
 import { buyPermanent, canBuyPermanent, canPrestige, nextPermanentCost, PERMANENT_KEYS, prestige } from './prestige';
 import { makeRng } from './rng';
@@ -111,6 +112,8 @@ export interface SimSummary {
   firstWeekItems: number;
   firstWeekChests: number;
   firstWeekSold: number;
+  /** Items crafted in days 1-7. */
+  firstWeekCrafted: number;
   /** Deepest floor of each finished prestige run, in order. */
   runDepths: number[];
   climbs: SimClimb[];
@@ -162,6 +165,28 @@ function spendGold(state: GameState, b: Balance, policy: BuyPolicy = 'cheapest')
   }
 }
 
+/**
+ * Craft every gear upgrade the components pay for: for each slot, the rarest
+ * recipe of the craft tier that beats what is worn (by auto-equip's test) (or fills an empty slot),
+ * until nothing more is affordable.
+ */
+export function craftUpgrades(state: GameState, b: Balance): { state: GameState; crafted: number } {
+  let s = state;
+  let crafted = 0;
+  for (;;) {
+    const pick = (['epic', 'rare', 'common'] as const)
+      .flatMap((r) => recipes(s, r, b))
+      .find((r) => {
+        if (r.block !== null) return false;
+        const worn = wornItem(s.equipment, r.item.slot, b);
+        return !worn || beats(r.item, worn, b);
+      });
+    if (!pick) return { state: s, crafted };
+    s = craft(s, pick.id, b);
+    crafted += 1;
+  }
+}
+
 function spendPoints(state: GameState, b: Balance): GameState {
   let s = state;
   for (;;) {
@@ -188,6 +213,7 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
   let firstWeekItems = 0;
   let firstWeekChests = 0;
   let firstWeekSold = 0;
+  let firstWeekCrafted = 0;
   let bestThisCycle = 1;
   let stallDays = 0;
   const runDepths: number[] = [];
@@ -257,6 +283,9 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
       const spent = spendGold(s, b, opts.buyPolicy);
       s = spent.state;
       upgradesBought += spent.bought;
+      const crafted = craftUpgrades(s, b);
+      s = crafted.state;
+      if (day <= 7) firstWeekCrafted += crafted.crafted;
     });
 
     totalSteps += steps;
@@ -311,6 +340,7 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
     firstWeekItems,
     firstWeekChests,
     firstWeekSold,
+    firstWeekCrafted,
     runDepths,
     climbs,
     snapshots,

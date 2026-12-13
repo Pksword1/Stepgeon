@@ -16,6 +16,10 @@ export const SLOTS: readonly Slot[] = ['weapon', 'head', 'body', 'feet'];
 /** What is worn: the id of the item in each slot, or null for an empty slot. */
 export type Equipment = Record<Slot, string | null>;
 
+/** No components: 0 of every kind in the balance. */
+export const noComponents = (b: Balance = DEFAULT_BALANCE): Record<string, number> =>
+  Object.fromEntries(Object.keys(b.gear.components).map((k) => [k, 0]));
+
 export const noEquipment = (): Equipment => ({
   weapon: null,
   head: null,
@@ -48,6 +52,20 @@ export interface RarityBalance {
   power: number;
   chancePoints: number;
   value: number;
+  /** A crafting recipe costs this many times the Common one. */
+  craftCost: number;
+}
+
+/** A crafting component: what an enemy type drops besides items. */
+export interface ComponentKind {
+  name: string;
+}
+
+/** An enemy type's component drop: which component, the chance, and how many per floor tier. */
+export interface ComponentDrop {
+  component: string;
+  chance: number;
+  perTier: number;
 }
 
 /** Who drops what: the chance to drop, weights over item kinds, and the odds of a Rare or Epic item. */
@@ -57,6 +75,8 @@ export interface LootTable {
   kinds: Readonly<Record<string, number>>;
   rare: number;
   epic: number;
+  /** The component this type drops (rolled separately from the item), if any. */
+  component?: ComponentDrop;
 }
 
 export interface GearBalance {
@@ -83,6 +103,14 @@ export interface GearBalance {
   chestLoot: LootTable;
   /** Sale value: valueBase × base enemy gold on the tier's first floor × the rarity's value. */
   valueBase: number;
+  /** Crafting components by id (Hide, Scrap, Tusk). */
+  components: Readonly<Record<string, ComponentKind>>;
+  /** Components a chest holds: this many of each kind per floor tier. */
+  chestComponentsPerTier: number;
+  /** Common tier-1 recipe by item kind: components by id. */
+  recipes: Readonly<Record<string, Readonly<Record<string, number>>>>;
+  /** A recipe of tier t costs the tier-1 recipe × recipeGrowth^(t-1) (rounded up). */
+  recipeGrowth: number;
   /** Most items the bag holds; past it the weakest is sold. */
   bagCap: number;
   /** Chance caps: gear never makes the hero dodge or crit more often than this. */
@@ -115,8 +143,8 @@ const chance = (x: number) => Math.round(x * 1000) / 1000;
 export const itemId = (kind: string, tier: number, rarity: Rarity = 'common') =>
   rarity === 'common' ? `${kind}:${tier}` : `${kind}:${tier}:${rarity}`;
 
-const NO_RARITY: RarityBalance = { name: '', power: 1, chancePoints: 0, value: 1 };
-const rarityOf = (r: Rarity, b: Balance) => (r === 'common' ? NO_RARITY : b.gear.rarities[r]);
+const NO_RARITY: RarityBalance = { name: '', power: 1, chancePoints: 0, value: 1, craftCost: 1 };
+export const rarityOf = (r: Rarity, b: Balance) => (r === 'common' ? NO_RARITY : b.gear.rarities[r]);
 
 /** The item an id stands for, or null for an unknown kind, a bad tier or rarity. */
 export function getItem(id: string, b: Balance = DEFAULT_BALANCE): Item | null {
@@ -130,8 +158,11 @@ export function getItem(id: string, b: Balance = DEFAULT_BALANCE): Item | null {
   const last = g.materials.length - 1;
   const material = tier - 1 <= last ? g.materials[tier - 1] : `${g.materials[last]} +${tier - 1 - last}`;
   const scale = g.growth ** (g.floorsPerTier * (tier - 1)) * r.power;
-  // Rarity adds points only to the chances the kind already has.
-  const dodge = kind.dodge > 0 ? kind.dodge + r.chancePoints : 0;
+  // Rarity adds points to the chances the kind already has; a kind with
+  // neither (Mail) gets them as dodge, so its rarity shows even where its
+  // low-tier armor rounds to the same number.
+  const plain = kind.dodge <= 0 && kind.crit <= 0;
+  const dodge = kind.dodge > 0 || plain ? kind.dodge + r.chancePoints : 0;
   const crit = kind.crit > 0 ? kind.crit + r.chancePoints : 0;
   return {
     id,
@@ -150,6 +181,37 @@ export function getItem(id: string, b: Balance = DEFAULT_BALANCE): Item | null {
 
 /** Better = higher tier, then rarer. Positive when `a` beats `b`. */
 export const compareItems = (a: Item, b: Item) => a.tier - b.tier || RARITIES.indexOf(a.rarity) - RARITIES.indexOf(b.rarity);
+
+/**
+ * How good an item is in its slot, for auto-equip: a weapon's average damage
+ * per step (base Attack plus its own, over its swing interval, with crits);
+ * armor's armor first, then dodge plus crit. Upgrades multiply every weapon
+ * the same, so base Attack is enough to rank them.
+ */
+export function itemScore(item: Item, b: Balance = DEFAULT_BALANCE): [number, number] {
+  if (item.slot === 'weapon') {
+    const perStep = ((b.heroAttack + item.attack) / Math.max(1, item.swing)) * (1 + item.crit * (b.gear.critMultiplier - 1));
+    return [perStep, 0];
+  }
+  return [item.armor, item.dodge + item.crit];
+}
+
+/**
+ * Auto-equip's test: a weapon beats the worn one by tier, then rarity; armor
+ * by stats (outclasses). Weapons stay on tier because putting a same-tier
+ * Maul on by itself made the hero strong enough to push the dead-step share
+ * to 40% and halve what skipping Attack costs (iteration 5 sweep).
+ */
+export const beats = (a: Item, worn: Item, b: Balance = DEFAULT_BALANCE) =>
+  a.slot === 'weapon' ? compareItems(a, worn) > 0 : outclasses(a, worn, b);
+
+/** True when `a` has better stats than `worn` (same slot), by itemScore. Ties are not better. */
+export function outclasses(a: Item, worn: Item, b: Balance = DEFAULT_BALANCE): boolean {
+  const [a1, a2] = itemScore(a, b);
+  const [w1, w2] = itemScore(worn, b);
+  const eps = 1e-9;
+  return a1 > w1 + eps || (Math.abs(a1 - w1) <= eps && a2 > w2 + eps);
+}
 
 /** Gold an item sells for. */
 export function itemValue(item: Item, b: Balance = DEFAULT_BALANCE): number {
@@ -243,16 +305,16 @@ export function gearStats(eq: Equipment, b: Balance = DEFAULT_BALANCE): GearStat
 }
 
 /**
- * A dropped item goes on if its slot is empty or it beats the worn one (higher
- * tier, or same tier and rarer; the worn one goes to the bag); otherwise it
- * goes to the bag. With the auto-equip setting off, every drop goes to the bag.
+ * A dropped item goes on if its slot is empty or it beats the worn one
+ * (beats: weapons by tier then rarity, armor by stats; the worn one goes to
+ * the bag); otherwise it goes to the bag. With the auto-equip setting off, every drop goes to the bag.
  * Doesn't check the bag cap (see gainItem).
  */
 export function takeItem(s: GameState, id: string, b: Balance = DEFAULT_BALANCE): GameState {
   const item = getItem(id, b);
   if (!item) return s;
   const worn = wornItem(s.equipment, item.slot, b);
-  if (!s.settings.autoEquip || (worn && compareItems(item, worn) <= 0)) return { ...s, bag: [...s.bag, id] };
+  if (!s.settings.autoEquip || (worn && !beats(item, worn, b))) return { ...s, bag: [...s.bag, id] };
   return {
     ...s,
     equipment: { ...s.equipment, [item.slot]: id },
@@ -281,10 +343,18 @@ export function gainItem(s: GameState, id: string, b: Balance = DEFAULT_BALANCE)
     const gold = itemValue(item, b);
     return { state: { ...s, gold: s.gold + gold }, kept: false, sold: 1, gold };
   }
-  let next = takeItem(s, id, b);
-  let sold = 0;
+  const capped = capBag(takeItem(s, id, b), b);
+  return { state: capped.state, kept: !capped.soldIds.includes(id), sold: capped.soldIds.length, gold: capped.gold };
+}
+
+/**
+ * Sell the weakest bag items (lowest tier, then rarity, then oldest) until the
+ * bag is within its cap. Returns the ids sold and their gold.
+ */
+export function capBag(s: GameState, b: Balance = DEFAULT_BALANCE): { state: GameState; soldIds: string[]; gold: number } {
+  let next = s;
+  const soldIds: string[] = [];
   let gold = 0;
-  let kept = true;
   while (next.bag.length > Math.max(0, b.gear.bagCap)) {
     let weakest = 0;
     let worst = getItem(next.bag[0], b);
@@ -296,12 +366,11 @@ export function gainItem(s: GameState, id: string, b: Balance = DEFAULT_BALANCE)
       }
     }
     const value = worst ? itemValue(worst, b) : 0;
-    if (next.bag[weakest] === id) kept = false;
+    soldIds.push(next.bag[weakest]);
     next = { ...next, bag: next.bag.filter((_, i) => i !== weakest), gold: next.gold + value };
-    sold += 1;
     gold += value;
   }
-  return { state: next, kept, sold, gold };
+  return { state: next, soldIds, gold };
 }
 
 /** Turn auto-equip of better drops on or off. */

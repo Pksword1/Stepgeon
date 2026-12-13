@@ -205,7 +205,7 @@ describe('applySteps', () => {
     // Fractional Speed adds up in a different order, so distance may differ in the last bit.
     const a = applySteps(strong, 20_000).state;
     const c = stepByStep(strong, 20_000, DEFAULT_BALANCE).s;
-    expect(a.floor).toBeGreaterThanOrEqual(3);
+    expect(a.deepestFloor).toBeGreaterThanOrEqual(3);
     expect(a.distance).toBeCloseTo(c.distance, 6);
     expect({ ...a, distance: 0 }).toEqual({ ...c, distance: 0 });
   });

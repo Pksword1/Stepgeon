@@ -28,7 +28,11 @@ Every item kind SHALL have a recipe in components, with no gold cost. The cost g
 
 #### Scenario: Wooden recipes
 - **WHEN** the player looks at the Common Wooden recipes
-- **THEN** a Sword costs 3 Scrap, a Maul 4 Scrap and 2 Tusk, a Helm 2 Scrap and 2 Hide, Mail 5 Scrap and Boots 4 Hide
+- **THEN** a Sword costs 6 Scrap, a Maul 8 Scrap and 4 Tusk, a Helm 4 Scrap and 4 Hide, Mail 10 Scrap and Boots 8 Hide
+
+#### Scenario: Deeper tiers cost more
+- **WHEN** the player looks at the Common Copper Boots
+- **THEN** they cost 14 Hide (8 × 1.7, rounded up)
 
 #### Scenario: Paying for rarity
 - **WHEN** the player switches the recipes to Rare
@@ -38,8 +42,8 @@ Every item kind SHALL have a recipe in components, with no gold cost. The cost g
 The player SHALL be able to craft any item of the tier of the deepest floor reached in the current run, in any rarity, that the hero doesn't already own (worn or in the bag), when they have the components. Crafting spends the components, puts the item on, and moves the worn one to the bag (where the bag cap applies as for any item).
 
 #### Scenario: Crafting boots
-- **GIVEN** the run's deepest floor is 7 (tier 2), the hero has 10 Hide and wears Wooden Boots
-- **WHEN** the player crafts Copper Boots for 8 Hide
+- **GIVEN** the run's deepest floor is 7 (tier 2), the hero has 16 Hide and wears Wooden Boots
+- **WHEN** the player crafts Copper Boots for 14 Hide
 - **THEN** the hero has 2 Hide, wears Copper Boots, and the Wooden Boots are in the bag
 
 #### Scenario: Not deep enough
@@ -51,7 +55,7 @@ The player SHALL be able to craft any item of the tier of the deepest floor reac
 - **THEN** the Copper Sword can't be crafted, but a Rare Copper Sword can
 
 #### Scenario: Short of components
-- **GIVEN** the hero has 3 Hide
+- **GIVEN** the run's deepest floor is 7 and the hero has 13 Hide
 - **THEN** the Copper Boots' Craft button is greyed out and crafting changes nothing
 
 ### Requirement: Craft section on the Gear screen
