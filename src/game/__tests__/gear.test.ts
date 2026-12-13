@@ -1,6 +1,6 @@
 import { DEFAULT_BALANCE, heroAttack, type Balance } from '../balance';
 import { applySteps, blackout } from '../delve';
-import { describeItem, floorPool, floorTier, foundLine, gearStats, getItem, noEquipment, takeItem, wearItem, type Equipment } from '../gear';
+import { describeItem, floorPool, floorTier, foundLine, gearStats, getItem, noEquipment, setAutoEquip, takeItem, wearItem, type Equipment } from '../gear';
 import { prestige } from '../prestige';
 import { mergeReports } from '../report';
 import { deserialize, initialState, serialize } from '../state';
@@ -184,6 +184,20 @@ describe('drops', () => {
     expect(takeItem(initialState(), 'boots:1').equipment.feet).toBe('boots:1');
   });
 
+  it('with auto-equip off, every drop goes to the bag', () => {
+    const s = setAutoEquip({ ...initialState(), equipment: { ...noEquipment(), weapon: 'sword:1' } }, false);
+    expect(takeItem(s, 'maul:2')).toMatchObject({ equipment: { weapon: 'sword:1', feet: null }, bag: ['maul:2'] });
+    expect(takeItem(s, 'boots:1')).toMatchObject({ equipment: { feet: null }, bag: ['boots:1'] });
+  });
+
+  it('keeps the auto-equip setting through blackout, prestige and a save', () => {
+    const off = setAutoEquip({ ...initialState(), deepestFloor: 12 }, false);
+    expect(blackout(off).settings.autoEquip).toBe(false);
+    expect(prestige(off).settings.autoEquip).toBe(false);
+    expect(deserialize(serialize(off)).settings).toEqual({ autoEquip: false });
+    expect(setAutoEquip(off, true).settings.autoEquip).toBe(true);
+  });
+
   it('fights with an item from the moment it goes on', () => {
     // Only a Maul can drop: floor 1's enemy drops it, and floor 2's enemy (12 HP) falls to one 17-damage swing on tick 3.
     const k = DEFAULT_BALANCE.gear.kinds;
@@ -316,8 +330,19 @@ describe('the card and the save', () => {
     const { equipment: _e, bag: _b, ...rest } = { ...initialState(), floor: 8, deepestFloor: 8 };
     const card = { steps: 10, fromFloor: 8, toFloor: 8, deepestFloor: 8, floorsCleared: 0, enemiesDefeated: 0, goldEarned: 0, blackouts: 0, since: '2026-12-13T08:00:00.000Z' };
     const s = deserialize(JSON.stringify({ ...rest, walkReport: card, version: 5 }));
-    expect(s).toMatchObject({ version: 6, floor: 8, equipment: noEquipment(), bag: [] });
+    expect(s).toMatchObject({ version: 7, floor: 8, equipment: noEquipment(), bag: [] });
     expect(s.walkReport?.itemsFound).toEqual([]);
+  });
+
+  it('migrates a version 6 save: gear kept, auto-equip on', () => {
+    const { settings: _s, ...rest } = { ...initialState(), equipment: { ...noEquipment(), weapon: 'maul:1' }, bag: ['sword:1'] };
+    const s = deserialize(JSON.stringify({ ...rest, version: 6 }));
+    expect(s).toMatchObject({ version: 7, equipment: { weapon: 'maul:1' }, bag: ['sword:1'], settings: { autoEquip: true } });
+  });
+
+  it('treats a version 7 save without settings as corrupt', () => {
+    const { settings: _s, ...rest } = { ...initialState(), gold: 77 };
+    expect(deserialize(JSON.stringify(rest)).gold).toBe(0);
   });
 
   it('treats an item in the wrong slot as a corrupt save', () => {

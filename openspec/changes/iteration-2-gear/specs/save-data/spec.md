@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Saves are versioned and migrated
-Each save SHALL carry a version number. A save from an older version SHALL be migrated to the current shape when loaded, keeping as much progress as the new rules allow. The current version is 6, which adds worn gear, the bag and the items found on the saved card.
+Each save SHALL carry a version number. A save from an older version SHALL be migrated to the current shape when loaded, keeping as much progress as the new rules allow. The current version is 7. Version 6 adds worn gear, the bag and the items found on the saved card; version 7 adds the player's settings.
 
 #### Scenario: Save from the first prototype
 - **GIVEN** a version 1 save from the old progress-points loop
@@ -27,6 +27,11 @@ Each save SHALL carry a version number. A save from an older version SHALL be mi
 - **GIVEN** a version 5 save on floor 8 with a card showing
 - **WHEN** it is loaded
 - **THEN** all progress is kept, no gear is worn, the bag is empty and the card lists no items
+
+#### Scenario: Save from before settings
+- **GIVEN** a version 6 save with gear worn and items in the bag
+- **WHEN** it is loaded
+- **THEN** all progress and gear are kept and auto-equip is on
 
 #### Scenario: Gear in a save must fit its slot
 - **WHEN** a save says the head slot holds a Wooden Sword, or names an item kind that doesn't exist

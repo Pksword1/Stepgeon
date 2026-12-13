@@ -1,4 +1,5 @@
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
+import { Pressable, Text } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 
 import { GameProvider } from '@/hooks/useGame';
@@ -16,8 +17,19 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: colors.bg },
         }}
       >
-        <Stack.Screen name="index" options={{ title: 'Stepgeon' }} />
+        <Stack.Screen
+          name="index"
+          options={{
+            title: 'Stepgeon',
+            headerRight: () => (
+              <Pressable onPress={() => router.push('/settings')} accessibilityRole="button" hitSlop={12}>
+                <Text style={{ color: colors.text, fontSize: 16 }}>Settings</Text>
+              </Pressable>
+            ),
+          }}
+        />
         <Stack.Screen name="gear" options={{ title: 'Gear' }} />
+        <Stack.Screen name="settings" options={{ title: 'Settings' }} />
       </Stack>
     </GameProvider>
   );

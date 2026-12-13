@@ -31,6 +31,12 @@
 - [x] 5.6 Write a short playtest note in this change (Sam ticks the playtest)
 - [x] 5.7 `npm run check` passes
 
+## 6. Auto-equip setting (Sam's ask at playtest sign-off)
+
+- [x] 6.1 Save version 7 adds settings (auto-equip, on by default; v6 saves migrate with it on); with it off every drop goes to the bag; kept through blackout and prestige; tests
+- [x] 6.2 Settings screen (header button on the main screen) with the auto-equip switch; the Gear screen's empty-bag text follows the setting
+- [ ] 6.3 Check in the Android emulator: switch off, walk until a drop lands in the bag, switch back on
+
 Notes: 4.1 checked in the web preview with 12 × 1,000 fake steps: the card listed "Found Wooden Maul, Wooden Sword, Wooden Boots +1 more", the hero card showed Armor 1, Dodge 5%, Crit 15% and "Swings every 3 steps" with the Maul, the Gear screen listed the Sword in the bag, and tapping it swapped the two. The Gear screen needed the game shared between screens, so `useGame` now reads a provider in the root layout. Sweep numbers in `sweep.md` match the proposal.
 
 ## Playtest note (2026-12-13, Android emulator Stepgeon_API36, main 8ce3647)

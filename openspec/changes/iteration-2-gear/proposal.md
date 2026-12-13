@@ -62,7 +62,7 @@ Gear lets runs go deeper (deeper floors drop stronger items), which shortens the
 ### Modified Capabilities
 - `delve`: armor, dodge and crit in fights; enemy dodge and crit; drops on a kill; the card lists items found; enemy retune.
 - `prestige`: also resets gear.
-- `save-data`: version 6.
+- `save-data`: version 6 (gear), then version 7 (settings: auto-equip switch, added at Sam's ask after the playtest).
 - `randomness`: fights and drops draw random numbers.
 - `pacing`: walker spread removed; walk-back measured to the frontier; new armor target; "currently" numbers.
 
