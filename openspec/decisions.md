@@ -4,6 +4,19 @@ Short record of what was chosen and what was rejected, so settled questions stay
 
 ## Decided
 
+- 2026-12-13: MVP scope and order are in `roadmap.md` (iterations 0 to 9 plus visual steps V1 to V3). Run-wide prestige multipliers come right after gear (iteration 3); head starts stay after crafting.
+- 2026-12-13: No auto-walk or skip through floors that armor makes harmless. Speed scaling (gold upgrades and Stride-style prestige upgrades) is the intended answer to re-walking: blackouts are normal, and a strong hero crosses early floors in very few steps.
+- 2026-12-13: The seven pacing targets from the incremental-game design research (listed in `roadmap.md`) go into the pacing spec in iteration 0 and are measured by the sim from then on.
+- 2026-12-13: Randomness is allowed (crit, dodge, drops), using a seeded generator saved in the game state so the sim reproduces each run. This replaces the fixed-only rule of 2026-12-12 for those systems.
+- 2026-12-13: Armor, dodge and crit come only from gear. Attack, HP and Speed stay on the gold upgrade bar.
+- 2026-12-13: Armor is a flat reduction per hit, with no minimum: enough armor fully blocks weak enemies, which guarantees progress through low floors.
+- 2026-12-13: Gear slots for the MVP: one weapon, plus head, body and feet armor.
+- 2026-12-13: Items have fixed stats, never randomly rolled, now or later, so progress down the floors is planned.
+- 2026-12-13: Gear and crafting components reset on prestige. The logbook survives prestige.
+- 2026-12-13: Crafting costs components only in the MVP. A gold cost may come later.
+- 2026-12-13: Duplicate items sell for gold. A later inventory may let players sell or break items into components.
+- 2026-12-13: Still no healing in the MVP. Regeneration, healing armor or lifesteal procs may come after it.
+- 2026-12-13: The corridor view animates live while the app is open and plays a sped-up replay of synced steps on a later open.
 - 2026-12-13: Buying an HP or Vigor level mid-run also raises current HP by the same amount. Sam accepted this for now, even though repeated buys act like healing.
 - 2026-12-13: Until the MVP timeline (iterations 0 to 9 and V1 to V3) is finished, playtests happen in the Android emulator instead of on the phone. Phone playtests come back after the MVP.
 - 2026-12-13: Adopt OpenSpec for game changes. Every gameplay change includes pacing sim numbers and a phone playtest before it is archived.
@@ -23,7 +36,7 @@ Short record of what was chosen and what was rejected, so settled questions stay
 
 ## Parked (from the design plan, not built)
 
-- Items and loot, more stats (defence, crit, gold find, healing), bosses every 10 floors, varied floors and biomes, art and animation.
+- Items, loot, more stats, biomes and the corridor view are now planned in `roadmap.md`. Still parked: bosses every 10 floors, gold find, healing, random events (banes and boons).
 - Lantern of Plunder gold upgrade (patch in project files, from before the core loop was rebuilt).
 
 ## Where the code and the design plan differ (as of 2026-12-13)
