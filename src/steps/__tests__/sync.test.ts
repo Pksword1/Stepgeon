@@ -33,7 +33,8 @@ describe('syncSteps', () => {
     const { state, report, status } = await syncSteps(initialState(), source, NOW);
     expect(status).toBe('ok');
     expect(report?.steps).toBe(700);
-    expect(state.floor).toBe(2);
+    expect(state.totalSteps).toBe(700);
+    expect(state.distance).toBeGreaterThan(0);
     expect(state.lastSyncAt).toBe(NOW.toISOString());
   });
 

@@ -33,6 +33,7 @@ export function prestige(state: GameState, b: Balance = DEFAULT_BALANCE): GameSt
     distance: 0,
     nextEnemy: 0,
     enemyHp: null,
+    fightTicks: 0,
     gold: 0,
     deepestFloor: 1,
     upgrades,

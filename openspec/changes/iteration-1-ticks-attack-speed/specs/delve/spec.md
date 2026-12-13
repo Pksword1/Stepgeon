@@ -27,7 +27,7 @@ Each floor SHALL be a straight corridor whose length grows with depth, with the 
 
 #### Scenario: Floors get longer
 - **WHEN** comparing floor 1 with floor 10
-- **THEN** floor 10 is longer (currently 850 units on floor 1, growing 20% per floor, so floor 10 is about 4,390 units)
+- **THEN** floor 10 is longer (currently 900 units on floor 1, growing 20% per floor, so floor 10 is about 4,640 units)
 
 #### Scenario: Clearing a floor
 - **GIVEN** the hero has beaten every enemy on floor 3

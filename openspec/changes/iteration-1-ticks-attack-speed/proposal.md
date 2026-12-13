@@ -17,7 +17,7 @@ Every fight today is the same trade of blows, and every enemy is the same Goblin
   | Ogre | ×2.2 | ×5 | ×2.5 | every 4th tick |
 
   Floors cycle through three line-ups: Rat, Goblin, Rat / Goblin, Rat, Goblin / Rat, Goblin, Ogre. So every third floor ends with an Ogre. Gold per floor stays about the same as today.
-- **Retune so Speed cuts re-walking** (needs Sam's OK): floors start at 850 units (was 600) and grow 20% each (was 5%); Speed grows 29% per level (was 10%); prestige pays 4 × 1.4^(deepest − 10) points (was 3 ×). The research suggested about +20% for both; with +20% Speed the walk back stays near 3,000 steps, so Speed needs about +29%.
+- **Retune so Speed cuts re-walking** (needs Sam's OK): floors start at 900 units (was 600) and grow 20% each (was 5%); Speed grows 29% per level (was 10%); prestige pays 4 × 1.4^(deepest − 10) points (was 3 ×). The research suggested about +20% for both; with +20% Speed the walk back stays near 3,000 steps, so Speed needs about +29%.
 - **Main screen** shows the enemy's name and how often it swings ("Ogre · hits for 14 every 4 steps").
 - Save version 4 → 5 (adds the fight's tick count). Older saves migrate; a fight in progress restarts its timer.
 
@@ -36,7 +36,7 @@ Every fight today is the same trade of blows, and every enemy is the same Goblin
 | 3. Climb back | ≥ 1 day | 0.43 ✗ | 0.51 ✗ |
 | 1. Record gap | ≤ 7 days (baseline) | 21 ✗ | 30 ✗ |
 
-So 2, 4 and 5 move to passing; climb-back, walker spread and record gap still miss and stay with iteration 3 (run-wide multipliers) and later. The final numbers will move a little while building; they go in `sweep.md`. Floor 1's first enemy is 4 steps away by day 30 and 1 step by day 60.
+So 2, 4 and 5 move to passing; climb-back, walker spread and record gap still miss and stay with iteration 3 (run-wide multipliers) and later. The final numbers will move a little while building; they go in `sweep.md`. (Built with floor 1 at 900 units so the 3,500-step walker reaches floor 10 on day 10.2; see `sweep.md`.) Floor 1's first enemy is 4 steps away by day 30 and 1 step by day 60.
 
 **Native code:** none. No new package or app.json change; the existing dev APK picks it up as an EAS Update.
 
@@ -49,6 +49,7 @@ So 2, 4 and 5 move to passing; climb-back, walker spread and record gap still mi
 - `upgrades`: Speed grows 29% per level.
 - `prestige`: points start at 4 at floor 10.
 - `save-data`: version 5 saves the fight's tick count.
+- `pacing`: the "currently" numbers of the first-week targets.
 
 ## Impact
 

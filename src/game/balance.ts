@@ -8,12 +8,14 @@
 export type StatKey = 'attack' | 'hp' | 'speed';
 export type PermanentKey = 'might' | 'vigor' | 'stride' | 'greed';
 
-/** A kind of enemy: multipliers on the floor's base enemy HP, attack and gold. */
+/** A kind of enemy: multipliers on the floor's base enemy HP, attack and gold, and how often it swings. */
 export interface EnemyType {
   name: string;
   hp: number;
   attack: number;
   gold: number;
+  /** Ticks (steps) between its swings: 1 = every step, 3 = on the 3rd, 6th, 9th step of the fight. */
+  swing: number;
 }
 
 export interface Balance {
@@ -21,6 +23,8 @@ export interface Balance {
   heroAttack: number;
   heroHp: number;
   heroSpeed: number;
+  /** Ticks (steps) between the hero's swings. 1 = every step (bare hands; weapons may change it later). */
+  heroSwing: number;
   /** Compounding growth per gold upgrade level, e.g. 1.15 = +15% per level. */
   attackGrowth: number;
   hpGrowth: number;
@@ -43,8 +47,11 @@ export interface Balance {
   enemyGoldGrowth: number;
   /** Every enemy type, by id. */
   enemyTypes: Readonly<Record<string, EnemyType>>;
-  /** Which enemy type stands at each spot (same order as enemyPositions). The same on every floor for now. */
-  enemyRoster: readonly string[];
+  /**
+   * Which enemy type stands at each spot (same order as enemyPositions), one
+   * line per floor: floor f uses line (f - 1) mod the number of lines.
+   */
+  enemyRoster: readonly (readonly string[])[];
 
   /** Deepest floor needed to unlock prestige. */
   prestigeUnlockFloor: number;
@@ -61,14 +68,15 @@ export const DEFAULT_BALANCE: Balance = {
   heroAttack: 5,
   heroHp: 100,
   heroSpeed: 1,
+  heroSwing: 1,
   attackGrowth: 1.15,
   hpGrowth: 1.15,
-  speedGrowth: 1.1,
+  speedGrowth: 1.29,
   upgradeBaseCost: 10,
   upgradeCostGrowth: 1.4,
 
-  floorBaseLength: 600,
-  floorLengthGrowth: 1.05,
+  floorBaseLength: 900,
+  floorLengthGrowth: 1.2,
   enemyPositions: [0.3, 0.6, 0.9],
   enemyBaseHp: 10,
   enemyHpGrowth: 1.25,
@@ -76,11 +84,19 @@ export const DEFAULT_BALANCE: Balance = {
   enemyAttackGrowth: 1.2,
   enemyBaseGold: 4,
   enemyGoldGrowth: 1.2,
-  enemyTypes: { goblin: { name: 'Goblin', hp: 1, attack: 1, gold: 1 } },
-  enemyRoster: ['goblin', 'goblin', 'goblin'],
+  enemyTypes: {
+    rat: { name: 'Rat', hp: 0.6, attack: 0.5, gold: 0.6, swing: 1 },
+    goblin: { name: 'Goblin', hp: 1, attack: 2, gold: 1, swing: 2 },
+    ogre: { name: 'Ogre', hp: 2.2, attack: 5, gold: 2.5, swing: 4 },
+  },
+  enemyRoster: [
+    ['rat', 'goblin', 'rat'],
+    ['goblin', 'rat', 'goblin'],
+    ['rat', 'goblin', 'ogre'],
+  ],
 
   prestigeUnlockFloor: 10,
-  prestigeBasePoints: 3,
+  prestigeBasePoints: 4,
   prestigePointGrowth: 1.4,
   permanentCostGrowth: 1.6,
   permanentBonus: { might: 0.2, vigor: 0.2, stride: 0.1, greed: 0.2 },
@@ -148,7 +164,8 @@ export function floorEnemyGold(floor: number, b: Balance = DEFAULT_BALANCE): num
 
 /** Id of the enemy type standing at spot `index` (0-based) on `floor`. */
 export function enemyTypeId(floor: number, index: number, b: Balance = DEFAULT_BALANCE): string {
-  const id = b.enemyRoster[index];
+  const line = b.enemyRoster[(floor - 1) % b.enemyRoster.length];
+  const id = line?.[index];
   if (id === undefined || !(id in b.enemyTypes)) {
     throw new Error(`No enemy type for floor ${floor} spot ${index}`);
   }
@@ -170,6 +187,11 @@ export function enemyAttack(floor: number, index: number, b: Balance = DEFAULT_B
 export function enemyGold(floor: number, index: number, perm: PermanentLevels, b: Balance = DEFAULT_BALANCE): number {
   const raw = floorEnemyGold(floor, b) * enemyType(floor, index, b).gold * (1 + b.permanentBonus.greed * perm.greed);
   return Math.max(1, Math.round(raw));
+}
+
+/** Ticks between the swings of the enemy at spot `index` on `floor`. */
+export function enemySwing(floor: number, index: number, b: Balance = DEFAULT_BALANCE): number {
+  return Math.max(1, Math.round(enemyType(floor, index, b).swing));
 }
 
 // ---- Prestige ----

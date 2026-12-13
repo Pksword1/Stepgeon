@@ -1,6 +1,6 @@
 import { DEFAULT_BALANCE, type Balance } from '../balance';
 import { applySteps } from '../delve';
-import { initialState } from '../state';
+import { deserialize, initialState, serialize } from '../state';
 import type { GameState } from '../types';
 
 /** Tiny dungeon with round numbers: floors of 100, one enemy at the halfway mark. */
@@ -18,6 +18,8 @@ const TEST: Balance = {
   enemyAttackGrowth: 1,
   enemyBaseGold: 7,
   enemyGoldGrowth: 1,
+  enemyTypes: { grunt: { name: 'Grunt', hp: 1, attack: 1, gold: 1, swing: 1 } },
+  enemyRoster: [['grunt']],
 };
 
 const fresh = () => initialState(TEST);
@@ -36,6 +38,80 @@ function stepByStep(state: GameState, steps: number, b: Balance) {
   return { s, gold, blackouts };
 }
 
+/** One slow enemy at the halfway mark: 30 HP, hits for 14 every 4th tick of the fight. */
+const SLOW: Balance = {
+  ...TEST,
+  heroHp: 100,
+  enemyBaseHp: 30,
+  enemyBaseAttack: 14,
+  enemyTypes: { ogre: { name: 'Ogre', hp: 1, attack: 1, gold: 1, swing: 4 } },
+  enemyRoster: [['ogre']],
+};
+/** The hero at the slow enemy's spot, fight not started. */
+const atSlow = () => applySteps(initialState(SLOW), 50, SLOW).state;
+
+describe('swing timers', () => {
+  it('trades blows every tick when both swing every tick', () => {
+    const b: Balance = { ...TEST, heroHp: 100, enemyBaseAttack: 2 };
+    const start = applySteps(initialState(b), 50, b).state;
+    const { state } = applySteps(start, 1, b);
+    expect(state.enemyHp).toBe(5);
+    expect(state.hp).toBe(98);
+  });
+
+  it('a slow enemy swings on the 4th tick of the fight', () => {
+    const three = applySteps(atSlow(), 3, SLOW).state;
+    expect(three).toMatchObject({ enemyHp: 15, hp: 100, fightTicks: 3 });
+    const four = applySteps(three, 1, SLOW).state;
+    expect(four).toMatchObject({ enemyHp: 10, hp: 86, fightTicks: 4 });
+  });
+
+  it('keeps the timer across syncs (and a save) so a split fight plays out as one', () => {
+    const three = deserialize(serialize(applySteps(atSlow(), 3, SLOW).state));
+    expect(applySteps(three, 1, SLOW).state).toEqual(applySteps(atSlow(), 4, SLOW).state);
+  });
+
+  it('a strong hero kills a slow enemy before it swings', () => {
+    const strong = { ...atSlow(), upgrades: { attack: 10, hp: 0, speed: 0 } }; // Attack 20
+    const { state, report } = applySteps(strong, 2, SLOW);
+    expect(report.enemiesDefeated).toBe(1);
+    expect(state.hp).toBe(100);
+    expect(state.fightTicks).toBe(0);
+  });
+
+  it('the hero swings every N ticks with a slower hero swing', () => {
+    const b: Balance = { ...SLOW, heroSwing: 2 };
+    const start = applySteps(initialState(b), 50, b).state;
+    expect(applySteps(start, 1, b).state.enemyHp).toBe(30);
+    expect(applySteps(start, 2, b).state.enemyHp).toBe(25);
+  });
+
+  it('mutual knockout on a shared swing tick: gold first, then blackout', () => {
+    const start = { ...atSlow(), enemyHp: 5, hp: 14, fightTicks: 3 };
+    const { state, report } = applySteps(start, 1, SLOW);
+    expect(report).toMatchObject({ enemiesDefeated: 1, blackouts: 1, goldEarned: 7 });
+    expect(state).toMatchObject({ floor: 1, distance: 0, hp: 100, fightTicks: 0, enemyHp: null });
+  });
+
+  it('a blackout resets the swing timer', () => {
+    const start = { ...atSlow(), hp: 14 };
+    const { state, report } = applySteps(start, 4, SLOW);
+    expect(report.blackouts).toBe(1);
+    expect(state.fightTicks).toBe(0);
+  });
+
+  it('matches resolving steps one at a time with slow enemies and a slow hero', () => {
+    for (const b of [SLOW, { ...SLOW, heroSwing: 3 }, { ...SLOW, enemyTypes: { ogre: { ...SLOW.enemyTypes.ogre, swing: 3 } }, heroHp: 60 }]) {
+      for (const steps of [1, 3, 4, 53, 55, 160, 777, 2500]) {
+        const bulk = applySteps(initialState(b), steps, b);
+        const single = stepByStep(initialState(b), steps, b);
+        expect(bulk.state).toEqual(single.s);
+        expect(bulk.report.blackouts).toBe(single.blackouts);
+      }
+    }
+  });
+});
+
 describe('applySteps', () => {
   it('walks forward by Speed per step', () => {
     const { state, report } = applySteps(fresh(), 30, TEST);
@@ -48,7 +124,7 @@ describe('applySteps', () => {
   it('applies Speed to distance', () => {
     const start = { ...fresh(), upgrades: { attack: 0, hp: 0, speed: 2 } };
     const { state } = applySteps(start, 10, TEST);
-    expect(state.distance).toBeCloseTo(12.1);
+    expect(state.distance).toBeCloseTo(10 * 1.29 ** 2);
   });
 
   it('stops at an enemy and starts a fight', () => {
@@ -122,6 +198,14 @@ describe('applySteps', () => {
     const bulk = applySteps(initialState(), 4000);
     const single = stepByStep(initialState(), 4000, DEFAULT_BALANCE);
     expect(bulk.state).toEqual(single.s);
+    // And with a stronger hero that reaches the Ogre floors.
+    const strong = { ...initialState(), upgrades: { attack: 8, hp: 8, speed: 6 } };
+    // Fractional Speed adds up in a different order, so distance may differ in the last bit.
+    const a = applySteps(strong, 20_000).state;
+    const c = stepByStep(strong, 20_000, DEFAULT_BALANCE).s;
+    expect(a.floor).toBeGreaterThanOrEqual(3);
+    expect(a.distance).toBeCloseTo(c.distance, 6);
+    expect({ ...a, distance: 0 }).toEqual({ ...c, distance: 0 });
   });
 
   it.each([0, -50, NaN, Infinity])('ignores invalid step count %p', (steps) => {
