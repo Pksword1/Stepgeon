@@ -4,8 +4,8 @@ import { AppState } from 'react-native';
 import {
   buyPermanent as buyPermanentPure,
   buyUpgrade as buyUpgradePure,
+  dismissWalkReport,
   prestige as prestigePure,
-  type DelveReport,
   type GameState,
   type PermanentKey,
   type StatKey,
@@ -15,13 +15,14 @@ import { getStepSource, syncSteps, type StepSource, type SyncStatus } from '@/st
 
 export interface UseGame {
   state: GameState | null;
-  lastReport: DelveReport | null;
   status: SyncStatus | 'loading';
   source: StepSource;
   sync: () => Promise<void>;
   buyUpgrade: (stat: StatKey) => void;
   buyPermanent: (key: PermanentKey) => void;
   prestige: () => void;
+  /** "Got it" on the While-you-walked card. */
+  dismissReport: () => void;
   requestPermission: () => Promise<void>;
 }
 
@@ -32,7 +33,6 @@ export interface UseGame {
 export function useGame(): UseGame {
   const source = getStepSource();
   const [state, setState] = useState<GameState | null>(null);
-  const [lastReport, setLastReport] = useState<DelveReport | null>(null);
   const [status, setStatus] = useState<SyncStatus | 'loading'>('loading');
   const stateRef = useRef<GameState | null>(null);
   const syncing = useRef(false);
@@ -51,7 +51,6 @@ export function useGame(): UseGame {
       const result = await syncSteps(current, source, new Date());
       commit(result.state);
       setStatus(result.status);
-      if (result.report && result.report.steps > 0) setLastReport(result.report);
     } finally {
       syncing.current = false;
     }
@@ -74,15 +73,13 @@ export function useGame(): UseGame {
 
   const buyUpgrade = useCallback((stat: StatKey) => apply((s) => buyUpgradePure(s, stat)), [apply]);
   const buyPermanent = useCallback((key: PermanentKey) => apply((s) => buyPermanentPure(s, key)), [apply]);
-  const prestige = useCallback(() => {
-    apply((s) => prestigePure(s));
-    setLastReport(null);
-  }, [apply]);
+  const prestige = useCallback(() => apply((s) => prestigePure(s)), [apply]);
+  const dismissReport = useCallback(() => apply(dismissWalkReport), [apply]);
 
   const requestPermission = useCallback(async () => {
     await source.requestPermission();
     await sync();
   }, [source, sync]);
 
-  return { state, lastReport, status, source, sync, buyUpgrade, buyPermanent, prestige, requestPermission };
+  return { state, status, source, sync, buyUpgrade, buyPermanent, prestige, dismissReport, requestPermission };
 }

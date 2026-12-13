@@ -1,4 +1,4 @@
-import { applySteps, type DelveReport, type GameState } from '../game';
+import { addToWalkReport, applySteps, type DelveReport, type GameState } from '../game';
 import type { StepSource } from './StepSource';
 
 /** Health Connect only returns ~30 days of history without extra permission. */
@@ -109,8 +109,10 @@ export async function syncSteps(
 
     const { steps, ledger } = await countNewSteps(state.lastSyncAt, state.stepLedger, source, now);
     const { state: next, report } = applySteps(state, steps);
+    // The card is updated in the same state as the steps, so they are saved together.
+    const withCard = addToWalkReport(next, report, now.toISOString());
     return {
-      state: { ...next, lastSyncAt: now.toISOString(), stepLedger: ledger },
+      state: { ...withCard, lastSyncAt: now.toISOString(), stepLedger: ledger },
       report,
       status: 'ok',
     };

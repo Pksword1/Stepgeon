@@ -17,10 +17,10 @@ import {
   pendingPrestigePoints,
   PERMANENT_KEYS,
   STAT_KEYS,
-  type DelveReport,
   type GameState,
   type PermanentKey,
   type StatKey,
+  type WalkReport,
 } from '@/game';
 import { useGame } from '@/hooks/useGame';
 import { FakeStepSource } from '@/steps';
@@ -43,7 +43,7 @@ const PERMANENT_INFO: Record<PermanentKey, { name: string; effect: string }> = {
 
 export default function DungeonScreen() {
   const game = useGame();
-  const { state, lastReport, status, source, sync, requestPermission } = game;
+  const { state, status, source, sync, requestPermission } = game;
 
   if (!state) {
     return (
@@ -70,7 +70,7 @@ export default function DungeonScreen() {
       )}
       {status === 'error' && <Notice text="Couldn't read your steps. We'll try again next time." />}
 
-      {lastReport && <ReportCard report={lastReport} />}
+      {state.walkReport && <ReportCard report={state.walkReport} onDismiss={game.dismissReport} />}
 
       <FloorCard state={state} />
       <HeroCard state={state} />
@@ -106,7 +106,7 @@ function FloorCard({ state }: { state: GameState }) {
   const length = floorLength(state.floor);
   const pct = Math.min(1, state.distance / length);
   const fighting = state.enemyHp !== null;
-  const eMax = enemyMaxHp(state.floor);
+  const eMax = enemyMaxHp(state.floor, state.nextEnemy);
   const enemiesLeft = DEFAULT_BALANCE.enemyPositions.length - state.nextEnemy;
   return (
     <View style={styles.card}>
@@ -137,7 +137,7 @@ function FloorCard({ state }: { state: GameState }) {
       {fighting && (
         <>
           <Text style={styles.text}>
-            Enemy · {state.enemyHp} / {eMax} HP · hits for {enemyAttack(state.floor)}
+            Enemy · {state.enemyHp} / {eMax} HP · hits for {enemyAttack(state.floor, state.nextEnemy)}
           </Text>
           <Bar value={state.enemyHp ?? 0} max={eMax} color={colors.danger} label="Enemy HP" />
         </>
@@ -214,7 +214,18 @@ function PrestigeSection({
   );
 }
 
-function ReportCard({ report }: { report: DelveReport }) {
+/** "8:10" today, "Fri 8:10" earlier in the week, "12 Dec 8:10" before that. */
+function formatSince(iso: string, now = new Date()): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const days = (now.getTime() - d.getTime()) / 86_400_000;
+  if (d.toDateString() === now.toDateString()) return time;
+  if (days < 6) return `${d.toLocaleDateString(undefined, { weekday: 'short' })} ${time}`;
+  return `${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} ${time}`;
+}
+
+function ReportCard({ report, onDismiss }: { report: WalkReport; onDismiss: () => void }) {
   const lines = [
     `${report.steps.toLocaleString()} steps`,
     report.floorsCleared > 0
@@ -225,7 +236,7 @@ function ReportCard({ report }: { report: DelveReport }) {
   ].filter(Boolean) as string[];
   return (
     <View style={[styles.card, styles.reportCard]}>
-      <Text style={styles.label}>While you walked…</Text>
+      <Text style={styles.label}>While you walked… · since {formatSince(report.since)}</Text>
       {lines.map((l) => (
         <Text key={l} style={styles.reportLine}>
           {l}
@@ -235,6 +246,9 @@ function ReportCard({ report }: { report: DelveReport }) {
         <Text style={[styles.reportLine, { color: colors.gold }]}>+{report.goldEarned.toLocaleString()} gold</Text>
       )}
       <Text style={styles.muted}>Now on floor {report.toFloor}</Text>
+      <Pressable style={styles.dismiss} onPress={onDismiss} accessibilityRole="button">
+        <Text style={styles.dismissText}>Got it</Text>
+      </Pressable>
     </View>
   );
 }
@@ -292,6 +306,16 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   reportCard: { borderColor: colors.accent },
+  dismiss: {
+    alignSelf: 'flex-end',
+    borderColor: colors.accent,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    marginTop: 4,
+  },
+  dismissText: { color: colors.text, fontSize: 15, fontWeight: '600' },
   notice: { borderColor: colors.gold, gap: 10 },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   label: { color: colors.muted, fontSize: 13, textTransform: 'uppercase', letterSpacing: 1 },

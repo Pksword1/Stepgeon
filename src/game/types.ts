@@ -1,6 +1,6 @@
 import type { PermanentLevels, StatLevels } from './balance';
 
-export const STATE_VERSION = 3;
+export const STATE_VERSION = 4;
 
 export interface PrestigeState {
   /** Unspent prestige points. */
@@ -46,6 +46,10 @@ export interface GameState {
    * whole day and crediting only the increase means those steps still count.
    */
   stepLedger: Record<string, number>;
+  /** Seeded random-number state (see rng.ts). Every random outcome draws from it. */
+  rng: number;
+  /** The "While you walked…" card: every walk since the player last dismissed it, or null. */
+  walkReport: WalkReport | null;
 }
 
 /** What happened during one batch of steps: the "While you walked…" card. */
@@ -59,4 +63,10 @@ export interface DelveReport {
   enemiesDefeated: number;
   goldEarned: number;
   blackouts: number;
+}
+
+/** The saved "While you walked…" card: reports added up since `since`. */
+export interface WalkReport extends DelveReport {
+  /** ISO time of the first sync this card counts. */
+  since: string;
 }

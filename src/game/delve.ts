@@ -61,7 +61,7 @@ export function applySteps(
   while (left > 0) {
     if (s.enemyHp !== null) {
       // Fight: rounds until one side falls, or until the steps run out.
-      const eAtk = enemyAttack(s.floor, b);
+      const eAtk = enemyAttack(s.floor, s.nextEnemy, b);
       const toKill = Math.ceil(s.enemyHp / atk);
       const toDie = Math.ceil(s.hp / eAtk);
       const rounds = Math.min(toKill, toDie, left);
@@ -70,7 +70,7 @@ export function applySteps(
       const hp = Math.max(0, s.hp - rounds * eAtk);
       s = { ...s, enemyHp, hp };
       if (enemyHp === 0) {
-        const gold = enemyGold(s.floor, perm, b);
+        const gold = enemyGold(s.floor, s.nextEnemy, perm, b);
         goldEarned += gold;
         enemiesDefeated += 1;
         s = { ...s, gold: s.gold + gold, enemyHp: null, nextEnemy: s.nextEnemy + 1 };
@@ -93,7 +93,7 @@ export function applySteps(
     }
     left -= needed;
     if (enemyAhead) {
-      s = { ...s, distance: target, enemyHp: enemyMaxHp(s.floor, b) };
+      s = { ...s, distance: target, enemyHp: enemyMaxHp(s.floor, s.nextEnemy, b) };
     } else {
       const floor = s.floor + 1;
       floorsCleared += 1;
