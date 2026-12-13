@@ -86,7 +86,9 @@ describe('pacing measurements', () => {
     const sim = simulate({ days: 60, meanSteps: 7000, seed: 1 });
     expect(sim.runDepths).toHaveLength(sim.prestigeDays.length);
     expect(sim.runDepths.every((d) => d >= 10)).toBe(true);
-    for (const c of sim.climbs) expect(c.unlockDay).toBeGreaterThan(c.prestigeDay);
+    for (const c of sim.climbs) expect(c.reachDay).toBeGreaterThan(c.prestigeDay);
+    // Each climb aims at the deepest floor of the run before it.
+    sim.climbs.forEach((c) => expect(sim.runDepths).toContain(c.target));
     expect(sim.recordDays).toEqual(sim.days.filter((d) => d.newRecord).map((d) => d.day));
     expect(sim.deadSteps).toBe(sim.days.reduce((a, d) => a + d.deadSteps, 0));
     expect(sim.deadSteps).toBeGreaterThan(0);

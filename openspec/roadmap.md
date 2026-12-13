@@ -9,7 +9,7 @@ MVP line (Sam, 2026-12-13): every iteration below, 0 to 9 plus V1 to V3. Iterati
 | 0 | Foundations (no gameplay change). **Done 2026-12-13** (PR 7, archived) | S | none | Save the "While you walked" card and add up several opens; seeded RNG in the save; enemy stats as data (one type matching today's numbers); the pacing targets below added to `specs/pacing/spec.md`; sim gets a 90-day option, alternative buy policies, a column per target, and walk-back steps plus distance to floor 1's first enemy on days 30/60/90 |
 | 1 | Ticks and attack speed. **Done 2026-12-13** (PR 11, archived) | M | 0 | Step = tick, distance = floor unit (spec wording); proposed retune of floor growth and Speed growth (about +20% each, see below); hero and enemy swing every N ticks; 2 to 3 enemy types per floor; same-tick order rule |
 | 2 | Gear drops, armor, dodge, crit. **Done 2026-12-13** (PRs 17-19, archived) | M to L | 1 | Character (Gear) screen: weapon, head, body, feet; Settings screen with an auto-equip switch. Fixed-stat items (never rolled). Beaten enemies drop an item by chance from the floor's tier pool (no duplicates); better tiers go on by themselves. Flat armor (no minimum hit), dodge, crit from gear only, seeded per swing. Rats dodge, Goblins crit. Gear resets on prestige |
-| 3 | Run-wide prestige multipliers | S | 2 | Permanent upgrades that multiply across all runs. Speed scaling is how re-walking cleared floors gets fast; no auto-skip of harmless floors |
+| 3 | Run-wide prestige multipliers. **Built 2026-12-13** (Legacy, playtest pending) | S | 2 | Permanent upgrades that multiply across all runs. Speed scaling is how re-walking cleared floors gets fast; no auto-skip of harmless floors |
 | 4 | Loot tables and treasure chests | M | 2 | Per-enemy-type drop tables (chances, pools, rarer items) on top of iteration 2's single drop chance; treasure chests with gold and an item; capped inventory; duplicates drop and sell for gold |
 | 5 | Components and crafting | M | 4 | Components drop; recipes (components only, no gold); components reset on prestige |
 | 6 | Set bonuses | S | 2, 5 | Set name on items; 2 and 3 piece bonuses |
@@ -26,9 +26,9 @@ From the incremental-game research (https://claude.ai/artifact/MWwJsxdr4LyaN2p2c
 
 | # | Target | Goal | Today |
 | --- | --- | --- | --- |
-| 1 | Record cadence: after day 14, longest stretch with no new deepest floor | <= 7 days (3,500: <= 10). Baseline only until iteration 3 ships | 12-22 days (16-34) |
+| 1 | Record cadence: after day 14, longest stretch with no new deepest floor | <= 7 days (3,500: <= 10, recorded baseline). Pass/fail for 7,000 from iteration 3 | 12-22 days (16-34) |
 | 2 | Each prestige run ends deeper than the last | >= 1 floor (3,500: 0.7) | 1.2 (0.5) |
-| 3 | First 60 days: climb back to the unlock floor | >= 1 day | 1.0-1.4 by runs 6-10 |
+| 3 | First 60 days: climb back to the previous run's deepest floor (unlock floor until iteration 3) | >= 1 day | 1.0-1.4 by runs 6-10 |
 | 4 | Dead-step share over 90 days (steps on floors 5+ below the run's best) | <= 40% | 51% |
 | 5 | Speed pays off: day-60 walk back to the run's best after a blackout | <= 1,000 steps, and fewer on day 90 than day 30 | ~1,800 |
 | 6 | Every stat matters: never buying one stat slows first floor 10 | >= 20% slower | not measured |

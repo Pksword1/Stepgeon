@@ -14,11 +14,13 @@ import {
   enemySwing,
   enemyType,
   floorLength,
+  formatCompact,
   foundLine,
   gearStats,
   heroAttack,
   heroMaxHp,
   heroSpeed,
+  legacyMultipliers,
   nextPermanentCost,
   nextUpgradeCost,
   pendingPrestigePoints,
@@ -50,7 +52,18 @@ const PERMANENT_INFO: Record<PermanentKey, { name: string; effect: string }> = {
   vigor: { name: 'Vigor', effect: '+20% HP, forever' },
   stride: { name: 'Stride', effect: '+10% Speed, forever' },
   greed: { name: 'Greed', effect: '+20% gold, forever' },
+  legacy: {
+    name: 'Legacy',
+    effect: `×${DEFAULT_BALANCE.legacy.attackHpFactor} Attack and HP, ×${DEFAULT_BALANCE.legacy.speedFactor} Speed per level, forever`,
+  },
 };
+
+/** "now ×4.05 / ×1.63" once Legacy has a level. */
+function legacyNow(level: number): string {
+  if (level === 0) return '';
+  const m = legacyMultipliers(level);
+  return ` · now ×${m.attackHp.toFixed(2)} / ×${m.speed.toFixed(2)}`;
+}
 
 export default function DungeonScreen() {
   const game = useGame();
@@ -220,10 +233,10 @@ function PrestigeSection({
   }
   return (
     <>
-      <Text style={styles.section}>Prestige · {state.prestige.points} points</Text>
+      <Text style={styles.section}>Prestige · {formatCompact(state.prestige.points)} points</Text>
       {unlocked && (
         <ShopButton
-          title={confirming ? 'Tap again to confirm' : `Return to the surface · +${pendingPrestigePoints(state)} points`}
+          title={confirming ? 'Tap again to confirm' : `Return to the surface · +${formatCompact(pendingPrestigePoints(state))} points`}
           sub="Resets floor, gold, upgrades and gear. Permanent upgrades stay."
           enabled
           onPress={() => {
@@ -238,7 +251,7 @@ function PrestigeSection({
           <ShopButton
             key={key}
             title={`${PERMANENT_INFO[key].name} · Lv ${state.prestige.upgrades[key]}`}
-            sub={`${PERMANENT_INFO[key].effect} · ${nextPermanentCost(state, key)} points`}
+            sub={`${PERMANENT_INFO[key].effect}${key === 'legacy' ? legacyNow(state.prestige.upgrades.legacy) : ''} · ${formatCompact(nextPermanentCost(state, key))} points`}
             enabled={canBuyPermanent(state, key)}
             onPress={() => onBuy(key)}
           />

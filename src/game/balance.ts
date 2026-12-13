@@ -8,7 +8,10 @@
 import type { GearBalance } from './gear';
 
 export type StatKey = 'attack' | 'hp' | 'speed';
-export type PermanentKey = 'might' | 'vigor' | 'stride' | 'greed';
+/** Permanent upgrades whose bonus adds up per level. */
+export type AdditiveKey = 'might' | 'vigor' | 'stride' | 'greed';
+/** Every permanent upgrade: the additive four plus Legacy, which compounds. */
+export type PermanentKey = AdditiveKey | 'legacy';
 
 /** A kind of enemy: multipliers on the floor's base enemy HP, attack and gold, and how often it swings. */
 export interface EnemyType {
@@ -70,7 +73,12 @@ export interface Balance {
   /** Permanent upgrade cost: ceil(permanentCostGrowth^level) points. */
   permanentCostGrowth: number;
   /** Additive bonus per permanent upgrade level, e.g. 0.1 = +10% per level. */
-  permanentBonus: Record<PermanentKey, number>;
+  permanentBonus: Record<AdditiveKey, number>;
+  /**
+   * Legacy, the compounding permanent upgrade: each level multiplies Attack and
+   * max HP by attackHpFactor and Speed by speedFactor. Cost ceil(costBase × permanentCostGrowth^level).
+   */
+  legacy: { attackHpFactor: number; speedFactor: number; costBase: number };
 }
 
 export const DEFAULT_BALANCE: Balance = {
@@ -126,6 +134,7 @@ export const DEFAULT_BALANCE: Balance = {
   prestigePointGrowth: 1.4,
   permanentCostGrowth: 1.6,
   permanentBonus: { might: 0.2, vigor: 0.2, stride: 0.1, greed: 0.2 },
+  legacy: { attackHpFactor: 1.15, speedFactor: 1.03, costBase: 5 },
 };
 
 export interface StatLevels {
@@ -139,6 +148,7 @@ export interface PermanentLevels {
   vigor: number;
   stride: number;
   greed: number;
+  legacy: number;
 }
 
 const grow = (base: number, growth: number, n: number) => base * growth ** n;
@@ -152,18 +162,18 @@ export function heroAttack(
   b: Balance = DEFAULT_BALANCE,
   weaponAttack = 0,
 ): number {
-  const raw = (b.heroAttack + weaponAttack) * b.attackGrowth ** levels.attack * (1 + b.permanentBonus.might * perm.might);
+  const raw = (b.heroAttack + weaponAttack) * b.attackGrowth ** levels.attack * (1 + b.permanentBonus.might * perm.might) * b.legacy.attackHpFactor ** perm.legacy;
   return Math.max(1, Math.round(raw));
 }
 
 export function heroMaxHp(levels: StatLevels, perm: PermanentLevels, b: Balance = DEFAULT_BALANCE): number {
-  const raw = grow(b.heroHp, b.hpGrowth, levels.hp) * (1 + b.permanentBonus.vigor * perm.vigor);
+  const raw = grow(b.heroHp, b.hpGrowth, levels.hp) * (1 + b.permanentBonus.vigor * perm.vigor) * b.legacy.attackHpFactor ** perm.legacy;
   return Math.max(1, Math.round(raw));
 }
 
 /** Distance moved per walking step. Not rounded: fractional speed is fine. */
 export function heroSpeed(levels: StatLevels, perm: PermanentLevels, b: Balance = DEFAULT_BALANCE): number {
-  return grow(b.heroSpeed, b.speedGrowth, levels.speed) * (1 + b.permanentBonus.stride * perm.stride);
+  return grow(b.heroSpeed, b.speedGrowth, levels.speed) * (1 + b.permanentBonus.stride * perm.stride) * b.legacy.speedFactor ** perm.legacy;
 }
 
 export function upgradeCost(level: number, b: Balance = DEFAULT_BALANCE): number {
@@ -236,11 +246,18 @@ export function enemySwing(floor: number, index: number, b: Balance = DEFAULT_BA
 
 // ---- Prestige ----
 
+/** Legacy's total multipliers at a level: Attack and max HP, and Speed. */
+export function legacyMultipliers(level: number, b: Balance = DEFAULT_BALANCE): { attackHp: number; speed: number } {
+  return { attackHp: b.legacy.attackHpFactor ** level, speed: b.legacy.speedFactor ** level };
+}
+
 export function prestigePointsFor(deepestFloor: number, b: Balance = DEFAULT_BALANCE): number {
   if (deepestFloor < b.prestigeUnlockFloor) return 0;
   return Math.floor(grow(b.prestigeBasePoints, b.prestigePointGrowth, deepestFloor - b.prestigeUnlockFloor));
 }
 
-export function permanentCost(level: number, b: Balance = DEFAULT_BALANCE): number {
-  return Math.ceil(b.permanentCostGrowth ** level - 1e-9);
+/** Points for the next level of a permanent upgrade: Legacy starts at legacy.costBase, the others at 1. */
+export function permanentCost(key: PermanentKey, level: number, b: Balance = DEFAULT_BALANCE): number {
+  const base = key === 'legacy' ? b.legacy.costBase : 1;
+  return Math.ceil(base * b.permanentCostGrowth ** level - 1e-9);
 }

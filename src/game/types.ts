@@ -1,7 +1,7 @@
 import type { PermanentLevels, StatLevels } from './balance';
 import type { Equipment } from './gear';
 
-export const STATE_VERSION = 7;
+export const STATE_VERSION = 8;
 
 export interface PrestigeState {
   /** Unspent prestige points. */

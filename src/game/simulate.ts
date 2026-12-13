@@ -79,10 +79,13 @@ export interface SimDay {
   deadSteps: number;
 }
 
-/** The climb from a prestige back to the unlock floor. */
+/** The climb from a prestige back to the previous run's deepest floor. */
 export interface SimClimb {
   prestigeDay: number;
-  unlockDay: number;
+  /** Day the climb reached `target`. */
+  reachDay: number;
+  /** The previous run's deepest floor. */
+  target: number;
   steps: number;
 }
 
@@ -189,7 +192,7 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
   const recordDays: number[] = [];
   let totalSteps = 0;
   let deadSteps = 0;
-  let climbFrom: { day: number; steps: number } | null = null;
+  let climbFrom: { day: number; steps: number; target: number } | null = null;
   const slice = Math.max(1, Math.floor(opts.sliceSteps));
 
   daily.forEach((steps, i) => {
@@ -221,10 +224,11 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
         blackouts += report.blackouts;
         if (climbFrom) {
           climbFrom.steps += n;
-          if (canPrestige(s, b)) {
+          if (s.deepestFloor >= climbFrom.target) {
             climbs.push({
               prestigeDay: climbFrom.day,
-              unlockDay: day,
+              reachDay: day,
+              target: climbFrom.target,
               steps: climbFrom.steps,
             });
             climbFrom = null;
@@ -262,9 +266,10 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
     const deepestFloor = s.deepestFloor;
     if (canPrestige(s, b) && stallDays >= opts.prestigeAfterStallDays) {
       runDepths.push(s.deepestFloor);
+      const target = s.deepestFloor;
       s = spendPoints(prestige(s, b), b);
       s = spendGold(s, b, opts.buyPolicy).state;
-      climbFrom = { day, steps: 0 };
+      climbFrom = { day, steps: 0, target };
       prestigeDays.push(day);
       prestiged = true;
       bestThisCycle = 1;

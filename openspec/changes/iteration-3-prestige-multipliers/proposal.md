@@ -6,9 +6,9 @@ New deepest floors stop coming. A 7,000-step walker goes up to 32 days with no n
 
 ## What Changes
 
-- **New permanent upgrade: Legacy**, in the prestige shop next to Might, Vigor, Stride and Greed. Each level multiplies Attack and max HP by ×1.15 and Speed by ×1.05, compounding (level 10 = ×4.0 Attack and HP, ×1.6 Speed). Cost 5 × 1.6^level points (5, 8, 13, 21, 33 …). Like the others, it survives prestige, and a level bought mid-run also raises current HP by the same share.
+- **New permanent upgrade: Legacy**, in the prestige shop next to Might, Vigor, Stride and Greed. Each level multiplies Attack and max HP by ×1.15 and Speed by ×1.03, compounding (level 10 = ×4.0 Attack and HP, ×1.34 Speed). Speed was proposed at ×1.05 and tuned to ×1.03 during the build (Sam's answer 2, see below). Cost 5 × 1.6^level points (5, 8, 13, 21, 33 …). Like the others, it survives prestige, and a level bought mid-run also raises current HP by the same share.
 - Might, Vigor, Stride and Greed stay as they are (additive, cheap early boosts). Legacy is the late lever: it starts costlier and only beats them once runs pay tens of points.
-- The prestige shop shows Legacy's effect as "×1.15 Attack and HP, ×1.05 Speed per level" and its current total ("now ×4.05 / ×1.63").
+- The prestige shop shows Legacy's effect as "×1.15 Attack and HP, ×1.03 Speed per level" and its current total ("now ×4.05 / ×1.34").
 - Large point totals print compactly (12.3k, 4.5M), since a 12,000-step walker reaches millions of points by day 90.
 - Save version 7 → 8 (Legacy level). Older saves load with Legacy at 0.
 
@@ -27,9 +27,13 @@ New deepest floors stop coming. A 7,000-step walker goes up to 32 days with no n
 The first week does not change (nobody can afford Legacy before the second prestige).
 
 **Pacing spec changes** (with the reason):
+- **Climb back** now measures the climb to the previous run's deepest floor (Sam's answer 1): every lasting bonus makes floor 10 easier by design.
+- **Walk-back** stays as a target but is a known miss: the walk back can't drop below about 7 steps a floor (each enemy takes at least one tick and each walk to the next enemy or the stairs rounds up to a whole step), so deeper runs cost more steps to walk back however high Speed gets. Left for a later iteration.
 - **Record cadence becomes pass/fail** for the 7,000-step walker, as planned when it was added ("baseline only until iteration 3 ships"). The 3,500-step walker stays a recorded baseline: it reaches about floor 15 and earns too few points for Legacy to matter by day 90.
 
-**Open for Sam (the proposal stands either way):**
+**Sam's answers (2026-12-13, approved as recommended):** 1. the climb-back target becomes the climb back to the previous run's deepest floor; 2. the Speed share is tuned during the build and the trade-off reported (built at ×1.03, see `sweep.md`); 3. ×1.15, not ×1.12.
+
+**Questions as asked:**
 1. **Climb back (target 3) can't be met by any run-wide multiplier.** It asks that getting back to floor 10 after a prestige takes a full day in the first 60 days; every bonus that survives prestige makes floor 10 easier, by design (0.38 days on main, 0.03 with Legacy). Recommendation: replace it with "climbing back to the **previous run's deepest floor** takes at least one day", which is the climb the player actually feels. Alternative: drop it.
 2. **Walk-back (target 5) misses** with Legacy, because runs go much deeper and floors grow 20% each. Speed ×1.08 per Legacy level fixes the walk-back trend but pushes dead steps to 53%. I'd tune the Speed share during apply and report the trade-off rather than retune floors in this change.
 3. **Depth per run of 12 floors** is a big jump from 3. If runs end too deep too fast in the playtest, ×1.12 instead of ×1.15 gives 7 floors per run with an 11-day record gap.

@@ -9,7 +9,7 @@ import {
 import { noEquipment } from './gear';
 import type { GameState } from './types';
 
-export const PERMANENT_KEYS: readonly PermanentKey[] = ['might', 'vigor', 'stride', 'greed'];
+export const PERMANENT_KEYS: readonly PermanentKey[] = ['might', 'vigor', 'stride', 'greed', 'legacy'];
 
 export function canPrestige(state: GameState, b: Balance = DEFAULT_BALANCE): boolean {
   return state.deepestFloor >= b.prestigeUnlockFloor;
@@ -51,7 +51,7 @@ export function prestige(state: GameState, b: Balance = DEFAULT_BALANCE): GameSt
 }
 
 export function nextPermanentCost(state: GameState, key: PermanentKey, b: Balance = DEFAULT_BALANCE): number {
-  return permanentCost(state.prestige.upgrades[key], b);
+  return permanentCost(key, state.prestige.upgrades[key], b);
 }
 
 export function canBuyPermanent(state: GameState, key: PermanentKey, b: Balance = DEFAULT_BALANCE): boolean {
