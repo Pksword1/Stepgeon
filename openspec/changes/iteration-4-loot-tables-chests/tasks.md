@@ -29,3 +29,14 @@
 - [ ] 4.5 Playtest note in this file (what felt right, what felt off); Sam ticks the playtest
 - [ ] 4.6 `roadmap.md` (iteration 4 done) and `decisions.md` updated
 - [ ] 4.7 `npm run check` passes
+
+## Playtest note (emulator, 2026-12-13)
+
+Main at 3b2d21f, dev client already on the emulator (no rebuild), steps written with Health Connect Toolbox (3,000, 5,000 and 10,000-step walks, then short live batches).
+
+- A v8 save loaded as v9 with gear, bag, gold, floor, Legacy and records intact, and no chest. Pass.
+- Cards showed "Opened 1 chest" / "Opened 2 chests", "Sold 9 items for 20 gold", and finds like "Found Rare Wooden Sword, Epic Wooden Mail, Rare Wooden Helm +1 more". Pass.
+- Chest: gold marker at 45% of the floor bar, "next: a treasure chest", and live in the corridor the hero walked up to the box ("Treasure chest") and opened it ("Opened a chest · +24 gold"). Pass. (A batch over 30 steps plays as a replay, as designed.)
+- Gear screen: Rare blue, Epic purple, "Bag · 15 / 30", best first. Settings on the header's left, clear of the Tools bubble. No JS errors or red box. Pass.
+- Feel: chests and Rare/Epic finds are a nice surprise; about 7 chests in 31,000 steps, and most walks found something rarer, which feels frequent but not cheap.
+- Off: sale gold barely registers (1-2 gold an item; "Sold 9 for 20" against +316 from the walk), so the line is mostly noise. At low tiers rarity often doesn't change the shown stats (Wooden Mail is 1 armor at every rarity). Auto-equip compares tier first, so an Epic Copper Boots (10% dodge) stayed in the bag behind Bronze Boots (7%). After blackouts the card's "Cleared 12 floors, reaching floor 9 … Now on floor 5" reads oddly (already logged card wording).
