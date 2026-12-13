@@ -1,0 +1,34 @@
+# randomness Specification
+
+## Purpose
+
+Gives the game one source of random numbers that is saved with the game, so every random outcome (dodge, crit, loot in later iterations) can be replayed exactly from a save and the same steps, and the simulator can measure random systems.
+
+## Requirements
+
+### Requirement: Random numbers come from the save
+All random outcomes in the game SHALL be drawn from a seeded random-number state stored in the save. Drawing a number SHALL return the number and the next state; nothing else (the clock, the device) may feed game randomness.
+
+#### Scenario: Same save, same result
+- **GIVEN** two copies of the same save
+- **WHEN** the same numbers are drawn from each
+- **THEN** both give the same sequence
+
+#### Scenario: Drawing moves the state on
+- **WHEN** a number is drawn and the new state is kept
+- **THEN** the next draw gives a different number from the same sequence, and the state survives a save and reload
+
+### Requirement: Every game gets its own seed
+A new game, and an older save when it is migrated, SHALL get a seed chosen at random when the save is created, so different players see different random outcomes.
+
+#### Scenario: New game
+- **WHEN** a fresh game starts
+- **THEN** its save holds a random-number state taken from a random seed
+
+### Requirement: Randomness does not change today's game
+Until a later change uses it, no game rule SHALL draw random numbers, so delving, upgrades and prestige stay fully deterministic.
+
+#### Scenario: Steps are still exact
+- **GIVEN** two saves that differ only in their random state
+- **WHEN** the same steps are credited to each
+- **THEN** both end with the same floor, HP, gold and records
