@@ -27,8 +27,19 @@
 - [x] 5.2 Run `npm run sweep` on main and on this branch and record both for 3,500, 7,000 and 12,000 steps in `sweep.md`
 - [x] 5.3 Confirm which pacing targets hold and which still miss; update the pacing spec's "currently" numbers in this change if they moved
 - [x] 5.4 Update `roadmap.md` (iteration 2 and 4 split, target 7 removed) and log the decisions in `decisions.md`
-- [ ] 5.5 Merge to main (EAS Update to the development channel; no native change) and playtest in the Android emulator: credit a few walks' worth of steps with Health Connect Toolbox, check that drops show on the card, the Gear screen swaps items, a Maul swings every 3rd step, and armor shows on the hero card
-- [ ] 5.6 Write a short playtest note in this change (Sam ticks the playtest)
+- [x] 5.5 Merge to main (EAS Update to the development channel; no native change) and playtest in the Android emulator: credit a few walks' worth of steps with Health Connect Toolbox, check that drops show on the card, the Gear screen swaps items, a Maul swings every 3rd step, and armor shows on the hero card
+- [x] 5.6 Write a short playtest note in this change (Sam ticks the playtest)
 - [x] 5.7 `npm run check` passes
 
 Notes: 4.1 checked in the web preview with 12 × 1,000 fake steps: the card listed "Found Wooden Maul, Wooden Sword, Wooden Boots +1 more", the hero card showed Armor 1, Dodge 5%, Crit 15% and "Swings every 3 steps" with the Maul, the Gear screen listed the Sword in the bag, and tapping it swapped the two. The Gear screen needed the game shared between screens, so `useGame` now reads a provider in the root layout. Sweep numbers in `sweep.md` match the proposal.
+
+## Playtest note (2026-12-13, Android emulator Stepgeon_API36, main 8ce3647)
+
+- Save v5 -> v6 migration: no crash, same floor/HP/gold/upgrades, no gear worn, hero card shows "Swings every step".
+- Four walks written with Health Connect Toolbox (1,500 / 3,000 / 3,000 / 5,000; the last two credited 2,209 and 4,277 because older test records overlapped and Health Connect de-duplicates them, Stepgeon credited exactly what Health Connect reported).
+- Drops: Wooden Helm, Sword, Boots, Mail went straight on; a Wooden Maul (same tier) went to the bag. Unread cards added up ("Found Wooden Helm, Wooden Sword, Wooden Boots +1 more"). No duplicates seen.
+- Gear screen: four slots with stats, totals line, bag entry; tapping the Maul swapped it with the Sword and the hero card updated at once (Attack 17, Crit 18%, "Swings every 3 steps"); swapping back worked.
+- Enemy line in a fight: "Rat · 3 / 9 HP · hits for 1 every step · dodges 10%". Goblin crit line not seen mid-fight.
+- Replays played after every sync; the blackout fade only showed on real blackouts. No crashes, no JS errors.
+- Feedback for later (not blocking): tier-1 Helm and Boots round to 0 armor (Helm is a crit item, Mail 0.5 rounds to 1); a same-tier Maul never auto-equips although it is stronger per step, and the empty-bag text "a better piece goes straight on" implies it would; the corridor always draws a sword (V2 shows gear on the hero); "every 3rd step" (Gear screen) vs "every 3 steps" (hero card); no tier-2 drops in a handful of floor 5-6 kills (likely luck).
+
