@@ -97,15 +97,26 @@ changes need no rebuild at all (Metro fast-refreshes them).
 | `SDK location not found` | Terminal opened before `ANDROID_HOME` was set | Open a new terminal, or rely on `sdk.dir` in `android/local.properties` |
 | sdkmanager says `Package platforms not found` | cmd.exe splits unquoted args on `;` | Quote package names (the script does) |
 | sdkmanager cannot replace `adb.exe` | adb server is running | `adb kill-server`, then re-run |
+| Phone shows a blank white screen in the dev client | Phone can't reach Metro at the PC's LAN IP over Wi-Fi | Plug in by USB, run `adb reverse tcp:8081 tcp:8081`, then reopen the app at `http://localhost:8081` from the dev launcher |
 
 ### Testing Health Connect steps locally
 
-- On a real phone, walk around, or add steps in a fitness app that writes to Health Connect.
-- On the emulator, Health Connect is present but has no step data, so a sync reads 0 steps.
-  You need an app (or a small test tool) that writes steps to Health Connect to see floors clear.
-- Tap **Grant step access**: Health Connect shows its intro, then a screen asking to let Stepgeon read *Steps*.
+Playtests run in the emulator until the MVP timeline is finished (see `openspec/config.yaml`); phone playtests come back after that.
+
+- **Grant access:** tap **Grant step access**. Health Connect shows its intro, then asks to let Stepgeon read *Steps*.
   Turn on Steps and tap Allow. The permission banner disappears and the app syncs on every open/foreground.
-  (Verified on the `Stepgeon_API36` emulator.)
+- **Steps on the emulator:** the emulator's Health Connect starts empty, so write steps with Google's
+  **Health Connect Toolbox** (version 2.3.5 used so far). Download the ZIP from the
+  [Toolbox page](https://developer.android.com/health-and-fitness/health-connect/test/health-connect-toolbox),
+  extract it, and install it with `adb install HealthConnectToolbox-<version>.apk`. On first launch, allow its overlay,
+  grant it Health Connect write access, then use *Insert Health Record*, Activity, Steps, to add steps for a time range.
+  Switch back to Stepgeon (or reopen it) to sync.
+- **Known emulator quirk:** the very first read after the Toolbox writes steps can return 0, until Health Connect lists
+  the Toolbox as a step source. Nothing is lost: the next open credits them. A phone's step app is already a source,
+  so this isn't expected there.
+- **On a phone:** walk, or add steps in a fitness app that writes to Health Connect (Samsung Health writes in batches;
+  late steps are still credited because today and yesterday are re-read on every sync).
+- **Web preview:** `npm run web` and the **+1000 fake steps** button exercise the game rules without Health Connect.
 
 ---
 
@@ -127,8 +138,10 @@ Nothing here needs the PC to be on.
 
 ### The loop
 
-1. Ask the project coordinator for a change. A cloud Claude session works on a branch, runs `npm run check`, and opens a PR on GitHub.
-2. Review and **merge the PR on GitHub** (mobile web or the GitHub app).
+1. Ask the project coordinator for a change. Gameplay changes start as an OpenSpec proposal that you approve before
+   any code is written (see `CLAUDE.md`). A Claude session then works on a branch, runs `npm run check`, and opens a PR on GitHub.
+2. PRs are merged once their checks pass, unless one needs a decision from you (standing project rule since 2026-12-13).
+   You can still review or merge from mobile web or the GitHub app.
 3. Merging to `main` runs `.eas/workflows/publish-dev-update.yml`, which publishes an EAS Update to the `development` channel.
 4. On the phone: open the dev client, **Extensions** tab, under *EAS Update* tap branch `development`, then the newest update.
    (Or open `https://u.expo.dev/3da781fe-811a-45c0-abd3-8657687733ed?channel-name=development` from the dev launcher.)
