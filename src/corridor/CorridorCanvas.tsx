@@ -1,5 +1,5 @@
 import { Canvas, createPicture, Picture } from '@shopify/react-native-skia';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, type LayoutChangeEvent } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 
@@ -53,12 +53,51 @@ export default function CorridorCanvas({ state, playback }: CorridorViewProps) {
   const plan = useRef<Plan | null>(null);
   const cam = useRef(0);
   const stateRef = useRef(state);
-  useEffect(() => {
-    stateRef.current = state;
-  }, [state]);
   const lastFrame = useRef<CorridorFrame | null>(null);
   const [overlay, setOverlay] = useState<Overlay>({ floor: state.floor, label: null, mode: null });
   const overlayRef = useRef(overlay);
+
+  // The frame loop runs only while something plays. At rest it draws one still
+  // frame and stops, so an open app costs no redraws; kick() restarts it.
+  const raf = useRef<number | null>(null);
+  const size = useRef({ width, height });
+  const kick = useCallback(() => {
+    if (raf.current !== null || size.current.width === 0) return;
+    const frame = () => {
+      const t = now();
+      if (plan.current && t >= planEnd(plan.current)) plan.current = null;
+      const playing = plan.current !== null;
+      const view = sampleView(plan.current, t, restPose(stateRef.current, cam.current));
+      lastFrame.current = view;
+      const { width: w, height: h } = size.current;
+      picture.value = createPicture((canvas) => drawCorridor(canvas, w, h, view, playing ? t : 0));
+      const o = overlayRef.current;
+      if (o.floor !== view.floor || o.label !== view.label || o.mode !== view.mode) {
+        overlayRef.current = { floor: view.floor, label: view.label, mode: view.mode };
+        setOverlay(overlayRef.current);
+      }
+      raf.current = playing ? requestAnimationFrame(frame) : null;
+    };
+    raf.current = requestAnimationFrame(frame);
+  }, [picture]);
+
+  useEffect(() => {
+    size.current = { width, height };
+    kick();
+  }, [width, height, kick]);
+
+  useEffect(() => {
+    stateRef.current = state;
+    kick();
+  }, [state, kick]);
+
+  useEffect(
+    () => () => {
+      if (raf.current !== null) cancelAnimationFrame(raf.current);
+      raf.current = null;
+    },
+    [],
+  );
 
   // A new batch of steps: replay it, or queue it at walking pace.
   const handled = useRef<number | null>(null);
@@ -73,32 +112,14 @@ export default function CorridorCanvas({ state, playback }: CorridorViewProps) {
         ? planReplay(playback.timeline, from, t)
         : planLive(playback.timeline, plan.current, t, from);
     cam.current = plan.current.end.cam;
-  }, [playback]);
-
-  useEffect(() => {
-    if (width === 0) return;
-    let raf = 0;
-    const frame = () => {
-      const t = now();
-      if (plan.current && t >= planEnd(plan.current)) plan.current = null;
-      const view = sampleView(plan.current, t, restPose(stateRef.current, cam.current));
-      lastFrame.current = view;
-      picture.value = createPicture((canvas) => drawCorridor(canvas, width, height, view, t));
-      const o = overlayRef.current;
-      if (o.floor !== view.floor || o.label !== view.label || o.mode !== view.mode) {
-        overlayRef.current = { floor: view.floor, label: view.label, mode: view.mode };
-        setOverlay(overlayRef.current);
-      }
-      raf = requestAnimationFrame(frame);
-    };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, [width, height, picture]);
+    kick();
+  }, [playback, kick]);
 
   const onLayout = (e: LayoutChangeEvent) => setWidth(Math.round(e.nativeEvent.layout.width));
   const skip = () => {
     if (plan.current) cam.current = plan.current.end.cam;
     plan.current = null;
+    kick();
   };
 
   return (

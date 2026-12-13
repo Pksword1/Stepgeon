@@ -42,6 +42,8 @@ export const SKIP_DURATION = 0.9;
 /** Corridor blocks walked per shown step, and how far in front of the hero a blocking enemy stands. */
 export const BLOCKS_PER_STEP = 0.6;
 export const FIGHT_GAP = 1.7;
+/** The enemy's line shows once it is this close (blocks), so it is up before the fight starts. */
+export const LABEL_DISTANCE = 4;
 /** A defeated enemy fades out over this many ticks' worth of time. */
 const DEFEAT_TICKS = 1.2;
 
@@ -49,6 +51,8 @@ export interface EnemySpot {
   type: string;
   /** Corridor position (blocks) where it stands. */
   at: number;
+  /** Its overlay line ("Goblin · hits every 2 steps"), shown once it is close. */
+  label: string;
 }
 
 /** Where things stand: the camera's position along the corridor, the floor, and the enemy ahead. */
@@ -111,18 +115,22 @@ export function fightLabel(type: string, swing: number, b: Balance = DEFAULT_BAL
   return `${enemyName(type, b)} · hits ${swing === 1 ? 'every step' : `every ${swing} steps`}`;
 }
 
+const typeSwing = (type: string, b: Balance) => Math.max(1, Math.round(b.enemyTypes[type]?.swing ?? 1));
+const spot = (type: string, at: number, b: Balance): EnemySpot => ({ type, at, label: fightLabel(type, typeSwing(type, b), b) });
+
 /** The pose that matches a saved state: walking toward the next enemy, facing it in a fight, or heading for the stairs. */
 export function restPose(state: GameState, cam = 0, b: Balance = DEFAULT_BALANCE): Pose {
   const base = { cam, floor: state.floor };
   if (state.nextEnemy >= b.enemyPositions.length) return { ...base, enemy: null, label: null };
   const type = enemyTypeId(state.floor, state.nextEnemy, b);
   if (state.enemyHp !== null) {
-    const swing = Math.max(1, Math.round(b.enemyTypes[type].swing));
-    return { ...base, enemy: { type, at: cam + FIGHT_GAP }, label: fightLabel(type, swing, b) };
+    const enemy = spot(type, cam + FIGHT_GAP, b);
+    return { ...base, enemy, label: enemy.label };
   }
   const speed = heroSpeed(state.upgrades, state.prestige.upgrades, b);
   const steps = Math.max(0, Math.ceil((enemyPosition(state.floor, state.nextEnemy, b) - state.distance) / speed - 1e-9));
-  return { ...base, enemy: { type, at: cam + FIGHT_GAP + steps * BLOCKS_PER_STEP }, label: null };
+  const enemy = spot(type, cam + FIGHT_GAP + steps * BLOCKS_PER_STEP, b);
+  return { ...base, enemy, label: enemy.at - cam < LABEL_DISTANCE ? enemy.label : null };
 }
 
 /** Live or replay for a sync's steps: steps found on open or return are replayed, and so is a live batch too long to watch. */
@@ -141,7 +149,7 @@ function layOut(segments: readonly Segment[], from: Pose, t0: number, r: Rates, 
     if (s.kind === 'walk') {
       const shown = Math.min(s.steps, r.maxSteps);
       const cam = pose.cam + shown * BLOCKS_PER_STEP;
-      const enemy = s.enemyAhead ? { type: s.enemyAhead, at: cam + FIGHT_GAP + s.stepsLeft * BLOCKS_PER_STEP } : null;
+      const enemy = s.enemyAhead ? spot(s.enemyAhead, cam + FIGHT_GAP + s.stepsLeft * BLOCKS_PER_STEP, b) : null;
       item = { kind: 'walk', start: t, dur: shown * r.step, shown, from: pose, to: { cam, floor: s.floor, enemy, label: null } };
     } else if (s.kind === 'fight') {
       const shown = Math.min(s.ticks, r.maxTicks);
@@ -152,7 +160,7 @@ function layOut(segments: readonly Segment[], from: Pose, t0: number, r: Rates, 
         swings.push({ hero: tick % s.heroSwing === 0, enemy: tick % s.enemySwing === 0 });
       }
       const defeated = s.outcome === 'won' || s.outcome === 'both';
-      const enemy = pose.enemy?.type === s.enemy ? pose.enemy : { type: s.enemy, at: pose.cam + FIGHT_GAP };
+      const enemy = pose.enemy?.type === s.enemy ? pose.enemy : spot(s.enemy, pose.cam + FIGHT_GAP, b);
       const label = fightLabel(s.enemy, s.enemySwing, b);
       const start = { ...pose, floor: s.floor, enemy, label };
       item = {
@@ -223,13 +231,27 @@ export function planReplay(timeline: Timeline, from: Pose, t0: number, b: Balanc
     return { mode: 'replay', ...laid };
   }
   const floors = floorsAt(timeline);
-  const fromFloor = timeline.fromFloor;
   const toFloor = floors[first];
-  const label = fromFloor === toFloor ? `Floor ${toFloor}` : `Floor ${fromFloor} → ${toFloor}`;
+  const label = skipLabel(timeline, floors, first, toFloor);
   const afterSkip: Pose = { cam: from.cam, floor: toFloor, enemy: null, label: null };
   const fade: PlanItem = { kind: 'fade', start: t0, dur: SKIP_DURATION, label, from, to: afterSkip };
   const laid = layOut(segs.slice(first), afterSkip, t0 + SKIP_DURATION, r, b);
   return { mode: 'replay', items: [fade, ...laid.items], end: laid.end };
+}
+
+/**
+ * The fade over the skipped start of a replay: the floors it covers, and a
+ * blackout in it named as one (never "Floor 4 → 1", which reads as walking
+ * back up).
+ */
+function skipLabel(timeline: Timeline, floors: number[], first: number, toFloor: number): string {
+  let lastBlackout = -1;
+  for (let i = 0; i < first; i++) if (timeline.segments[i].kind === 'blackout') lastBlackout = i;
+  if (lastBlackout < 0) {
+    return timeline.fromFloor === toFloor ? `Floor ${toFloor}` : `Floor ${timeline.fromFloor} → ${toFloor}`;
+  }
+  const where = `Blacked out on floor ${floors[lastBlackout]}`;
+  return toFloor === 1 ? where : `${where} · floor 1 → ${toFloor}`;
 }
 
 /** Live play: the segments at walking pace, queued after whatever is still playing in `plan`. */
@@ -286,7 +308,7 @@ export function sampleView(plan: Plan | null, t: number, rest: Pose): View {
     v.floor = item.to.floor;
     const e = item.to.enemy;
     v.enemy = e ? { type: e.type, dist: e.at - v.cam, flash: 0, gone: 0 } : null;
-    v.label = null;
+    v.label = e && e.at - v.cam < LABEL_DISTANCE ? e.label : null;
     return v;
   }
 
