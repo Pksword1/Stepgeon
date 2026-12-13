@@ -4,6 +4,9 @@ Short record of what was chosen and what was rejected, so settled questions stay
 
 ## Decided
 
+- 2026-12-13 (iteration 0, archived): The "While you walked" card is saved and adds up every sync with steps until the player taps Got it (Sam chose this over a daily reset). Prestige also clears it.
+- 2026-12-13 (iteration 0): Random numbers are one Mulberry32 state saved in the game; seeds come from outside the game logic (a random seed per new game or migrated save). Enemies come from enemy types in balance data; the only type so far is the Goblin at ×1.
+- 2026-12-13 (iteration 0): Emulator playtest passed (card adds up, survives a restart, Got it clears it). Sam signed it off.
 - 2026-12-13: MVP scope and order are in `roadmap.md` (iterations 0 to 9 plus visual steps V1 to V3). Run-wide prestige multipliers come right after gear (iteration 3); head starts stay after crafting.
 - 2026-12-13: No auto-walk or skip through floors that armor makes harmless. Speed scaling (gold upgrades and Stride-style prestige upgrades) is the intended answer to re-walking: blackouts are normal, and a strong hero crosses early floors in very few steps.
 - 2026-12-13: The seven pacing targets from the incremental-game design research (listed in `roadmap.md`) go into the pacing spec in iteration 0 and are measured by the sim from then on.
@@ -47,5 +50,7 @@ These are open, not decided. The specs describe what the code does today.
 - **Clock running backwards.** The plan says the last sync time never moves back. The code ignores a last sync time in the future, but saves `now` as the new last sync time even if it is earlier than the old one.
 - **30-day limit vs "steps are never lost".** Steps older than 30 days before a sync are not credited (Health Connect's default history limit).
 - **"First open after a walk: 2+ floors and first upgrades bought"** is a plan target that the sweep does not measure yet.
-- **Pacing targets main misses (as of iteration 0):** record cadence, depth per run at 3,500 steps, climb back, dead-step share, day-60 walk-back and walker spread at floor 15. Numbers in `changes/iteration-0-foundations/sweep.md` (or its archive). Planned fixes: iteration 1 (floor and Speed growth) and iteration 3 (run-wide multipliers).
+- **Pacing targets main misses (as of iteration 0):** record cadence, depth per run at 3,500 steps, climb back, dead-step share, day-60 walk-back and walker spread at floor 15. Numbers in `changes/archive/2026-12-13-iteration-0-foundations/sweep.md`. Planned fixes: iteration 1 (floor and Speed growth) and iteration 3 (run-wide multipliers).
+- **Card wording after a blackout (from the iteration 0 playtest).** A walk that blacks out without clearing a floor says "Pressed on along the corridor"; something like "Blacked out on floor 4, back to floor 1" would be clearer. Fix in a later iteration.
+- **Card "since" time (from the iteration 0 playtest).** It shows the first app open that found new steps, not when the walk started, which reads oddly for a morning walk opened at noon. Revisit in a later iteration.
 - **Main screen** is text and a progress bar, not the over-the-shoulder placeholder view in the plan.
