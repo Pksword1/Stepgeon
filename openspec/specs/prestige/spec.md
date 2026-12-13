@@ -27,12 +27,12 @@ A prestige SHALL pay prestige points that grow with the deepest floor reached th
 - **THEN** they pay 4 and 21 points
 
 ### Requirement: What a prestige resets
-A prestige SHALL reset gold to 0, gold upgrades to level 0, the hero to the start of floor 1 with full HP, and the cycle's deepest floor to 1. It SHALL keep prestige points, permanent upgrades, the prestige count and lifetime records. The app asks the player to tap twice to confirm.
+A prestige SHALL reset gold to 0, gold upgrades to level 0, worn gear and the bag to empty, the hero to the start of floor 1 with full HP, and the cycle's deepest floor to 1. It SHALL keep prestige points, permanent upgrades, the prestige count and lifetime records. The app asks the player to tap twice to confirm.
 
 #### Scenario: Prestiging
-- **GIVEN** the hero has 500 gold, Attack level 6, deepest floor 12 and 2 unspent points
+- **GIVEN** the hero has 500 gold, Attack level 6, a Copper Maul and Wooden Boots worn, a Wooden Sword in the bag, deepest floor 12 and 2 unspent points
 - **WHEN** the player prestiges
-- **THEN** gold is 0, Attack is level 0, the hero is on floor 1, unspent points are 2 plus the points paid, and the prestige count goes up by 1
+- **THEN** gold is 0, Attack is level 0, every slot and the bag are empty, the hero is on floor 1, unspent points are 2 plus the points paid, and the prestige count goes up by 1
 
 ### Requirement: Permanent upgrades
 The player SHALL be able to spend prestige points on four permanent upgrades that survive prestige: Might (+20% Attack per level), Vigor (+20% max HP), Stride (+10% Speed) and Greed (+20% enemy gold). Bonuses add up per level and multiply the gold-upgraded stat. The cost of each upgrade rises with its own level (currently ceil(1.6^level): 1, 2, 3, 5, 7, 11 …).

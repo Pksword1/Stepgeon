@@ -35,7 +35,7 @@
 
 - [x] 6.1 Save version 7 adds settings (auto-equip, on by default; v6 saves migrate with it on); with it off every drop goes to the bag; kept through blackout and prestige; tests
 - [x] 6.2 Settings screen (header button on the main screen) with the auto-equip switch; the Gear screen's empty-bag text follows the setting
-- [ ] 6.3 Check in the Android emulator: switch off, walk until a drop lands in the bag, switch back on
+- [x] 6.3 Check in the Android emulator: switch off, walk until a drop lands in the bag, switch back on
 
 Notes: 4.1 checked in the web preview with 12 × 1,000 fake steps: the card listed "Found Wooden Maul, Wooden Sword, Wooden Boots +1 more", the hero card showed Armor 1, Dodge 5%, Crit 15% and "Swings every 3 steps" with the Maul, the Gear screen listed the Sword in the bag, and tapping it swapped the two. The Gear screen needed the game shared between screens, so `useGame` now reads a provider in the root layout. Sweep numbers in `sweep.md` match the proposal.
 
@@ -48,4 +48,11 @@ Notes: 4.1 checked in the web preview with 12 × 1,000 fake steps: the card list
 - Enemy line in a fight: "Rat · 3 / 9 HP · hits for 1 every step · dodges 10%". Goblin crit line not seen mid-fight.
 - Replays played after every sync; the blackout fade only showed on real blackouts. No crashes, no JS errors.
 - Feedback for later (not blocking): tier-1 Helm and Boots round to 0 armor (Helm is a crit item, Mail 0.5 rounds to 1); a same-tier Maul never auto-equips although it is stronger per step, and the empty-bag text "a better piece goes straight on" implies it would; the corridor always draws a sword (V2 shows gear on the hero); "every 3rd step" (Gear screen) vs "every 3 steps" (hero card); no tier-2 drops in a handful of floor 5-6 kills (likely luck).
+
+## Playtest note: auto-equip (2026-12-13, emulator, main 599cd49)
+
+- v6 save loaded as v7 with gear and bag unchanged. Settings button in the main header; "Auto-equip better gear" switch on by default, its text follows the switch.
+- Switched off and walked to floor 6: "Found Copper Helm, Copper Mail, Copper Maul" (all higher tier) all went to the bag, nothing new worn, hero stats unchanged. Switched on again: still on after leaving Settings and after a force-stop restart.
+- Not seen live (covered by unit tests): an empty-slot drop with the switch off, and the empty-bag text (this save always had a spare in the bag).
+- Feedback for later: a save that owns all five items of a tier gets no drops on that tier's floors (no duplicates), so a full Wooden set means nothing drops on floors 1-4; Copper Mail shows 1 armor like Wooden Mail (rounding); the dev-client "Tools" bubble covers the Settings button in dev builds.
 
