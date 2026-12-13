@@ -7,7 +7,7 @@ Short record of what was chosen and what was rejected, so settled questions stay
 - 2026-12-13: MVP scope and order are in `roadmap.md` (iterations 0 to 8 plus visual steps V1 to V3).
 - 2026-12-13: Randomness is allowed (crit, dodge, drops), using a seeded generator saved in the game state so the sim reproduces each run. This replaces the fixed-only rule of 2026-12-12 for those systems.
 - 2026-12-13: Armor, dodge and crit come only from gear. Attack, HP and Speed stay on the gold upgrade bar.
-- 2026-12-13: Armor is a flat reduction per hit.
+- 2026-12-13: Armor is a flat reduction per hit, with no minimum: enough armor fully blocks weak enemies, which guarantees progress through low floors.
 - 2026-12-13: Gear slots for the MVP: one weapon, plus head, body and feet armor.
 - 2026-12-13: Items have fixed stats, never randomly rolled, now or later, so progress down the floors is planned.
 - 2026-12-13: Gear and crafting components reset on prestige. The logbook survives prestige.

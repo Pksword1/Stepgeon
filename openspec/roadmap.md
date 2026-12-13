@@ -2,13 +2,13 @@
 
 The order of the OpenSpec changes that make up the MVP. Each iteration is one change: proposal (Sam approves), one PR, `npm run sweep` before and after, merge to `main` (EAS Update to the development channel), about a week of phone playtesting, archive. Decisions behind this plan are in `decisions.md`. Full write-up with pacing risks: https://claude.ai/artifact/MBB31EGhbBDsHimxsYp7iS
 
-MVP line (Sam, 2026-12-13): iterations 0 to 8 plus V1 to V3.
+MVP line (Sam, 2026-12-13): iterations 0 to 8 plus V1 to V3. Iteration 0 waits for the incremental-game design research (scaling curves, prestige friction points), which may adjust this plan.
 
 | # | Iteration | Size | Depends on | In it |
 | --- | --- | --- | --- | --- |
 | 0 | Foundations (no gameplay change) | S | none | Save the "While you walked" card and add up several opens; seeded RNG in the save; enemy stats as data (one type matching today's numbers); extra sim columns |
 | 1 | Ticks and attack speed | M | 0 | Step = tick, distance = floor unit (spec wording); hero and enemy swing every N ticks; 2 to 3 enemy types per floor; same-tick order rule |
-| 2 | Gear slots, armor, dodge, crit | M to L | 1 | Character screen: weapon, head, body, feet. Fixed-stat items (never rolled). Flat armor (a hit deals at least 1), dodge, crit from gear only, seeded per swing. Enemies get small amounts. Items from a fixed end-of-floor chest. Gear resets on prestige |
+| 2 | Gear slots, armor, dodge, crit | M to L | 1 | Character screen: weapon, head, body, feet. Fixed-stat items (never rolled). Flat armor (no minimum hit: enough armor fully blocks weak enemies), dodge, crit from gear only, seeded per swing. Enemies get small amounts. Items from a fixed end-of-floor chest. Gear resets on prestige |
 | 3 | Loot tables and treasure chests | M | 2 | Per-enemy-type drop tables; chests with gold and an item; capped inventory; duplicates sell for gold |
 | 4 | Components and crafting | M | 3 | Components drop; recipes (components only, no gold); components reset on prestige |
 | 5 | Set bonuses | S | 2, 4 | Set name on items; 2 and 3 piece bonuses |
