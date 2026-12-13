@@ -13,6 +13,15 @@ Also read `AGENTS.md`: it is Expo's own guidance for this SDK (use versioned doc
 ## Current loop (keep it tiny)
 Each real step moves the hero forward by **Speed** along a linear floor, or, while an enemy blocks the way, is one round of combat (hero deals **Attack**, enemy hits back). Beating an enemy pays gold; **HP** never heals, and at 0 the hero blacks out back to floor 1 (gold and upgrades kept). If both fall on the same step the hero gets the gold, then blacks out. Gold buys Attack / HP / Speed upgrades. Reaching floor 10 unlocks **prestige**: gold, upgrades and position reset for prestige points (scaling with the deepest floor) that buy permanent upgrades (Might, Vigor, Stride, Greed). Design plan: https://claude.ai/artifact/XxBmwCJZpikTioCcCXaZfN
 
+## Changing the game: OpenSpec
+Behavior changes go through [OpenSpec](https://github.com/Fission-AI/OpenSpec) (CLI: `npx openspec`, skills in `.claude/skills/openspec-*`).
+- `openspec/specs/` are the living specs: how the game works today (delve, upgrades, prestige, step-sync, save-data, pacing). Read the relevant one before changing behavior.
+- New work starts as a change (`/openspec-propose`): proposal, spec deltas, tasks in `openspec/changes/<name>/`. Sam approves the proposal before code is written; then `/openspec-apply-change`, and `/openspec-archive-change` once it has shipped and been playtested.
+- Gameplay changes always end with pacing sim numbers (`npm run sweep`, targets in `openspec/specs/pacing/spec.md`) and a phone playtest. The rules for every artifact are in `openspec/config.yaml`.
+- `openspec/decisions.md` logs what was decided and rejected, and where the code still differs from the design plan.
+- Bug fixes, tooling and docs that don't change behavior can skip OpenSpec.
+- `.claude/skills/openspec-*` are committed as plain copies (not symlinks) so they work on the Windows clone. After upgrading the CLI, run `npx openspec update` and replace any symlinks it creates with copies.
+
 ## Architecture
 ```
 src/app/            Expo Router routes only (_layout.tsx, index.tsx). UI, no game rules.
