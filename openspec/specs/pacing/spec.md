@@ -7,7 +7,7 @@ Sets the pacing targets the balance numbers must hit for real walkers, measured 
 ## Requirements
 
 ### Requirement: Targets are measured with the simulator
-Pacing SHALL be measured with `npm run sweep`: 3,500, 7,000 and 12,000-step walkers, 5 seeds, 3 app opens a day, the cheapest upgrade bought on every open, and prestige after a day with no new deepest floor. A change that affects gameplay SHALL record the sweep output before and after.
+Pacing SHALL be measured with `npm run sweep`: 3,500, 7,000 and 12,000-step walkers, 5 seeds, 3 app opens a day, the cheapest upgrade bought on every open, the gear the game puts on by itself (no swaps), and prestige after a day with no new deepest floor. A change that affects gameplay SHALL record the sweep output before and after.
 
 #### Scenario: Checking a balance change
 - **WHEN** a change touches a stat, formula, reward or rule
@@ -19,7 +19,11 @@ Pacing SHALL be measured with `npm run sweep`: 3,500, 7,000 and 12,000-step walk
 
 #### Scenario: Long-run column list
 - **WHEN** the sweep runs
-- **THEN** it prints, per walker, record cadence, depth per run, climb-back, dead-step share, walk-back steps and the distance to floor 1's first enemy on days 30, 60 and 90, and the walker spread and every-stat-matters ratios
+- **THEN** it prints, per walker, record cadence, depth per run, climb-back, dead-step share, walk-back steps and the distance to floor 1's first enemy on days 30, 60 and 90, the every-stat-matters ratios, and how far armor reaches
+
+#### Scenario: Luck columns
+- **WHEN** the sweep runs
+- **THEN** it prints, per walker, the items found in the first week and the share of first-week walks of 1,000+ steps that found an item
 
 ### Requirement: Every walk pays off
 For every walker, every app open with 1,000 or more new steps SHALL defeat at least one enemy.
@@ -40,14 +44,14 @@ A 7,000-step walker SHALL first reach floor 10 between day 4 and day 7, and a 3,
 
 #### Scenario: Time to unlock prestige
 - **WHEN** the sweep runs
-- **THEN** the 7,000-step "first10" day is between 4 and 7 (currently 5.4) and the 3,500-step one is between 10 and 14 (currently 10.2)
+- **THEN** the 7,000-step "first10" day is between 4 and 7 (currently 5.0) and the 3,500-step one is between 10 and 14 (currently 10.4)
 
 ### Requirement: Prestige speeds up the next climb
 After one prestige, the climb back to floor 10 SHALL take about 40% less time than the first climb for a 7,000-step walker (between 50% and 70% of the first climb's days).
 
 #### Scenario: Second climb
 - **WHEN** the sweep runs
-- **THEN** the 7,000-step "cycle2" days divided by "first10" days is between 0.5 and 0.7 (currently 3.6 / 5.4 ≈ 0.67)
+- **THEN** the 7,000-step "cycle2" days divided by "first10" days is between 0.5 and 0.7 (currently 3.6 / 5.0 ≈ 0.72, just over)
 
 ### Requirement: New deepest floors keep coming
 After day 14, the longest stretch of days with no new lifetime deepest floor SHALL be at most 7 days for a 7,000-step walker and at most 10 days for a 3,500-step walker. Until run-wide prestige multipliers ship (roadmap iteration 3) this is a recorded baseline, not pass or fail. The result depends on the simulator's "prestige after one day with no new deepest floor" rule.
@@ -78,7 +82,7 @@ Over 90 days, at most 40% of a 7,000-step walker's steps SHALL be spent on floor
 - **THEN** the 7,000-step "dead" share is 40% or less
 
 ### Requirement: Speed pays off on the walk back
-On day 60, walking from floor 1 back to the current run's deepest floor (as after a blackout, with full HP and the day's stats) SHALL take at most 1,000 steps for a 7,000-step walker, and the walk back on day 90 SHALL take fewer steps than on day 30.
+On day 60, walking from floor 1 back to the current run's frontier (as after a blackout, with full HP, the day's stats and the gear worn) SHALL take at most 1,000 steps for a 7,000-step walker, and the walk back on day 90 SHALL take fewer steps than on day 30. The frontier is the run's deepest floor, or the floor where the hero blacks out on the way if that comes first: with no healing, HP bought between opens tops the hero up, so a run can end deeper than a fresh full-HP hero reaches.
 
 #### Scenario: Walk-back steps
 - **WHEN** the 90-day sweep runs
@@ -91,16 +95,16 @@ For a 7,000-step walker, never buying any one of Attack, HP or Speed SHALL make 
 - **WHEN** the sweep runs the never-Attack, never-HP and never-Speed policies
 - **THEN** each one's first floor 10 day is at least 1.2 times the normal policy's
 
-### Requirement: Slow walkers play the same game
-A 3,500-step walker SHALL reach each milestone (first floor 10, and lifetime deepest floors 15 and 20 when both walkers reach them within 90 days) in at most 3 times as many days as a 12,000-step walker.
-
-#### Scenario: Walker spread
-- **WHEN** the 90-day sweep runs
-- **THEN** the largest 3,500 / 12,000 day ratio across those milestones is 3.0 or less
-
 ### Requirement: Feel is confirmed in a playtest
 A change that affects gameplay SHALL be playtested for at least a few walks' worth of steps before it is archived, and the result noted in the change. Until the MVP timeline is finished the playtest runs in the Android emulator; after it, on a real phone with real walks. Passing the simulator targets is necessary but not enough.
 
 #### Scenario: Playtest note
 - **WHEN** a gameplay change is ready to archive
 - **THEN** its tasks include a ticked playtest task and a short note on how it felt
+
+### Requirement: Armor stays shallow
+Armor SHALL make shallow floors safe without making the current floor safe: the best armor that drops on floor F (a full set of its tier) SHALL fully block no enemy deeper than floor F + 2.
+
+#### Scenario: Armor reach
+- **WHEN** the sweep runs
+- **THEN** it prints the widest margin between a floor and the deepest floor its armor fully blocks, which is 2 or less

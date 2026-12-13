@@ -175,15 +175,15 @@ export function takeItem(s: GameState, id: string, b: Balance = DEFAULT_BALANCE)
   };
 }
 
-/**
- * Wear an item from the bag; whatever was in that slot goes to the bag.
- * Returns the same state if the item isn't in the bag.
- */
 /** Turn auto-equip of better drops on or off. */
 export function setAutoEquip(state: GameState, on: boolean): GameState {
   return { ...state, settings: { ...state.settings, autoEquip: on } };
 }
 
+/**
+ * Wear an item from the bag; whatever was in that slot goes to the bag.
+ * Returns the same state if the item isn't in the bag.
+ */
 export function wearItem(state: GameState, id: string, b: Balance = DEFAULT_BALANCE): GameState {
   const at = state.bag.indexOf(id);
   const item = at === -1 ? null : getItem(id, b);
