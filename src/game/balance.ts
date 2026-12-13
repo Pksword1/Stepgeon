@@ -62,7 +62,7 @@ export interface Balance {
    */
   enemyRoster: readonly (readonly string[])[];
 
-  /** Gear: chest items, chance caps and the crit multiplier (see gear.ts). */
+  /** Gear: items, loot tables, rarities, chests, the bag, chance caps and the crit multiplier (see gear.ts). */
   gear: GearBalance;
 
   /** Deepest floor needed to unlock prestige. */
@@ -124,6 +124,21 @@ export const DEFAULT_BALANCE: Balance = {
     floorsPerTier: 4,
     growth: 1.12,
     dropChance: 0.3,
+    loot: {
+      rat: { chance: 0.2, kinds: { sword: 2, helm: 2, mail: 1, boots: 3 }, rare: 0.08, epic: 0.01 },
+      goblin: { chance: 0.3, kinds: { sword: 3, maul: 1, helm: 2, mail: 2, boots: 2 }, rare: 0.12, epic: 0.02 },
+      ogre: { chance: 0.75, kinds: { maul: 3, helm: 1, mail: 3 }, rare: 0.25, epic: 0.06 },
+    },
+    rarities: {
+      rare: { name: 'Rare', power: 1.25, chancePoints: 0.02, value: 3 },
+      epic: { name: 'Epic', power: 1.5, chancePoints: 0.04, value: 8 },
+    },
+    chestChance: 0.25,
+    chestPosition: 0.45,
+    chestGold: 2,
+    chestLoot: { chance: 1, kinds: {}, rare: 0.3, epic: 0.08 },
+    valueBase: 0.25,
+    bagCap: 30,
     dodgeCap: 0.4,
     critCap: 0.5,
     critMultiplier: 2,

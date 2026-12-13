@@ -6,6 +6,7 @@ import {
   type Balance,
   type PermanentKey,
 } from './balance';
+import { startFloor } from './delve';
 import { noEquipment } from './gear';
 import type { GameState } from './types';
 
@@ -23,18 +24,14 @@ export function pendingPrestigePoints(state: GameState, b: Balance = DEFAULT_BAL
 /**
  * Return to the surface: gold, gold upgrades and position reset; prestige
  * points are paid for the deepest floor reached, gear is lost, and the While-you-walked
- * card is cleared. Returns the same state if prestige isn't unlocked yet.
+ * card is cleared. Floor 1 may have a chest. Returns the same state if prestige isn't unlocked yet.
  */
 export function prestige(state: GameState, b: Balance = DEFAULT_BALANCE): GameState {
   if (!canPrestige(state, b)) return state;
   const upgrades = { attack: 0, hp: 0, speed: 0 };
+  const atStart = startFloor(state, 1, b);
   return {
-    ...state,
-    floor: 1,
-    distance: 0,
-    nextEnemy: 0,
-    enemyHp: null,
-    fightTicks: 0,
+    ...atStart,
     gold: 0,
     deepestFloor: 1,
     upgrades,

@@ -1,5 +1,5 @@
 import { DEFAULT_BALANCE, enemyAttack, enemyPosition, heroSpeed, type Balance, type StatKey } from './balance';
-import { floorTier, gearStats, itemId, noEquipment, type Equipment } from './gear';
+import { floorTier, gearStats, itemId, noEquipment, type Equipment, type Rarity } from './gear';
 import { applySteps, blackout } from './delve';
 import { buyPermanent, canBuyPermanent, canPrestige, nextPermanentCost, PERMANENT_KEYS, prestige } from './prestige';
 import { makeRng } from './rng';
@@ -107,8 +107,10 @@ export interface SimSummary {
   rewardingOpenRate: number;
   /** Share of app opens with 1,000+ steps that found at least one item (days 1-7). */
   firstWeekItemOpenRate: number;
-  /** Items found in days 1-7. */
+  /** Items found (and kept), chests opened and items sold in days 1-7. */
   firstWeekItems: number;
+  firstWeekChests: number;
+  firstWeekSold: number;
   /** Deepest floor of each finished prestige run, in order. */
   runDepths: number[];
   climbs: SimClimb[];
@@ -184,6 +186,8 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
   let weekOpens = 0;
   let weekItemOpens = 0;
   let firstWeekItems = 0;
+  let firstWeekChests = 0;
+  let firstWeekSold = 0;
   let bestThisCycle = 1;
   let stallDays = 0;
   const runDepths: number[] = [];
@@ -220,6 +224,10 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
         done += n;
         openKills += report.enemiesDefeated;
         openItems += report.itemsFound.length;
+        if (day <= 7) {
+          firstWeekChests += report.chestsOpened;
+          firstWeekSold += report.itemsSold;
+        }
         goldEarned += report.goldEarned;
         blackouts += report.blackouts;
         if (climbFrom) {
@@ -301,6 +309,8 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
     rewardingOpenRate: bigOpens === 0 ? 0 : rewardingOpens / bigOpens,
     firstWeekItemOpenRate: weekOpens === 0 ? 0 : weekItemOpens / weekOpens,
     firstWeekItems,
+    firstWeekChests,
+    firstWeekSold,
     runDepths,
     climbs,
     snapshots,
@@ -367,7 +377,7 @@ export function depthPerRun(runDepths: readonly number[]): number | null {
 }
 
 export interface ArmorReach {
-  /** The floor the hero is on, wearing the best armor that drops there (a full set of the floor's tier). */
+  /** The floor the hero is on, wearing the best armor that drops there (a full Epic set of the floor's tier). */
   floor: number;
   armor: number;
   /** Deepest floor with an enemy that armor fully blocks (0: none). */
@@ -377,9 +387,9 @@ export interface ArmorReach {
 /**
  * How deep armor makes enemies harmless: for each floor from 1 to `maxFloor`,
  * the deepest floor whose weakest enemy hits for no more than a full set of
- * the floor's tier of armor. Pacing wants blockedTo - floor <= 2.
+ * the floor's tier of armor, of `rarity` (the rarest by default). Pacing wants blockedTo - floor <= 2.
  */
-export function armorReach(b: Balance = DEFAULT_BALANCE, maxFloor = 40): ArmorReach[] {
+export function armorReach(b: Balance = DEFAULT_BALANCE, maxFloor = 40, rarity: Rarity = 'epic'): ArmorReach[] {
   const out: ArmorReach[] = [];
   const armorKinds = Object.entries(b.gear.kinds).filter(([, k]) => k.slot !== 'weapon');
   for (let floor = 1; floor <= maxFloor; floor++) {
@@ -388,8 +398,8 @@ export function armorReach(b: Balance = DEFAULT_BALANCE, maxFloor = 40): ArmorRe
     // The strongest piece of the tier for each slot.
     for (const [id, k] of armorKinds) {
       const prev = eq[k.slot];
-      const better = prev === null || gearStats({ ...noEquipment(), [k.slot]: itemId(id, tier) }, b).armor > gearStats({ ...noEquipment(), [k.slot]: prev }, b).armor;
-      if (better) eq = { ...eq, [k.slot]: itemId(id, tier) };
+      const better = prev === null || gearStats({ ...noEquipment(), [k.slot]: itemId(id, tier, rarity) }, b).armor > gearStats({ ...noEquipment(), [k.slot]: prev }, b).armor;
+      if (better) eq = { ...eq, [k.slot]: itemId(id, tier, rarity) };
     }
     const armor = gearStats(eq, b).armor;
     let blockedTo = 0;

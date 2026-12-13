@@ -1,14 +1,15 @@
 import { DEFAULT_BALANCE, heroAttack, type Balance } from '../balance';
 import { applySteps, blackout } from '../delve';
-import { describeItem, floorPool, floorTier, foundLine, gearStats, getItem, noEquipment, setAutoEquip, takeItem, wearItem, type Equipment } from '../gear';
+import { describeItem, floorPool, itemValue, floorTier, foundLine, gearStats, getItem, noEquipment, setAutoEquip, takeItem, wearItem, type Equipment } from '../gear';
 import { prestige } from '../prestige';
 import { mergeReports } from '../report';
 import { deserialize, initialState, serialize } from '../state';
 import type { GameState } from '../types';
 
-/** Floors of 100 with one weak enemy at the halfway mark; the game's own items and drop chance. */
+/** Floors of 100 with one weak enemy at the halfway mark, no chests; the game's own items, and the plain drop chance (no loot table). */
 const DUNGEON: Balance = {
   ...DEFAULT_BALANCE,
+  gear: { ...DEFAULT_BALANCE.gear, chestChance: 0 },
   heroHp: 1000,
   floorBaseLength: 100,
   floorLengthGrowth: 1,
@@ -25,7 +26,7 @@ const DUNGEON: Balance = {
 function arena(enemy: { hp: number; hit: number; swing?: number; dodge?: number; crit?: number }): Balance {
   return {
     ...DUNGEON,
-    gear: { ...DEFAULT_BALANCE.gear, dropChance: 0 },
+    gear: { ...DEFAULT_BALANCE.gear, dropChance: 0, loot: {}, chestChance: 0 },
     enemyBaseHp: enemy.hp,
     enemyBaseAttack: enemy.hit,
     enemyTypes: {
@@ -123,7 +124,7 @@ describe('gear stats', () => {
 
 describe('drops', () => {
   /** Every kill drops (when the pool has anything left). */
-  const LUCKY: Balance = { ...DUNGEON, gear: { ...DEFAULT_BALANCE.gear, dropChance: 1 } };
+  const LUCKY: Balance = { ...DUNGEON, gear: { ...DUNGEON.gear, dropChance: 1 } };
 
   it('a beaten enemy drops an item of its floor tier, which goes on', () => {
     const { state, report } = applySteps(initialState(LUCKY), 60, LUCKY);
@@ -134,14 +135,17 @@ describe('drops', () => {
     expect(state.equipment[item!.slot]).toBe(item!.id);
   });
 
-  it('never drops what the hero owns, and nothing once the pool is owned', () => {
-    const { report } = applySteps(initialState(LUCKY), 401, LUCKY); // a kill on each of floors 1 to 4
-    expect(report.enemiesDefeated).toBe(4);
-    expect(new Set(report.itemsFound).size).toBe(4);
+  it('sells a duplicate for its value instead of keeping it', () => {
     const owned = { ...initialState(LUCKY), bag: floorPool(1) };
-    const again = applySteps(owned, 300, LUCKY);
+    const again = applySteps(owned, 300, LUCKY); // a kill on each of floors 1 to 3, all Common Wooden
     expect(again.report.enemiesDefeated).toBe(3);
     expect(again.report.itemsFound).toEqual([]);
+    expect(again.report.itemsSold).toBe(3);
+    expect(again.state.bag).toEqual(floorPool(1));
+    const value = itemValue(getItem('boots:1')!);
+    expect(again.report.saleGold).toBe(3 * value);
+    expect(again.report.goldEarned).toBe(3 * value + 4 + 5 + 6); // sales plus the Grunts of floors 1 to 3
+    expect(again.state.gold).toBe(again.report.goldEarned);
   });
 
   it('drops better tiers deeper down', () => {
@@ -313,7 +317,7 @@ describe('combat stats', () => {
 
 describe('the card and the save', () => {
   it('adds up the items found across walks', () => {
-    const walk = { steps: 1, fromFloor: 1, toFloor: 1, deepestFloor: 1, floorsCleared: 0, enemiesDefeated: 0, goldEarned: 0, blackouts: 0 };
+    const walk = { steps: 1, fromFloor: 1, toFloor: 1, deepestFloor: 1, floorsCleared: 0, enemiesDefeated: 0, goldEarned: 0, blackouts: 0, chestsOpened: 0, itemsSold: 0, saleGold: 0 };
     expect(mergeReports({ ...walk, itemsFound: ['boots:1'] }, { ...walk, itemsFound: ['helm:1'] }).itemsFound).toEqual([
       'boots:1',
       'helm:1',
@@ -330,14 +334,14 @@ describe('the card and the save', () => {
     const { equipment: _e, bag: _b, ...rest } = { ...initialState(), floor: 8, deepestFloor: 8 };
     const card = { steps: 10, fromFloor: 8, toFloor: 8, deepestFloor: 8, floorsCleared: 0, enemiesDefeated: 0, goldEarned: 0, blackouts: 0, since: '2026-12-13T08:00:00.000Z' };
     const s = deserialize(JSON.stringify({ ...rest, walkReport: card, version: 5 }));
-    expect(s).toMatchObject({ version: 8, floor: 8, equipment: noEquipment(), bag: [] });
+    expect(s).toMatchObject({ version: 9, floor: 8, equipment: noEquipment(), bag: [] });
     expect(s.walkReport?.itemsFound).toEqual([]);
   });
 
   it('migrates a version 6 save: gear kept, auto-equip on', () => {
     const { settings: _s, ...rest } = { ...initialState(), equipment: { ...noEquipment(), weapon: 'maul:1' }, bag: ['sword:1'] };
     const s = deserialize(JSON.stringify({ ...rest, version: 6 }));
-    expect(s).toMatchObject({ version: 8, equipment: { weapon: 'maul:1' }, bag: ['sword:1'], settings: { autoEquip: true } });
+    expect(s).toMatchObject({ version: 9, equipment: { weapon: 'maul:1' }, bag: ['sword:1'], settings: { autoEquip: true } });
   });
 
   it('treats a current-version save without settings as corrupt', () => {

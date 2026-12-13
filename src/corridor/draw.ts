@@ -153,7 +153,7 @@ function drawTorch(canvas: SkCanvas, P: Project, F: number, side: number, z: num
   oval(canvas, tx, ty - s * 0.16, s * 0.035, s * 0.07 * flicker, fill(`rgba(255,${Math.round(170 + 40 * near)},80,${0.5 + 0.5 * near})`));
 }
 
-const ENEMY_WIDTH: Record<string, number> = { rat: 0.3, goblin: 0.3, ogre: 0.5 };
+const ENEMY_WIDTH: Record<string, number> = { rat: 0.3, goblin: 0.3, ogre: 0.5, chest: 0.4 };
 
 function drawEnemy(canvas: SkCanvas, P: Project, F: number, e: NonNullable<View['enemy']>, time: number) {
   const z = Math.max(0.9, e.dist);
@@ -170,7 +170,33 @@ function drawEnemy(canvas: SkCanvas, P: Project, F: number, e: NonNullable<View[
   canvas.save();
   canvas.translate(x + recoil, y);
   oval(canvas, 0, 0, s * (ENEMY_WIDTH[e.type] ?? 0.3) * 0.6, s * 0.05, fill(`rgba(0,0,0,${0.35 * alpha})`));
-  if (e.type === 'rat') {
+  if (e.type === 'chest') {
+    // Placeholder chest (V3 draws a proper one): a wooden box with gold bands; the lid tips back as it opens.
+    const wood = fill(tint([120, 78, 40]));
+    const band = fill(tint([230, 180, 70]));
+    const w = s * 0.24;
+    const h = s * 0.2;
+    canvas.drawRect(Skia.XYWHRect(-w, -h, 2 * w, h), wood);
+    canvas.drawRect(Skia.XYWHRect(-w, -h * 0.62, 2 * w, h * 0.14), band);
+    canvas.drawRect(Skia.XYWHRect(-s * 0.025, -h * 0.75, s * 0.05, h * 0.3), band);
+    const open = Math.min(1, e.gone * 3);
+    if (open > 0) {
+      const glow = Skia.Paint();
+      glow.setShader(
+        Skia.Shader.MakeRadialGradient(
+          { x: 0, y: -h },
+          s * 0.45,
+          [Skia.Color(`rgba(255,215,110,${0.7 * alpha})`), Skia.Color('rgba(255,215,110,0)')],
+          null,
+          TileMode.Clamp,
+        ),
+      );
+      canvas.drawRect(Skia.XYWHRect(-s * 0.5, -h - s * 0.5, s, s * 0.6), glow);
+    }
+    const lidTop = -h - s * 0.1 - open * s * 0.12;
+    poly(canvas, [[-w, -h], [w, -h], [w * (1 - 0.15 * open), lidTop], [-w * (1 - 0.15 * open), lidTop]], wood);
+    canvas.drawRect(Skia.XYWHRect(-w, -h - s * 0.02, 2 * w, s * 0.03), band);
+  } else if (e.type === 'rat') {
     canvas.scale(1.5, 1.5);
     const body = fill(tint([120, 110, 105]));
     oval(canvas, 0, -s * 0.1 + bob, s * 0.2, s * 0.1, body);

@@ -7,6 +7,8 @@
  * game state, and dropping it loses nothing.
  */
 import {
+  CHEST,
+  chestPosition,
   DEFAULT_BALANCE,
   enemyPosition,
   enemyTypeId,
@@ -29,10 +31,12 @@ export interface Rates {
   maxTicks: number;
   stairs: number;
   blackout: number;
+  /** Opening a chest. */
+  chest: number;
 }
 
-export const LIVE_RATES: Rates = { step: 0.5, tick: 0.5, maxSteps: Infinity, maxTicks: Infinity, stairs: 1.2, blackout: 1.6 };
-export const REPLAY_RATES: Rates = { step: 0.13, tick: 0.2, maxSteps: 8, maxTicks: 5, stairs: 0.7, blackout: 1.1 };
+export const LIVE_RATES: Rates = { step: 0.5, tick: 0.5, maxSteps: Infinity, maxTicks: Infinity, stairs: 1.2, blackout: 1.6, chest: 1.4 };
+export const REPLAY_RATES: Rates = { step: 0.13, tick: 0.2, maxSteps: 8, maxTicks: 5, stairs: 0.7, blackout: 1.1, chest: 0.7 };
 /** A replay never runs longer than this (seconds). */
 export const REPLAY_BUDGET = 6;
 /** A live batch that would take longer than this is replayed instead. */
@@ -81,7 +85,9 @@ export type PlanItem =
       from: Pose;
       to: Pose;
     }
-  | { kind: 'fade'; start: number; dur: number; label: string; from: Pose; to: Pose };
+  | { kind: 'fade'; start: number; dur: number; label: string; from: Pose; to: Pose }
+  /** The chest in front of the hero opens and fades; `label` says what it held. */
+  | { kind: 'chest'; start: number; dur: number; label: string; from: Pose; to: Pose };
 
 export interface Plan {
   mode: PlaybackMode;
@@ -104,6 +110,7 @@ export interface View {
   hurt: number;
   /** 0..1: black over the whole view. */
   fade: number;
+  /** What stands ahead: an enemy type, or 'chest'. */
   enemy: { type: string; dist: number; flash: number; gone: number } | null;
   label: string | null;
   mode: PlaybackMode | null;
@@ -116,19 +123,29 @@ export function fightLabel(type: string, swing: number, b: Balance = DEFAULT_BAL
 }
 
 const typeSwing = (type: string, b: Balance) => Math.max(1, Math.round(b.enemyTypes[type]?.swing ?? 1));
-const spot = (type: string, at: number, b: Balance): EnemySpot => ({ type, at, label: fightLabel(type, typeSwing(type, b), b) });
+export const CHEST_LABEL = 'Treasure chest';
+const spot = (type: string, at: number, b: Balance): EnemySpot => ({
+  type,
+  at,
+  label: type === CHEST ? CHEST_LABEL : fightLabel(type, typeSwing(type, b), b),
+});
 
-/** The pose that matches a saved state: walking toward the next enemy, facing it in a fight, or heading for the stairs. */
+/** The pose that matches a saved state: walking toward the next enemy or a chest, facing an enemy in a fight, or heading for the stairs. */
 export function restPose(state: GameState, cam = 0, b: Balance = DEFAULT_BALANCE): Pose {
   const base = { cam, floor: state.floor };
-  if (state.nextEnemy >= b.enemyPositions.length) return { ...base, enemy: null, label: null };
-  const type = enemyTypeId(state.floor, state.nextEnemy, b);
+  const enemyAhead = state.nextEnemy < b.enemyPositions.length;
+  const chestAt = chestPosition(state.floor, b);
+  const chestNext =
+    state.enemyHp === null && state.chest && state.distance <= chestAt && (!enemyAhead || chestAt < enemyPosition(state.floor, state.nextEnemy, b));
+  if (!enemyAhead && !chestNext) return { ...base, enemy: null, label: null };
+  const type = chestNext ? CHEST : enemyTypeId(state.floor, state.nextEnemy, b);
   if (state.enemyHp !== null) {
     const enemy = spot(type, cam + FIGHT_GAP, b);
     return { ...base, enemy, label: enemy.label };
   }
   const speed = heroSpeed(state.upgrades, state.prestige.upgrades, b);
-  const steps = Math.max(0, Math.ceil((enemyPosition(state.floor, state.nextEnemy, b) - state.distance) / speed - 1e-9));
+  const target = chestNext ? chestAt : enemyPosition(state.floor, state.nextEnemy, b);
+  const steps = Math.max(0, Math.ceil((target - state.distance) / speed - 1e-9));
   const enemy = spot(type, cam + FIGHT_GAP + steps * BLOCKS_PER_STEP, b);
   return { ...base, enemy, label: enemy.at - cam < LABEL_DISTANCE ? enemy.label : null };
 }
@@ -172,6 +189,11 @@ function layOut(segments: readonly Segment[], from: Pose, t0: number, r: Rates, 
         from: start,
         to: defeated ? { ...start, enemy: null, label: null } : start,
       };
+    } else if (s.kind === 'chest') {
+      const chest = pose.enemy?.type === CHEST ? pose.enemy : spot(CHEST, pose.cam + FIGHT_GAP, b);
+      const from = { ...pose, floor: s.floor, enemy: chest, label: chest.label };
+      const label = `Opened a chest · +${s.gold.toLocaleString()} gold`;
+      item = { kind: 'chest', start: t, dur: r.chest, label, from, to: { ...from, enemy: null, label: null } };
     } else if (s.kind === 'stairs') {
       const to = { cam: pose.cam, floor: s.toFloor, enemy: null, label: null };
       item = { kind: 'fade', start: t, dur: r.stairs, label: `Floor ${s.toFloor}`, from: pose, to };
@@ -190,7 +212,7 @@ function layOut(segments: readonly Segment[], from: Pose, t0: number, r: Rates, 
 function floorsAt(timeline: Timeline): number[] {
   let floor = timeline.fromFloor;
   return timeline.segments.map((s) => {
-    if (s.kind === 'walk' || s.kind === 'fight') floor = s.floor;
+    if (s.kind === 'walk' || s.kind === 'fight' || s.kind === 'chest') floor = s.floor;
     const at = floor;
     if (s.kind === 'stairs') floor = s.toFloor;
     if (s.kind === 'blackout') floor = 1;
@@ -204,6 +226,7 @@ const segmentTime = (s: Segment, r: Rates) => {
     const defeated = s.outcome === 'won' || s.outcome === 'both';
     return (Math.min(s.ticks, r.maxTicks) + (defeated ? DEFEAT_TICKS : 0)) * r.tick;
   }
+  if (s.kind === 'chest') return r.chest;
   return s.kind === 'stairs' ? r.stairs : r.blackout;
 };
 
@@ -329,6 +352,16 @@ export function sampleView(plan: Plan | null, t: number, rest: Pose): View {
     } else if (v.enemy) {
       v.enemy.gone = Math.min(1, (x - n) / DEFEAT_TICKS);
     }
+    return v;
+  }
+
+  if (item.kind === 'chest') {
+    // The lid flies open in the first third, then the chest fades away under the label.
+    if (v.enemy) {
+      v.enemy.flash = p < 0.35 ? 0.5 * Math.sin((Math.PI * p) / 0.35) : 0;
+      v.enemy.gone = Math.max(0, (p - 0.2) / 0.8);
+    }
+    v.label = item.label;
     return v;
   }
 

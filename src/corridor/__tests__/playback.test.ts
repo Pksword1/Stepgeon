@@ -170,6 +170,38 @@ describe('replay', () => {
   });
 });
 
+describe('chests', () => {
+  const segs: Segment[] = [
+    { kind: 'walk', floor: 3, steps: 4, enemyAhead: 'chest', stepsLeft: 0 },
+    { kind: 'chest', floor: 3, gold: 40 },
+    { kind: 'walk', floor: 3, steps: 2, enemyAhead: 'goblin', stepsLeft: 3 },
+  ];
+
+  it('walks up to the chest, opens it with a line, then walks on', () => {
+    const plan = planLive(tl(segs), null, 0, START);
+    expect(plan.items.map((i) => i.kind)).toEqual(['walk', 'chest', 'walk']);
+    expect(sampleView(plan, 1.9, START)).toMatchObject({ enemy: { type: 'chest' }, label: 'Treasure chest' });
+    const opening = sampleView(plan, 2 + LIVE_RATES.chest * 0.5, START);
+    expect(opening.label).toBe('Opened a chest · +40 gold');
+    expect(opening.enemy?.gone).toBeGreaterThan(0);
+    expect(sampleView(plan, planEnd(plan) + 1, START).enemy?.type).toBe('goblin');
+  });
+
+  it('fits a chest into a replay', () => {
+    const plan = planReplay(tl(segs), START, 0);
+    expect(plan.items.some((i) => i.kind === 'chest')).toBe(true);
+    expect(planEnd(plan)).toBeLessThanOrEqual(REPLAY_BUDGET);
+  });
+
+  it('a saved state at or before a chest faces the chest', () => {
+    const s = { ...initialState(), chest: true, distance: 400 }; // floor 1: Rat at 270 beaten, chest at 405, Goblin at 540
+    expect(restPose({ ...s, nextEnemy: 1 }).enemy).toMatchObject({ type: 'chest', at: FIGHT_GAP + 5 * BLOCKS_PER_STEP });
+    expect(restPose({ ...s, nextEnemy: 1, distance: 405 }).label).toBe('Treasure chest');
+    expect(restPose({ ...s, nextEnemy: 1, distance: 406 }).enemy?.type).toBe('goblin');
+    expect(restPose({ ...s, nextEnemy: 0, distance: 100 }).enemy?.type).toBe('rat');
+  });
+});
+
 describe('rest pose', () => {
   it('faces the enemy mid-fight, with its line', () => {
     const s = { ...initialState(), floor: 2, nextEnemy: 0, enemyHp: 5, fightTicks: 1 };

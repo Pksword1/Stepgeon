@@ -34,8 +34,10 @@ export function evaluate(b: Balance, days = 45) {
     const reward = avg(sims.map((s) => s.rewardingOpenRate));
     const lucky = avg(sims.map((s) => s.firstWeekItemOpenRate));
     const items = avg(sims.map((s) => s.firstWeekItems));
+    const chests = avg(sims.map((s) => s.firstWeekChests));
+    const sold = avg(sims.map((s) => s.firstWeekSold));
     const blk = avg(sims.map((s) => s.firstBlackoutDay ?? 99));
-    return { meanSteps, first: first.toFixed(1), c2: c2.toFixed(1), c3: c3.toFixed(1), cycles: cycles.toFixed(1), reward: reward.toFixed(2), lucky: lucky.toFixed(2), items: items.toFixed(1), blk: blk.toFixed(1), deep: avg(sims.map((s) => s.final.records.deepestFloor)).toFixed(0) };
+    return { meanSteps, first: first.toFixed(1), c2: c2.toFixed(1), c3: c3.toFixed(1), cycles: cycles.toFixed(1), reward: reward.toFixed(2), lucky: lucky.toFixed(2), items: items.toFixed(1), chests: chests.toFixed(1), sold: sold.toFixed(1), blk: blk.toFixed(1), deep: avg(sims.map((s) => s.final.records.deepestFloor)).toFixed(0) };
   });
 }
 
@@ -117,12 +119,12 @@ function printLong(b: Balance) {
     return `${p} d${r.reached ? '' : '>'}${fmt(r.day)} (${ratio.toFixed(2)}x)${mark(ratio >= 1.2)}`;
   });
   console.log(`  every stat (7000, first10): cheapest d${fmt(base)}, ${skips.join(', ')}`);
-  const reach = armorReach(b);
+  const reach = armorReach(b); // a full Epic set of each floor's tier
   const widest = reach.reduce((a, r) => (r.blockedTo - r.floor > a.blockedTo - a.floor ? r : a));
   const margin = widest.blockedTo - widest.floor;
   const sample = [10, 20, 30, 40].flatMap((f) => reach.filter((r) => r.floor === f));
   console.log(
-    `  armor reach: widest +${margin} (floor ${widest.floor}, armor ${widest.armor}, blocks to ${widest.blockedTo})${mark(margin <= 2)}; ` +
+    `  armor reach (Epic sets): widest +${margin} (floor ${widest.floor}, armor ${widest.armor}, blocks to ${widest.blockedTo})${mark(margin <= 2)}; ` +
       sample.map((r) => `floor ${r.floor} blocks to ${r.blockedTo}`).join(', '),
   );
 }
@@ -137,8 +139,9 @@ for (const [name, v] of Object.entries(variants)) {
     ...v,
     permanentBonus: { ...DEFAULT_BALANCE.permanentBonus, ...(v.permanentBonus ?? {}) },
     legacy: { ...DEFAULT_BALANCE.legacy, ...(v.legacy ?? {}) },
+    gear: { ...DEFAULT_BALANCE.gear, ...(v.gear ?? {}) },
   };
   console.log(`== ${name}`);
-  for (const r of evaluate(b)) console.log(`  ${r.meanSteps}: first10 d${r.first} cycle2 ${r.c2}d cycle3 ${r.c3}d prestiges ${r.cycles} blackout d${r.blk} deepest ${r.deep} reward ${r.reward} week1 items ${r.items} (opens with an item ${r.lucky})`);
+  for (const r of evaluate(b)) console.log(`  ${r.meanSteps}: first10 d${r.first} cycle2 ${r.c2}d cycle3 ${r.c3}d prestiges ${r.cycles} blackout d${r.blk} deepest ${r.deep} reward ${r.reward} week1 items ${r.items} (opens with an item ${r.lucky}) chests ${r.chests} sold ${r.sold}`);
   if (!short) printLong(b);
 }

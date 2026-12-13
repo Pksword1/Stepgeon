@@ -7,7 +7,7 @@ import { capTimeline, timelineSteps, type Segment } from '../timeline';
 const TEST: Balance = {
   ...DEFAULT_BALANCE,
   // No drops: these tests are about walking and fighting bare-handed.
-  gear: { ...DEFAULT_BALANCE.gear, dropChance: 0 },
+  gear: { ...DEFAULT_BALANCE.gear, dropChance: 0, loot: {}, chestChance: 0 },
   heroAttack: 5,
   heroHp: 20,
   heroSpeed: 1,

@@ -17,6 +17,7 @@ export function initialState(b: Balance = DEFAULT_BALANCE, seed = 1): GameState 
     distance: 0,
     nextEnemy: 0,
     enemyHp: null,
+    chest: false,
     fightTicks: 0,
     hp: heroMaxHp(upgrades, perm, b),
     gold: 0,
@@ -69,14 +70,20 @@ const REPORT_FIELDS = [
 const isItemList = (v: unknown): v is string[] =>
   Array.isArray(v) && v.every((id) => typeof id === 'string' && getItem(id, DEFAULT_BALANCE) !== null);
 
-/** A saved card, null for "no card", or undefined when the value is invalid. Cards from before gear found no items. */
-function parseWalkReport(v: unknown, hasItems: boolean): WalkReport | null | undefined {
+const LOOT_FIELDS = ['chestsOpened', 'itemsSold', 'saleGold'] as const;
+
+/**
+ * A saved card, null for "no card", or undefined when the value is invalid.
+ * Cards from before gear found no items; cards from before chests opened none and sold nothing.
+ */
+function parseWalkReport(v: unknown, hasItems: boolean, hasLoot: boolean): WalkReport | null | undefined {
   if (v === null) return null;
   const fields = intFields(v, REPORT_FIELDS);
-  if (!fields || !isRecord(v) || typeof v.since !== 'string') return undefined;
+  const loot = hasLoot ? intFields(v, LOOT_FIELDS) : { chestsOpened: 0, itemsSold: 0, saleGold: 0 };
+  if (!fields || !loot || !isRecord(v) || typeof v.since !== 'string') return undefined;
   const itemsFound = hasItems ? v.itemsFound : [];
   if (!isItemList(itemsFound)) return undefined;
-  return { ...fields, itemsFound, since: v.since };
+  return { ...fields, itemsFound, ...loot, since: v.since };
 }
 
 /** Saved gear: each slot holds null or the id of an item for that slot. */
@@ -131,9 +138,11 @@ function migrateV1(d: Record<string, unknown>, newSeed: number): GameState | nul
  * (older saves start it at 0). Version 6 adds gear: worn items and the bag (older
  * saves start with none), and the items found on the card. Version 7 adds the
  * settings (older saves get the defaults). Version 8 adds the Legacy permanent
- * upgrade (older saves start it at 0).
+ * upgrade (older saves start it at 0). Version 9 adds rarity to item ids (older
+ * ids read as Common, unchanged), the floor's chest (older saves have none) and
+ * chests and sales on the card (none).
  */
-function parseV2toV8(d: Record<string, unknown>, newSeed: number): GameState | null {
+function parseV2toV9(d: Record<string, unknown>, newSeed: number): GameState | null {
   const stepLedger = d.version === 2 ? {} : parseLedger(d.stepLedger);
   const v4 = typeof d.version === 'number' && d.version >= 4;
   const v6 = typeof d.version === 'number' && d.version >= 6;
@@ -143,12 +152,14 @@ function parseV2toV8(d: Record<string, unknown>, newSeed: number): GameState | n
   // Version 5 adds the swing timer of the current fight; older fights restart it at 0.
   const fightTicks = d.version === 5 || v6 ? d.fightTicks : 0;
   const rng = v4 ? d.rng : seedRng(newSeed);
-  const walkReport = v4 ? parseWalkReport(d.walkReport, v6) : null;
+  const v9 = d.version === STATE_VERSION;
+  const walkReport = v4 ? parseWalkReport(d.walkReport, v6, v9) : null;
+  const chest = v9 ? d.chest : false;
   const upgrades = intFields(d.upgrades, ['attack', 'hp', 'speed'] as const);
   const p = d.prestige;
   const additive = isRecord(p) ? intFields(p.upgrades, ['might', 'vigor', 'stride', 'greed'] as const) : null;
   // Version 8 adds Legacy; older saves start it at 0.
-  const legacy = d.version === STATE_VERSION && isRecord(p) && isRecord(p.upgrades) ? p.upgrades.legacy : 0;
+  const legacy = typeof d.version === 'number' && d.version >= 8 && isRecord(p) && isRecord(p.upgrades) ? p.upgrades.legacy : 0;
   const permanent = additive && isNonNegInt(legacy) ? { ...additive, legacy } : null;
   const records = intFields(d.records, ['deepestFloor', 'blackouts', 'enemiesDefeated'] as const);
   if (
@@ -158,6 +169,7 @@ function parseV2toV8(d: Record<string, unknown>, newSeed: number): GameState | n
     !isItemList(bag) ||
     !isRngState(rng) ||
     !isNonNegInt(fightTicks) ||
+    typeof chest !== 'boolean' ||
     walkReport === undefined ||
     !upgrades ||
     !permanent ||
@@ -184,6 +196,7 @@ function parseV2toV8(d: Record<string, unknown>, newSeed: number): GameState | n
     distance: d.distance,
     nextEnemy: d.nextEnemy,
     enemyHp: d.enemyHp,
+    chest,
     fightTicks: d.enemyHp === null ? 0 : fightTicks,
     hp: d.hp,
     gold: d.gold,
@@ -216,8 +229,8 @@ export function deserialize(raw: string | null | undefined, newSeed = 1): GameSt
     const parsed =
       d.version === 1
         ? migrateV1(d, newSeed)
-        : d.version === 2 || d.version === 3 || d.version === 4 || d.version === 5 || d.version === 6 || d.version === 7 || d.version === STATE_VERSION
-          ? parseV2toV8(d, newSeed)
+        : d.version === 2 || d.version === 3 || d.version === 4 || d.version === 5 || d.version === 6 || d.version === 7 || d.version === 8 || d.version === STATE_VERSION
+          ? parseV2toV9(d, newSeed)
           : null;
     return parsed ?? fresh();
   } catch {

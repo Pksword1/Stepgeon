@@ -21,7 +21,8 @@ export default function RootLayout() {
           name="index"
           options={{
             title: 'Stepgeon',
-            headerRight: () => (
+            // Left, so the dev build's Tools bubble (top right) doesn't cover it.
+            headerLeft: () => (
               <Pressable onPress={() => router.push('/settings')} accessibilityRole="button" hitSlop={12}>
                 <Text style={{ color: colors.text, fontSize: 16 }}>Settings</Text>
               </Pressable>

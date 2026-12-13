@@ -12,6 +12,9 @@ export function mergeReports(a: DelveReport, b: DelveReport): DelveReport {
     goldEarned: a.goldEarned + b.goldEarned,
     blackouts: a.blackouts + b.blackouts,
     itemsFound: [...a.itemsFound, ...b.itemsFound],
+    chestsOpened: a.chestsOpened + b.chestsOpened,
+    itemsSold: a.itemsSold + b.itemsSold,
+    saleGold: a.saleGold + b.saleGold,
   };
 }
 

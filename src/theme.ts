@@ -9,4 +9,7 @@ export const colors = {
   progress: '#4ADE80',
   danger: '#F87171',
   disabled: '#4B4258',
+  /** Item rarities: Common is plain text. */
+  rare: '#60A5FA',
+  epic: '#C084FC',
 };

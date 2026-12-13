@@ -59,7 +59,7 @@ describe('seeded random numbers', () => {
   it('draws nothing without a chance to dodge or crit: same steps give the same game whatever the seed', () => {
     const calm: Balance = {
       ...DEFAULT_BALANCE,
-      gear: { ...DEFAULT_BALANCE.gear, dropChance: 0 },
+      gear: { ...DEFAULT_BALANCE.gear, dropChance: 0, loot: {}, chestChance: 0 },
       enemyTypes: Object.fromEntries(
         Object.entries(DEFAULT_BALANCE.enemyTypes).map(([id, t]) => [id, { ...t, dodge: 0, crit: 0 }]),
       ),
@@ -74,12 +74,15 @@ describe('seeded random numbers', () => {
     expect(ra.state.rng).toBe(a.rng);
   });
 
-  it('is drawn only in fights: walking, upgrades, prestige and swapping gear leave it alone', () => {
+  it('is drawn only in fights, drops and chests: walking, upgrades, buying permanents and swapping gear leave it alone', () => {
     const s = initialState(DEFAULT_BALANCE, 5);
     expect(applySteps(s, 200).state.rng).toBe(s.rng); // floor 1's first Rat stands 270 steps in
     const rich = { ...s, gold: 1e6, deepestFloor: 12, bag: ['sword:1'], prestige: { ...s.prestige, points: 50 } };
     expect(buyUpgrade(rich, 'attack').rng).toBe(s.rng);
-    expect(prestige(rich).rng).toBe(s.rng);
+    // Prestige starts floor 1, which draws once for its chest; with no chests, nothing.
+    expect(prestige(rich).rng).toBe(nextRandom(s.rng).state);
+    const noChests = { ...DEFAULT_BALANCE, gear: { ...DEFAULT_BALANCE.gear, chestChance: 0 } };
+    expect(prestige(rich, noChests).rng).toBe(s.rng);
     expect(buyPermanent(rich, 'might').rng).toBe(s.rng);
     expect(wearItem(rich, 'sword:1').rng).toBe(s.rng);
   });

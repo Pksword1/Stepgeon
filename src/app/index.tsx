@@ -11,11 +11,14 @@ import {
   enemyCrit,
   enemyDodge,
   enemyMaxHp,
+  enemyPosition,
+  chestPosition,
   enemySwing,
   enemyType,
   floorLength,
   formatCompact,
   foundLine,
+  soldLine,
   gearStats,
   heroAttack,
   heroMaxHp,
@@ -138,6 +141,9 @@ function FloorCard({ state }: { state: GameState }) {
   const eMax = fighting ? enemyMaxHp(state.floor, state.nextEnemy) : 0;
   const enemiesLeft = DEFAULT_BALANCE.enemyPositions.length - state.nextEnemy;
   const enemyName = enemiesLeft > 0 ? enemyType(state.floor, state.nextEnemy).name : null;
+  const nextStop = enemiesLeft > 0 ? enemyPosition(state.floor, state.nextEnemy) : length;
+  const chestAt = chestPosition(state.floor);
+  const chestNext = state.chest && state.distance <= chestAt && chestAt < nextStop;
   const swing = enemiesLeft > 0 ? enemySwing(state.floor, state.nextEnemy) : 1;
   const dodge = fighting ? enemyDodge(state.floor, state.nextEnemy) : 0;
   const crit = fighting ? enemyCrit(state.floor, state.nextEnemy) : 0;
@@ -162,11 +168,14 @@ function FloorCard({ state }: { state: GameState }) {
             ]}
           />
         ))}
+        {state.chest && (
+          <View style={[styles.enemyMarker, styles.chestMarker, { left: `${DEFAULT_BALANCE.gear.chestPosition * 100}%` }]} />
+        )}
       </View>
       <Text style={styles.muted}>
         {Math.floor(state.distance)} / {length} to the stairs ·{' '}
         {enemiesLeft === 1 ? '1 enemy left' : `${enemiesLeft} enemies left`}
-        {!fighting && enemyName ? ` · next: ${enemyName}` : ''}
+        {!fighting && chestNext ? ' · next: a treasure chest' : !fighting && enemyName ? ` · next: ${enemyName}` : ''}
       </Text>
       {fighting && (
         <>
@@ -282,6 +291,8 @@ function ReportCard({ report, onDismiss }: { report: WalkReport; onDismiss: () =
       : 'Pressed on along the corridor',
     report.enemiesDefeated > 0 && `Defeated ${report.enemiesDefeated} enem${report.enemiesDefeated === 1 ? 'y' : 'ies'}`,
     foundLine(report.itemsFound),
+    report.chestsOpened > 0 && `Opened ${report.chestsOpened} chest${report.chestsOpened === 1 ? '' : 's'}`,
+    soldLine(report.itemsSold, report.saleGold),
     report.blackouts > 0 && `Blacked out ${report.blackouts === 1 ? 'once' : `${report.blackouts} times`}`,
   ].filter(Boolean) as string[];
   return (
@@ -379,6 +390,7 @@ const styles = StyleSheet.create({
   enemyMarker: { position: 'absolute', top: 0, width: 4, height: '100%', marginLeft: -2 },
   enemyAhead: { backgroundColor: colors.danger },
   enemyBeaten: { backgroundColor: colors.muted },
+  chestMarker: { backgroundColor: colors.gold },
   button: { backgroundColor: colors.accent, borderRadius: 12, padding: 14, alignItems: 'center', gap: 2 },
   buttonDisabled: { backgroundColor: colors.disabled },
   devButton: { backgroundColor: colors.border },

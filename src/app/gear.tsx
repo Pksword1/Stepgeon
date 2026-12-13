@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { describeItem, gearStats, getItem, SLOTS, wornItem, type Slot } from '@/game';
+import { compareItems, DEFAULT_BALANCE, describeItem, gearStats, getItem, SLOTS, wornItem, type Item, type Slot } from '@/game';
 import { useGame } from '@/hooks/useGame';
 import { colors } from '@/theme';
 
@@ -11,16 +11,19 @@ const SLOT_NAMES: Record<Slot, string> = {
   feet: 'Feet',
 };
 
+/** Text colour for an item's rarity. */
+export const rarityColor = (item: Item) => (item.rarity === 'epic' ? colors.epic : item.rarity === 'rare' ? colors.rare : colors.text);
+
 /** What the hero wears, and the bag: tap a bag item to wear it. */
 export default function GearScreen() {
   const { state, wearItem } = useGame();
   if (!state) return null;
   const g = gearStats(state.equipment);
-  // Best first: highest tier, then slot order.
+  // Best first: highest tier, then rarest, then slot order.
   const bag = state.bag
     .map((id) => getItem(id))
     .filter((item) => item !== null)
-    .sort((a, b) => b.tier - a.tier || SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot));
+    .sort((a, b) => compareItems(b, a) || SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot));
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <View style={styles.card}>
@@ -31,7 +34,9 @@ export default function GearScreen() {
             <View key={slot} style={styles.slot}>
               <Text style={styles.slotName}>{SLOT_NAMES[slot]}</Text>
               <View style={styles.slotItem}>
-                <Text style={styles.text}>{item ? item.name : slot === 'weapon' ? 'Bare hands' : 'Nothing'}</Text>
+                <Text style={[styles.text, item && { color: rarityColor(item) }]}>
+                  {item ? item.name : slot === 'weapon' ? 'Bare hands' : 'Nothing'}
+                </Text>
                 <Text style={styles.muted}>{item ? describeItem(item) : slot === 'weapon' ? 'every step' : ' '}</Text>
               </View>
             </View>
@@ -42,31 +47,33 @@ export default function GearScreen() {
         </Text>
       </View>
 
-      <Text style={styles.section}>Bag · tap to wear</Text>
+      <Text style={styles.section}>
+        Bag · {state.bag.length} / {DEFAULT_BALANCE.gear.bagCap} · tap to wear
+      </Text>
       {bag.length === 0 && (
         <Text style={styles.muted}>
           {state.settings.autoEquip
-            ? 'Empty. Beaten enemies sometimes drop gear: a higher tier than what you wear goes straight on, everything else lands here.'
-            : 'Empty. Beaten enemies sometimes drop gear, and it all lands here (auto-equip is off in Settings).'}
+            ? 'Empty. Enemies and chests drop gear: anything better than what you wear (a higher tier, or the same tier and rarer) goes straight on, the rest lands here.'
+            : 'Empty. Enemies and chests drop gear, and it all lands here (auto-equip is off in Settings).'}
         </Text>
       )}
-      {bag.map((item) => {
+      {bag.map((item, i) => {
         return (
           <Pressable
-            key={item.id}
+            key={`${item.id}-${i}`}
             style={styles.button}
             onPress={() => wearItem(item.id)}
             accessibilityRole="button"
             accessibilityLabel={`Wear ${item.name}`}
           >
-            <Text style={styles.buttonTitle}>
+            <Text style={[styles.buttonTitle, { color: rarityColor(item) }]}>
               {item.name} · {SLOT_NAMES[item.slot]}
             </Text>
             <Text style={styles.buttonSub}>{describeItem(item)}</Text>
           </Pressable>
         );
       })}
-      <Text style={[styles.muted, styles.footer]}>Gear stays through blackouts and is lost on prestige.</Text>
+      <Text style={[styles.muted, styles.footer]}>Gear stays through blackouts and is lost on prestige. Duplicates sell for gold, and so does the weakest item when the bag is full.</Text>
     </ScrollView>
   );
 }
