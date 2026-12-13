@@ -32,6 +32,6 @@ These are open, not decided. The specs describe what the code does today.
 - **Daily soft cap not built.** The plan says steps above ~30,000 a day count at half value. The code credits every step.
 - **Clock running backwards.** The plan says the last sync time never moves back. The code ignores a last sync time in the future, but saves `now` as the new last sync time even if it is earlier than the old one.
 - **30-day limit vs "steps are never lost".** Steps older than 30 days before a sync are not credited (Health Connect's default history limit).
-- **While-you-walked card is not saved.** It lives in memory, so closing the app loses it, and a second open with new steps replaces it instead of adding to it.
 - **"First open after a walk: 2+ floors and first upgrades bought"** is a plan target that the sweep does not measure yet.
+- **Pacing targets main misses (as of iteration 0):** record cadence, depth per run at 3,500 steps, climb back, dead-step share, day-60 walk-back and walker spread at floor 15. Numbers in `changes/iteration-0-foundations/sweep.md` (or its archive). Planned fixes: iteration 1 (floor and Speed growth) and iteration 3 (run-wide multipliers).
 - **Main screen** is text and a progress bar, not the over-the-shoulder placeholder view in the plan.
