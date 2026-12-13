@@ -47,3 +47,13 @@ Gear only comes from luck today: whether an enemy drops something, and which kin
 ## Impact
 
 `balance.ts` (component drops, recipes, rarity armor points), `gear.ts` and a new `crafting.ts`, `delve.ts`, report and card, Gear screen, prestige, save migration, simulator policy and luck column, tests, `roadmap.md` and `decisions.md`.
+
+## As built (2026-12-13)
+
+- Sam approved as proposed, with enemy parts (Hide, Scrap, Tusk) as the components.
+- Recipes are double the proposal's (Sword 6 Scrap, Maul 8 Scrap + 4 Tusk, Helm 4 Scrap + 4 Hide, Mail 10 Scrap, Boots 8 Hide) and grow ×1.7 a tier (rounded up). Component drops, chest components and the Rare ×3 / Epic ×8 costs are as proposed.
+- Auto-equip compares **armor** by stats (armor, then dodge + crit); **weapons** still go by tier, then rarity. Comparing weapons by damage per step put same-tier Mauls on by themselves, which pushed dead steps to 40% and made skipping Attack barely slower (see `sweep.md`).
+- Rarity on low-tier armor: instead of +1 / +2 armor (which let a floor-1 Epic set block enemies 10 floors deeper), Mail, the only kind with no dodge or crit, gets the rarity's points as dodge (+2% Rare, +4% Epic).
+- **Sam's answer (2026-12-13):** crafting brings the first floor 10 forward (7,000 steps day 3.8, 3,500 day 6.6 on the sweep's seeds; 4.3 and 8.0 over 20 seeds). Sam chose to accept it and move the targets to day 3.5-7 and 6-14, rather than make enemies hit 10% harder or triple the recipe costs.
+- After: 7k first10 d3.8, blackout d2.0, cycle2 / first 0.74 (misses 0.5-0.7 on these seeds, 0.70 over 20; known miss, iteration 7), gap 6d, depth/run 13.0, dead 29%, every stat ✓ (1.32 / 1.32 / 2.32×), armor reach +2, 6 crafts in week 1. Walk-back still a known miss.
+- The Gear screen's Craft section shows the components, a Common / Rare / Epic switch and the five recipes of the newest tier; buttons read Craft, Owned or Need more.
