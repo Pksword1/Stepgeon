@@ -8,7 +8,7 @@ Also read `AGENTS.md`: it is Expo's own guidance for this SDK (use versioned doc
 - **No screen time while walking.** This is the opposite of Pokémon GO: the phone stays in a pocket. All progress happens on the next app open.
 - **Glanceable.** Opening the app should answer "what happened while I walked?" in a second (the "While you walked…" card).
 - **No background service.** There are no background step tracking jobs. Health Connect already records steps, and we read the aggregate on open/foreground.
-- **Steps are never lost.** A failed sync does not advance `lastSyncAt`, so the steps are only delayed.
+- **Steps are never lost.** A failed sync does not advance `lastSyncAt` or the step ledger, so the steps are only delayed. Steps that reach Health Connect late (Samsung Health writes in batches, with the original timestamps) are still credited, because today and yesterday are re-read in full on every sync.
 
 ## Current loop (keep it tiny)
 Each real step moves the hero forward by **Speed** along a linear floor, or, while an enemy blocks the way, is one round of combat (hero deals **Attack**, enemy hits back). Beating an enemy pays gold; **HP** never heals, and at 0 the hero blacks out back to floor 1 (gold and upgrades kept). If both fall on the same step the hero gets the gold, then blacks out. Gold buys Attack / HP / Speed upgrades. Reaching floor 10 unlocks **prestige**: gold, upgrades and position reset for prestige points (scaling with the deepest floor) that buy permanent upgrades (Might, Vigor, Stride, Greed). Design plan: https://claude.ai/artifact/XxBmwCJZpikTioCcCXaZfN
@@ -27,7 +27,8 @@ src/steps/          Step input
   StepSource.ts     interface (isAvailable, hasPermission, requestPermission, getStepsBetween)
   HealthConnectStepSource.ts   Android implementation (react-native-health-connect)
   FakeStepSource.ts            in-memory implementation for web preview + tests
-  sync.ts           syncSteps(state, source, now): window = lastSyncAt (or start of today) -> now, capped at 30 days
+  sync.ts           syncSteps(state, source, now): re-reads each local day from (day of lastSyncAt - 1) to today and credits the
+                    increase over state.stepLedger[day]; days with no ledger entry count from lastSyncAt (or start of today). Capped at 30 days
   index.ts          getStepSource(): HC on Android, Fake elsewhere (HC is require()'d lazily)
 src/storage/        AsyncStorage persistence (gameStorage.ts)
 src/hooks/useGame.ts  Glue: load, sync on mount and on AppState 'active', persist each change

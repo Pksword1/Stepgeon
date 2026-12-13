@@ -12,8 +12,20 @@ describe('state persistence', () => {
       gold: 12,
       deepestFloor: 6,
       lastSyncAt: '2026-01-01T00:00:00.000Z',
+      stepLedger: { '2025-12-31': 4000, '2026-01-01': 120 },
     };
     expect(deserialize(serialize(s))).toEqual(s);
+  });
+
+  it('migrates a version 2 save with an empty step ledger', () => {
+    const { stepLedger: _omit, ...rest } = { ...initialState(), gold: 5, lastSyncAt: '2026-12-13T13:52:38.920Z' };
+    const s = deserialize(JSON.stringify({ ...rest, version: 2 }));
+    expect(s).toMatchObject({ version: 3, gold: 5, lastSyncAt: '2026-12-13T13:52:38.920Z', stepLedger: {} });
+  });
+
+  it('rejects a malformed step ledger', () => {
+    const bad = JSON.stringify({ ...initialState(), stepLedger: { yesterday: 5 } });
+    expect(deserialize(bad)).toEqual(initialState());
   });
 
   it.each([null, '', 'not json', '{}', '{"version":99}', 'null'])('falls back to a new game for %p', (raw) => {
@@ -37,7 +49,7 @@ describe('state persistence', () => {
     });
     const s = deserialize(v1);
     expect(s).toMatchObject({
-      version: 2,
+      version: 3,
       floor: 1,
       gold: 77,
       totalSteps: 12_345,

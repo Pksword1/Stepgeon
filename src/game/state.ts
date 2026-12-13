@@ -21,6 +21,7 @@ export function initialState(b: Balance = DEFAULT_BALANCE): GameState {
     records: { deepestFloor: 1, blackouts: 0, enemiesDefeated: 0 },
     totalSteps: 0,
     lastSyncAt: null,
+    stepLedger: {},
   };
 }
 
@@ -32,6 +33,17 @@ const isNonNegInt = (v: unknown): v is number => typeof v === 'number' && Number
 const isNonNeg = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const isSyncAt = (v: unknown): v is string | null => v === null || typeof v === 'string';
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
+function parseLedger(v: unknown): Record<string, number> | null {
+  if (!isRecord(v)) return null;
+  const out: Record<string, number> = {};
+  for (const [k, n] of Object.entries(v)) {
+    if (!DAY_KEY.test(k) || !isNonNegInt(n)) return null;
+    out[k] = n;
+  }
+  return out;
+}
 
 function intFields<K extends string>(v: unknown, keys: readonly K[]): Record<K, number> | null {
   if (!isRecord(v)) return null;
@@ -58,12 +70,19 @@ function migrateV1(d: Record<string, unknown>): GameState | null {
   return { ...s, gold: d.gold, totalSteps: d.totalSteps, upgrades, lastSyncAt: d.lastSyncAt };
 }
 
-function parseV2(d: Record<string, unknown>): GameState | null {
+/**
+ * Versions 2 and 3 share a shape; version 3 adds the per-day step ledger.
+ * A version 2 save starts with an empty ledger, so its next sync counts from
+ * lastSyncAt as before and then switches to per-day re-reads.
+ */
+function parseV2orV3(d: Record<string, unknown>): GameState | null {
+  const stepLedger = d.version === 2 ? {} : parseLedger(d.stepLedger);
   const upgrades = intFields(d.upgrades, ['attack', 'hp', 'speed'] as const);
   const p = d.prestige;
   const permanent = isRecord(p) ? intFields(p.upgrades, ['might', 'vigor', 'stride', 'greed'] as const) : null;
   const records = intFields(d.records, ['deepestFloor', 'blackouts', 'enemiesDefeated'] as const);
   if (
+    !stepLedger ||
     !upgrades ||
     !permanent ||
     !records ||
@@ -97,6 +116,7 @@ function parseV2(d: Record<string, unknown>): GameState | null {
     records,
     totalSteps: d.totalSteps,
     lastSyncAt: d.lastSyncAt,
+    stepLedger,
   };
 }
 
@@ -106,7 +126,7 @@ export function deserialize(raw: string | null | undefined): GameState {
   try {
     const d: unknown = JSON.parse(raw);
     if (!isRecord(d)) return initialState();
-    const parsed = d.version === 1 ? migrateV1(d) : d.version === STATE_VERSION ? parseV2(d) : null;
+    const parsed = d.version === 1 ? migrateV1(d) : d.version === 2 || d.version === STATE_VERSION ? parseV2orV3(d) : null;
     return parsed ?? initialState();
   } catch {
     return initialState();

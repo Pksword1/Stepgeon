@@ -1,6 +1,6 @@
 import { initialState } from '../../game';
 import { FakeStepSource } from '../FakeStepSource';
-import { MAX_SYNC_WINDOW_MS, startOfDay, syncSteps, syncWindow } from '../sync';
+import { dayKey, MAX_SYNC_WINDOW_MS, startOfDay, syncSteps, syncWindow } from '../sync';
 
 const NOW = new Date('2026-06-15T18:00:00');
 
@@ -69,5 +69,97 @@ describe('syncSteps', () => {
     const result = await syncSteps(start, source, NOW);
     expect(result.status).toBe('error');
     expect(result.state).toBe(start);
+  });
+});
+
+describe('syncSteps with late-arriving steps', () => {
+  const at = (iso: string) => new Date(iso);
+
+  it('credits steps that reach Health Connect after a sync with earlier timestamps', async () => {
+    // Real case: 9 steps credited at 08:49, then Samsung Health backfilled 23 more timestamped before it.
+    const source = new FakeStepSource();
+    source.addSteps(9, at('2026-06-15T07:00:00'));
+    const first = await syncSteps(initialState(), source, at('2026-06-15T08:49:00'));
+    expect(first.state.totalSteps).toBe(9);
+
+    source.addSteps(23, at('2026-06-15T06:30:00'));
+    const second = await syncSteps(first.state, source, at('2026-06-15T08:52:00'));
+    expect(second.report?.steps).toBe(23);
+    expect(second.state.totalSteps).toBe(32);
+  });
+
+  it('never counts the same steps twice across repeated syncs', async () => {
+    const source = new FakeStepSource();
+    source.addSteps(500, at('2026-06-15T09:00:00'));
+    let state = initialState();
+    for (const t of ['10:00', '11:00', '12:00']) {
+      state = (await syncSteps(state, source, at(`2026-06-15T${t}:00`))).state;
+    }
+    expect(state.totalSteps).toBe(500);
+  });
+
+  it("picks up yesterday's late steps after midnight", async () => {
+    const source = new FakeStepSource();
+    source.addSteps(1000, at('2026-06-14T20:00:00'));
+    const evening = await syncSteps(initialState(), source, at('2026-06-14T22:00:00'));
+    source.addSteps(300, at('2026-06-14T21:30:00')); // arrives late
+    source.addSteps(50, at('2026-06-15T07:00:00'));
+    const morning = await syncSteps(evening.state, source, at('2026-06-15T08:00:00'));
+    expect(morning.report?.steps).toBe(350);
+    expect(morning.state.totalSteps).toBe(1350);
+  });
+
+  it('upgrades a save without a ledger without double counting', async () => {
+    const source = new FakeStepSource();
+    source.addSteps(9, at('2026-06-15T07:00:00'));
+    source.addSteps(40, at('2026-06-15T09:00:00'));
+    const old = { ...initialState(), totalSteps: 9, lastSyncAt: at('2026-06-15T08:00:00').toISOString() };
+    const { state } = await syncSteps(old, source, at('2026-06-15T10:00:00'));
+    expect(state.totalSteps).toBe(49);
+    expect(state.stepLedger).toEqual({ '2026-06-14': 0, '2026-06-15': 49 });
+  });
+
+  it('does not go backwards when Health Connect totals drop', async () => {
+    const source = new FakeStepSource();
+    source.addSteps(100, at('2026-06-15T09:00:00'));
+    const first = await syncSteps(initialState(), source, at('2026-06-15T10:00:00'));
+    source.clear();
+    source.addSteps(60, at('2026-06-15T09:00:00'));
+    const second = await syncSteps(first.state, source, at('2026-06-15T11:00:00'));
+    expect(second.state.totalSteps).toBe(100);
+    expect(second.state.stepLedger['2026-06-15']).toBe(100);
+  });
+
+  it('keeps only today and the recheck days in the ledger', async () => {
+    const source = new FakeStepSource();
+    const old = { ...initialState(), lastSyncAt: at('2026-06-10T12:00:00').toISOString() };
+    const { state } = await syncSteps(old, source, at('2026-06-15T12:00:00'));
+    expect(Object.keys(state.stepLedger).sort()).toEqual(['2026-06-14', '2026-06-15']);
+  });
+
+  it('does not touch the ledger when reading fails', async () => {
+    const source = new FakeStepSource();
+    source.addSteps(100, at('2026-06-15T09:00:00'));
+    const first = await syncSteps(initialState(), source, at('2026-06-15T10:00:00'));
+    source.getStepsBetween = () => Promise.reject(new Error('boom'));
+    const second = await syncSteps(first.state, source, at('2026-06-15T11:00:00'));
+    expect(second.state).toBe(first.state);
+  });
+
+  it("reads to the end of today, so a record ending after now counts in full", async () => {
+    const source = new FakeStepSource();
+    source.getStepsBetween = async (start, end) => {
+      // One 32-step record spanning the day, prorated like Health Connect.
+      const dayStart = new Date('2026-06-15T00:00:00').getTime();
+      const dayEnd = new Date('2026-06-16T00:00:00').getTime();
+      const overlap = Math.max(0, Math.min(end.getTime(), dayEnd) - Math.max(start.getTime(), dayStart));
+      return Math.round((32 * overlap) / (dayEnd - dayStart));
+    };
+    const { state } = await syncSteps(initialState(), source, at('2026-06-15T09:00:00'));
+    expect(state.totalSteps).toBe(32);
+  });
+
+  it('formats day keys in local time', () => {
+    expect(dayKey(at('2026-01-05T23:30:00'))).toBe('2026-01-05');
   });
 });
