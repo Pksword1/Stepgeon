@@ -4,6 +4,9 @@ Short record of what was chosen and what was rejected, so settled questions stay
 
 ## Decided
 
+- 2026-12-13 (iteration 2, Sam): Gear comes from chance drops, not fixed chests: every beaten enemy has a 30% chance to drop an item from its floor's tier pool (Sword, Maul, Helm, Mail, Boots; 4 floors per tier), never one the hero already owns. Item stats stay fixed; only whether and which item drops is luck, for surprise and collection appeal. A higher tier goes on by itself, the rest goes to the bag; the Gear screen swaps. Per-enemy drop tables, rarities, treasure chests and selling duplicates stay in iteration 4.
+- 2026-12-13 (iteration 2): Rats dodge 10%, Goblins crit 10%; dodge caps at 40%, crit (×2, before armor) at 50%. Retune so gear doesn't halve the first week: base enemy HP 12 (was 10), growth HP 26% and hits 22% per floor (were 25% and 20%).
+- 2026-12-13 (iteration 2): Walk-back is measured to the run's frontier (its deepest floor, or where a full-HP hero blacks out first), because buying HP between opens lets a run end deeper than a fresh hero reaches. New pacing target: the best armor that drops on floor F fully blocks no enemy deeper than F + 2.
 - 2026-12-13 (V1, archived): The corridor view is drawn with Skia (`@shopify/react-native-skia`, a native package) in placeholder vector art: square stone corridor, hero over the shoulder, Rat / Goblin / Ogre in the way. Rejected plain Views (no slanted quads, rework for V2/V3) and SVG. Steps synced on open replay in at most 6 s (oldest part skipped with one fade, tap to skip); while the app is in the foreground it syncs every 15 s and plays new steps at about two a second. The view only draws: the timeline of what happened is never saved and never changes the game.
 - 2026-12-13 (V1 playtest): A blackout in a replay's skipped start is named ("Blacked out on floor 4"), the enemy's line shows once it is within 4 blocks, and the canvas draws nothing at rest (one still frame; torches flicker only while something plays).
 - 2026-12-13 (Sam): EAS free-tier builds are limited. Build dev clients and APKs locally on Sam's PC whenever possible; use EAS only when a local build is not possible, and ask first.
@@ -40,6 +43,8 @@ Short record of what was chosen and what was rejected, so settled questions stay
 
 ## Rejected
 
+- 2026-12-13 (Sam): Fixed end-of-floor chests with a set item per floor (the first iteration 2 proposal). Drops by chance are more exciting to come back to.
+- 2026-12-13 (Sam): The walker-spread pacing target (3,500 vs 12,000 steps within 3×). Stepgeon is single-player and about getting people walking, not keeping walkers level.
 - 2026-12-12: A "pace" choice before each walk (Push / Plunder / Scout).
 - 2026-12-12: Biome, boss and daily-goal layers in the first plan (parked, not rejected forever: bosses and varied floors are on the later-loops list).
 
@@ -56,7 +61,7 @@ These are open, not decided. The specs describe what the code does today.
 - **Clock running backwards.** The plan says the last sync time never moves back. The code ignores a last sync time in the future, but saves `now` as the new last sync time even if it is earlier than the old one.
 - **30-day limit vs "steps are never lost".** Steps older than 30 days before a sync are not credited (Health Connect's default history limit).
 - **"First open after a walk: 2+ floors and first upgrades bought"** is a plan target that the sweep does not measure yet.
-- **Pacing targets main misses (as of iteration 1):** record cadence (31 days, baseline only), climb back (0.55 days) and walker spread at floor 15 (4.1×). Iteration 1 fixed depth per run, dead-step share and walk-back. Numbers in `changes/archive/2026-12-13-iteration-1-ticks-attack-speed/sweep.md`. Planned fixes: iteration 3 (run-wide multipliers) and 7 (head starts).
+- **Pacing targets main misses (as of iteration 2):** record cadence (32 days, baseline only), climb back (0.38 days) and second climb / first (0.72, just over 0.7). Numbers in the iteration 2 change's `sweep.md`. Planned fixes: iteration 3 (run-wide multipliers) and 7 (head starts).
 - **Card wording after a blackout (from the iteration 0 playtest).** A walk that blacks out without clearing a floor says "Pressed on along the corridor"; something like "Blacked out on floor 4, back to floor 1" would be clearer. Fix in a later iteration.
 - **Card after a walk that ends mid-fight (from the iteration 1 playtest).** The card says only "Pressed on along the corridor"; something like "Fighting a Goblin on floor 3" would be clearer. Fix with the blackout wording.
 - **Card "since" time (from the iteration 0 playtest).** It shows the first app open that found new steps, not when the walk started, which reads oddly for a morning walk opened at noon. Revisit in a later iteration.

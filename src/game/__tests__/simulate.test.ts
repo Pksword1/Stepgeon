@@ -1,5 +1,5 @@
 import { DEFAULT_BALANCE, type Balance } from '../balance';
-import { depthPerRun, generateDailySteps, DEFAULT_SIM_OPTIONS, longestRecordGap, simulate, walkBackSteps } from '../simulate';
+import { armorReach, depthPerRun, generateDailySteps, DEFAULT_SIM_OPTIONS, longestRecordGap, simulate, walkBackSteps } from '../simulate';
 import { initialState } from '../state';
 
 describe('simulate', () => {
@@ -36,6 +36,7 @@ describe('simulate', () => {
 describe('pacing measurements', () => {
   const tiny: Balance = {
     ...DEFAULT_BALANCE,
+    gear: { ...DEFAULT_BALANCE.gear, dropChance: 0 },
     floorBaseLength: 100,
     floorLengthGrowth: 1,
     enemyPositions: [0.5],
@@ -59,10 +60,15 @@ describe('pacing measurements', () => {
     expect(walkBackSteps({ ...s, deepestFloor: 1, floor: 1 }, tiny)).toBe(0);
   });
 
-  it('reports a walk back the hero cannot survive as null', () => {
-    // 100 HP and 3 damage per round over 2 rounds = 6 HP a floor: floor 18 is out of reach.
+  it('stops the walk back at the frontier: the step where a full-HP hero blacks out', () => {
+    // 100 HP and 3 damage per round over 2 rounds = 6 HP a floor: the 17th floor's enemy lands the last hit.
     const s = { ...initialState(tiny), floor: 30, deepestFloor: 30 };
-    expect(walkBackSteps(s, tiny)).toBeNull();
+    expect(walkBackSteps(s, tiny)).toBe(16 * 102 + 50 + 2);
+  });
+
+  it('gives up on a walk back longer than the cap', () => {
+    const s = { ...initialState(tiny), floor: 30, deepestFloor: 30 };
+    expect(walkBackSteps(s, tiny, 500)).toBeNull();
   });
 
   it('finds the longest stretch with no new record', () => {
@@ -94,5 +100,25 @@ describe('pacing measurements', () => {
       const sim = simulate({ days: 20, seed: 2, buyPolicy: policy });
       expect(sim.final.upgrades[stat]).toBe(0);
     }
+  });
+
+  it('measures how far a full set of the floor tier armor fully blocks', () => {
+    const reach = armorReach(DEFAULT_BALANCE, 40);
+    expect(reach[0]).toEqual({ floor: 1, armor: 1, blockedTo: 3 }); // Wooden Mail stops floor 1-3 Rats (hit 1)
+    expect(Math.max(...reach.map((r) => r.blockedTo - r.floor))).toBeLessThanOrEqual(2);
+    const thick: Balance = {
+      ...DEFAULT_BALANCE,
+      gear: { ...DEFAULT_BALANCE.gear, kinds: { mail: { ...DEFAULT_BALANCE.gear.kinds.mail, armor: 50 } } },
+    };
+    expect(armorReach(thick, 20)[0].blockedTo).toBeGreaterThan(10);
+  });
+
+  it('counts first-week items and the walks that found one', () => {
+    const sim = simulate({ days: 10, seed: 3 });
+    expect(sim.firstWeekItems).toBeGreaterThan(0);
+    expect(sim.firstWeekItemOpenRate).toBeGreaterThan(0);
+    expect(sim.firstWeekItemOpenRate).toBeLessThanOrEqual(1);
+    const dry = simulate({ days: 10, seed: 3, balance: { ...DEFAULT_BALANCE, gear: { ...DEFAULT_BALANCE.gear, dropChance: 0 } } });
+    expect(dry.firstWeekItems).toBe(0);
   });
 });

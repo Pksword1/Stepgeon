@@ -1,4 +1,5 @@
 import { DEFAULT_BALANCE, heroMaxHp, type Balance, type PermanentLevels, type StatLevels } from './balance';
+import { getItem, noEquipment, SLOTS, wornItem, type Equipment } from './gear';
 import { isRngState, seedRng } from './rng';
 import { STATE_VERSION, type GameState, type WalkReport } from './types';
 
@@ -20,6 +21,8 @@ export function initialState(b: Balance = DEFAULT_BALANCE, seed = 1): GameState 
     gold: 0,
     deepestFloor: 1,
     upgrades,
+    equipment: noEquipment(),
+    bag: [],
     prestige: { points: 0, count: 0, upgrades: perm },
     records: { deepestFloor: 1, blackouts: 0, enemiesDefeated: 0 },
     totalSteps: 0,
@@ -61,12 +64,31 @@ const REPORT_FIELDS = [
   'blackouts',
 ] as const;
 
-/** A saved card, null for "no card", or undefined when the value is invalid. */
-function parseWalkReport(v: unknown): WalkReport | null | undefined {
+const isItemList = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.every((id) => typeof id === 'string' && getItem(id, DEFAULT_BALANCE) !== null);
+
+/** A saved card, null for "no card", or undefined when the value is invalid. Cards from before gear found no items. */
+function parseWalkReport(v: unknown, hasItems: boolean): WalkReport | null | undefined {
   if (v === null) return null;
   const fields = intFields(v, REPORT_FIELDS);
   if (!fields || !isRecord(v) || typeof v.since !== 'string') return undefined;
-  return { ...fields, since: v.since };
+  const itemsFound = hasItems ? v.itemsFound : [];
+  if (!isItemList(itemsFound)) return undefined;
+  return { ...fields, itemsFound, since: v.since };
+}
+
+/** Saved gear: each slot holds null or the id of an item for that slot. */
+function parseEquipment(v: unknown): Equipment | null {
+  if (!isRecord(v)) return null;
+  const out = noEquipment();
+  for (const slot of SLOTS) {
+    const id = v[slot];
+    if (id === null || id === undefined) continue;
+    if (typeof id !== 'string') return null;
+    out[slot] = id;
+    if (wornItem(out, slot, DEFAULT_BALANCE) === null) return null;
+  }
+  return out;
 }
 
 function intFields<K extends string>(v: unknown, keys: readonly K[]): Record<K, number> | null {
@@ -95,26 +117,32 @@ function migrateV1(d: Record<string, unknown>, newSeed: number): GameState | nul
 }
 
 /**
- * Versions 2 to 5 share a shape. Version 3 adds the per-day step ledger: a
+ * Versions 2 to 6 share a shape. Version 3 adds the per-day step ledger: a
  * version 2 save starts with an empty ledger, so its next sync counts from
  * lastSyncAt as before and then switches to per-day re-reads. Version 4 adds
  * the random-number state (older saves get `newSeed`) and the saved card
  * (older saves have none). Version 5 adds the current fight's swing timer
- * (older saves start it at 0).
+ * (older saves start it at 0). Version 6 adds gear: worn items and the bag (older
+ * saves start with none), and the items found on the card.
  */
-function parseV2toV5(d: Record<string, unknown>, newSeed: number): GameState | null {
+function parseV2toV6(d: Record<string, unknown>, newSeed: number): GameState | null {
   const stepLedger = d.version === 2 ? {} : parseLedger(d.stepLedger);
-  const v4 = d.version === 4 || d.version === 5;
+  const v4 = d.version === 4 || d.version === 5 || d.version === 6;
+  const v6 = d.version === 6;
+  const equipment = v6 ? parseEquipment(d.equipment) : noEquipment();
+  const bag = v6 ? d.bag : [];
   // Version 5 adds the swing timer of the current fight; older fights restart it at 0.
-  const fightTicks = d.version === 5 ? d.fightTicks : 0;
+  const fightTicks = d.version === 5 || v6 ? d.fightTicks : 0;
   const rng = v4 ? d.rng : seedRng(newSeed);
-  const walkReport = v4 ? parseWalkReport(d.walkReport) : null;
+  const walkReport = v4 ? parseWalkReport(d.walkReport, v6) : null;
   const upgrades = intFields(d.upgrades, ['attack', 'hp', 'speed'] as const);
   const p = d.prestige;
   const permanent = isRecord(p) ? intFields(p.upgrades, ['might', 'vigor', 'stride', 'greed'] as const) : null;
   const records = intFields(d.records, ['deepestFloor', 'blackouts', 'enemiesDefeated'] as const);
   if (
     !stepLedger ||
+    !equipment ||
+    !isItemList(bag) ||
     !isRngState(rng) ||
     !isNonNegInt(fightTicks) ||
     walkReport === undefined ||
@@ -148,6 +176,8 @@ function parseV2toV5(d: Record<string, unknown>, newSeed: number): GameState | n
     gold: d.gold,
     deepestFloor: Math.max(d.deepestFloor, d.floor),
     upgrades,
+    equipment,
+    bag,
     prestige: { points: p.points, count: p.count, upgrades: permanent },
     records,
     totalSteps: d.totalSteps,
@@ -172,8 +202,8 @@ export function deserialize(raw: string | null | undefined, newSeed = 1): GameSt
     const parsed =
       d.version === 1
         ? migrateV1(d, newSeed)
-        : d.version === 2 || d.version === 3 || d.version === 4 || d.version === STATE_VERSION
-          ? parseV2toV5(d, newSeed)
+        : d.version === 2 || d.version === 3 || d.version === 4 || d.version === 5 || d.version === STATE_VERSION
+          ? parseV2toV6(d, newSeed)
           : null;
     return parsed ?? fresh();
   } catch {

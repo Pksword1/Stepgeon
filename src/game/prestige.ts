@@ -6,6 +6,7 @@ import {
   type Balance,
   type PermanentKey,
 } from './balance';
+import { noEquipment } from './gear';
 import type { GameState } from './types';
 
 export const PERMANENT_KEYS: readonly PermanentKey[] = ['might', 'vigor', 'stride', 'greed'];
@@ -21,7 +22,7 @@ export function pendingPrestigePoints(state: GameState, b: Balance = DEFAULT_BAL
 
 /**
  * Return to the surface: gold, gold upgrades and position reset; prestige
- * points are paid for the deepest floor reached, and the While-you-walked
+ * points are paid for the deepest floor reached, gear is lost, and the While-you-walked
  * card is cleared. Returns the same state if prestige isn't unlocked yet.
  */
 export function prestige(state: GameState, b: Balance = DEFAULT_BALANCE): GameState {
@@ -37,6 +38,8 @@ export function prestige(state: GameState, b: Balance = DEFAULT_BALANCE): GameSt
     gold: 0,
     deepestFloor: 1,
     upgrades,
+    equipment: noEquipment(),
+    bag: [],
     hp: heroMaxHp(upgrades, state.prestige.upgrades, b),
     walkReport: null,
     prestige: {

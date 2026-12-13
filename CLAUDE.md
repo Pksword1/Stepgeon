@@ -11,7 +11,7 @@ Also read `AGENTS.md`: it is Expo's own guidance for this SDK (use versioned doc
 - **Steps are never lost.** A failed sync does not advance `lastSyncAt` or the step ledger, so the steps are only delayed. Steps that reach Health Connect late (Samsung Health writes in batches, with the original timestamps) are still credited, because today and yesterday are re-read in full on every sync.
 
 ## Current loop (keep it tiny)
-Each real step is one tick: it moves the hero forward by **Speed** floor units, or, while an enemy blocks the way, is one tick of combat. The hero swings every tick (dealing **Attack**) and each enemy type swings on its own timer (Rat every tick, Goblin every 2nd, Ogre every 4th), counted from the fight's first tick; floors cycle through three enemy line-ups. Beating an enemy pays gold; **HP** never heals, and at 0 the hero blacks out back to floor 1 (gold and upgrades kept). If both fall on the same step the hero gets the gold, then blacks out. Gold buys Attack / HP / Speed upgrades. Reaching floor 10 unlocks **prestige**: gold, upgrades and position reset for prestige points (scaling with the deepest floor) that buy permanent upgrades (Might, Vigor, Stride, Greed). Design plan: https://claude.ai/artifact/XxBmwCJZpikTioCcCXaZfN
+Each real step is one tick: it moves the hero forward by **Speed** floor units, or, while an enemy blocks the way, is one tick of combat. The hero swings every tick (dealing **Attack**) and each enemy type swings on its own timer (Rat every tick, Goblin every 2nd, Ogre every 4th), counted from the fight's first tick; floors cycle through three enemy line-ups. Beating an enemy pays gold; **HP** never heals, and at 0 the hero blacks out back to floor 1 (gold and upgrades kept). If both fall on the same step the hero gets the gold, then blacks out. Gold buys Attack / HP / Speed upgrades. Beaten enemies drop gear 30% of the time (weapon, head, body, feet; fixed stats, from the floor's tier pool, never a duplicate); gear is the only source of armor (flat, no minimum hit), dodge and crit, all rolled per swing from the saved seed. Gear is kept on blackout and lost on prestige. Reaching floor 10 unlocks **prestige**: gold, upgrades and position reset for prestige points (scaling with the deepest floor) that buy permanent upgrades (Might, Vigor, Stride, Greed). Design plan: https://claude.ai/artifact/XxBmwCJZpikTioCcCXaZfN
 
 ## Changing the game: OpenSpec
 Behavior changes go through [OpenSpec](https://github.com/Fission-AI/OpenSpec) (CLI: `npx openspec`, skills in `.claude/skills/openspec-*`).
@@ -25,19 +25,20 @@ Behavior changes go through [OpenSpec](https://github.com/Fission-AI/OpenSpec) (
 
 ## Architecture
 ```
-src/app/            Expo Router routes only (_layout.tsx, index.tsx). UI, no game rules.
+src/app/            Expo Router routes only (_layout.tsx, index.tsx, gear.tsx). UI, no game rules.
 src/game/           Pure, deterministic game logic. NO React / React Native imports.
   balance.ts        Every tuning number and formula lives here (DEFAULT_BALANCE; functions take an optional Balance for the sim).
                     Enemy types (name + HP/attack/gold multipliers) and the roster of which type stands at each spot are data here too.
   delve.ts          applySteps(state, steps) -> { state, report }: walking, combat on swing timers, blackout (resolved in bulk, same result as step by step).
                     applyStepsWithTimeline also returns the timeline (timeline.ts): walk / fight / stairs / blackout segments, capped, never saved
+  gear.ts           item kinds and tiers (ids like "maul:3"), floor pools, gearStats, takeItem (drops) / wearItem (Gear screen)
   upgrades.ts       canBuyUpgrade / buyUpgrade (attack, hp, speed)
   prestige.ts       canPrestige / prestige / buyPermanent
   report.ts         the saved "While you walked" card: addToWalkReport (adds up syncs) / dismissWalkReport
   rng.ts            seeded random numbers (Mulberry32, one uint32 saved as state.rng); nextRandom(state) -> { value, state }
   simulate.ts       seeded pacing simulator (`npm run simulate -- --mean 7000 --days 30 [--policy no-speed]`; compare variants with
                     `npm run sweep`, which prints the 45-day targets and a 90-day block per long-run target; `--short` skips it)
-  state.ts          initialState(b, seed), versioned serialize/deserialize(raw, newSeed) (v1-v4 saves migrate)
+  state.ts          initialState(b, seed), versioned serialize/deserialize(raw, newSeed) (v1-v5 saves migrate)
 src/steps/          Step input
   StepSource.ts     interface (isAvailable, hasPermission, requestPermission, getStepsBetween)
   HealthConnectStepSource.ts   Android implementation (react-native-health-connect)
@@ -50,7 +51,7 @@ src/corridor/       The corridor view (UI side; the only Skia code)
   draw.ts           draws one frame with Skia (placeholder vector art)
   CorridorCanvas.tsx  the component (rAF loop, overlay, tap to skip); CorridorView.web.tsx loads CanvasKit first
 src/storage/        AsyncStorage persistence (gameStorage.ts)
-src/hooks/useGame.ts  Glue: load, sync on mount, on AppState 'active' and every 15 s while active, persist each change, hand each sync's timeline to the corridor
+src/hooks/useGame.ts  Glue (GameProvider in _layout, one game for every screen): load, sync on mount, on AppState 'active' and every 15 s while active, persist each change, hand each sync's timeline to the corridor
 src/theme.ts        Colours
 ```
 

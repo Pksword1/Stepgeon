@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import {
@@ -7,10 +8,14 @@ import {
   canPrestige,
   DEFAULT_BALANCE,
   enemyAttack,
+  enemyCrit,
+  enemyDodge,
   enemyMaxHp,
   enemySwing,
   enemyType,
   floorLength,
+  foundLine,
+  gearStats,
   heroAttack,
   heroMaxHp,
   heroSpeed,
@@ -118,6 +123,8 @@ function FloorCard({ state }: { state: GameState }) {
   const enemiesLeft = DEFAULT_BALANCE.enemyPositions.length - state.nextEnemy;
   const enemyName = enemiesLeft > 0 ? enemyType(state.floor, state.nextEnemy).name : null;
   const swing = enemiesLeft > 0 ? enemySwing(state.floor, state.nextEnemy) : 1;
+  const dodge = fighting ? enemyDodge(state.floor, state.nextEnemy) : 0;
+  const crit = fighting ? enemyCrit(state.floor, state.nextEnemy) : 0;
   return (
     <View style={styles.card}>
       <Text style={styles.label}>Floor {state.floor} · deepest {state.deepestFloor}</Text>
@@ -150,6 +157,8 @@ function FloorCard({ state }: { state: GameState }) {
           <Text style={styles.text}>
             {enemyName} · {state.enemyHp} / {eMax} HP · hits for {enemyAttack(state.floor, state.nextEnemy)}{' '}
             {swing === 1 ? 'every step' : `every ${swing} steps`}
+            {dodge > 0 ? ` · dodges ${Math.round(dodge * 100)}%` : ''}
+            {crit > 0 ? ` · crits ${Math.round(crit * 100)}%` : ''}
           </Text>
           <Bar value={state.enemyHp ?? 0} max={eMax} color={colors.danger} label="Enemy HP" />
         </>
@@ -161,6 +170,7 @@ function FloorCard({ state }: { state: GameState }) {
 function HeroCard({ state }: { state: GameState }) {
   const perm = state.prestige.upgrades;
   const maxHp = heroMaxHp(state.upgrades, perm);
+  const g = gearStats(state.equipment);
   return (
     <View style={styles.card}>
       <Text style={styles.label}>Hero</Text>
@@ -169,11 +179,22 @@ function HeroCard({ state }: { state: GameState }) {
       </Text>
       <Bar value={state.hp} max={maxHp} color={colors.progress} label="Hero HP" />
       <View style={styles.row}>
-        <Text style={styles.text}>Attack {heroAttack(state.upgrades, perm)}</Text>
+        <Text style={styles.text}>Attack {heroAttack(state.upgrades, perm, DEFAULT_BALANCE, g.attack)}</Text>
         <Text style={styles.text}>Speed {heroSpeed(state.upgrades, perm).toFixed(2)}</Text>
         <Text style={[styles.text, { color: colors.gold }]}>{state.gold.toLocaleString()} gold</Text>
       </View>
-      <Text style={styles.muted}>HP does not heal. A blackout sends you back to floor 1 with your gold.</Text>
+      <View style={styles.row}>
+        <Text style={styles.text}>Armor {g.armor}</Text>
+        <Text style={styles.text}>Dodge {Math.round(g.dodge * 100)}%</Text>
+        <Text style={styles.text}>Crit {Math.round(g.crit * 100)}%</Text>
+      </View>
+      <Text style={styles.muted}>
+        Swings {g.swing === 1 ? 'every step' : `every ${g.swing} steps`}. HP does not heal. A blackout sends you back to
+        floor 1 with your gold and gear.
+      </Text>
+      <Pressable style={[styles.button, styles.devButton]} onPress={() => router.push('/gear')} accessibilityRole="button">
+        <Text style={styles.buttonTitle}>Gear{state.bag.length > 0 ? ` · ${state.bag.length} in the bag` : ''}</Text>
+      </Pressable>
     </View>
   );
 }
@@ -203,7 +224,7 @@ function PrestigeSection({
       {unlocked && (
         <ShopButton
           title={confirming ? 'Tap again to confirm' : `Return to the surface · +${pendingPrestigePoints(state)} points`}
-          sub="Resets floor, gold and upgrades. Permanent upgrades stay."
+          sub="Resets floor, gold, upgrades and gear. Permanent upgrades stay."
           enabled
           onPress={() => {
             if (!confirming) return setConfirming(true);
@@ -244,6 +265,7 @@ function ReportCard({ report, onDismiss }: { report: WalkReport; onDismiss: () =
       ? `Cleared ${report.floorsCleared} floor${report.floorsCleared === 1 ? '' : 's'}, reaching floor ${report.deepestFloor}`
       : 'Pressed on along the corridor',
     report.enemiesDefeated > 0 && `Defeated ${report.enemiesDefeated} enem${report.enemiesDefeated === 1 ? 'y' : 'ies'}`,
+    foundLine(report.itemsFound),
     report.blackouts > 0 && `Blacked out ${report.blackouts === 1 ? 'once' : `${report.blackouts} times`}`,
   ].filter(Boolean) as string[];
   return (

@@ -1,6 +1,7 @@
 import type { PermanentLevels, StatLevels } from './balance';
+import type { Equipment } from './gear';
 
-export const STATE_VERSION = 5;
+export const STATE_VERSION = 6;
 
 export interface PrestigeState {
   /** Unspent prestige points. */
@@ -30,6 +31,10 @@ export interface GameState {
   deepestFloor: number;
   /** Gold upgrade levels: reset on prestige. */
   upgrades: StatLevels;
+  /** Worn gear (item ids): reset on prestige, kept on blackout. */
+  equipment: Equipment;
+  /** Items found this run and not worn (ids, oldest first). Reset on prestige, kept on blackout. */
+  bag: string[];
   prestige: PrestigeState;
   /** Lifetime records, never reset. */
   records: {
@@ -65,6 +70,8 @@ export interface DelveReport {
   enemiesDefeated: number;
   goldEarned: number;
   blackouts: number;
+  /** Items dropped by beaten enemies (ids), in order. */
+  itemsFound: string[];
 }
 
 /** The saved "While you walked…" card: reports added up since `since`. */
