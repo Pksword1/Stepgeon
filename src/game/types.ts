@@ -1,7 +1,7 @@
 import type { PermanentLevels, StatLevels } from './balance';
 import type { Equipment } from './gear';
 
-export const STATE_VERSION = 8;
+export const STATE_VERSION = 9;
 
 export interface PrestigeState {
   /** Unspent prestige points. */
@@ -22,6 +22,8 @@ export interface GameState {
   nextEnemy: number;
   /** HP of the enemy being fought, or null when the hero is walking. */
   enemyHp: number | null;
+  /** An unopened treasure chest stands on this floor (at the chest spot). Rolled each time the hero starts a floor. */
+  chest: boolean;
   /** Ticks (steps) spent in the current fight, so swing timing carries over between syncs. 0 when walking. */
   fightTicks: number;
   /** Current hero HP. Never heals during a run; refills on blackout and prestige. */
@@ -62,7 +64,7 @@ export interface GameState {
 }
 
 export interface Settings {
-  /** A dropped item of a higher tier than the worn one goes straight on (otherwise every drop goes to the bag). */
+  /** A dropped item that beats the worn one (higher tier, or same tier and rarer) goes straight on (otherwise every drop goes to the bag). */
   autoEquip: boolean;
 }
 
@@ -77,8 +79,13 @@ export interface DelveReport {
   enemiesDefeated: number;
   goldEarned: number;
   blackouts: number;
-  /** Items dropped by beaten enemies (ids), in order. */
+  /** Items found (from enemies and chests) and kept (ids), in order. */
   itemsFound: string[];
+  /** Treasure chests opened. */
+  chestsOpened: number;
+  /** Items sold (duplicates and a full bag's weakest) and the gold they made (also in goldEarned). */
+  itemsSold: number;
+  saleGold: number;
 }
 
 /** The saved "While you walked…" card: reports added up since `since`. */

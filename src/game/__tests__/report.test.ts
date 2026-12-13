@@ -13,6 +13,9 @@ const walk = (over: Partial<DelveReport>): DelveReport => ({
   goldEarned: 0,
   blackouts: 0,
   itemsFound: [],
+  chestsOpened: 0,
+  itemsSold: 0,
+  saleGold: 0,
   ...over,
 });
 
@@ -39,6 +42,9 @@ describe('While-you-walked card', () => {
       enemiesDefeated: 6,
       goldEarned: 55,
       itemsFound: [],
+      chestsOpened: 0,
+      itemsSold: 0,
+      saleGold: 0,
       blackouts: 1,
       since: MORNING,
     });

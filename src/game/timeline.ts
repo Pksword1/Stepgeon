@@ -3,7 +3,7 @@
  * play back. Pure data, produced alongside applySteps and never saved.
  */
 export type Segment =
-  /** Walking ticks. `enemyAhead` is the type id of the next enemy on this floor (null: the stairs are next),
+  /** Walking ticks. `enemyAhead` is the type id of the next enemy on this floor ('chest' for a chest, null: the stairs are next),
    * and `stepsLeft` the walking ticks still needed to reach it after this segment (0: it blocks the way now). */
   | { kind: 'walk'; floor: number; steps: number; enemyAhead: string | null; stepsLeft: number }
   /** Combat ticks against one enemy. `startTick` is how many ticks of this fight had passed before (a fight
@@ -18,6 +18,8 @@ export type Segment =
       enemySwing: number;
       outcome: 'won' | 'lost' | 'both' | 'ongoing';
     }
+  /** One tick opening a chest; `gold` is what it held (its item, if kept, is on the report). */
+  | { kind: 'chest'; floor: number; gold: number }
   | { kind: 'stairs'; toFloor: number }
   | { kind: 'blackout' };
 
@@ -44,6 +46,7 @@ export function timelineSteps(segments: readonly Segment[]): number {
   for (const s of segments) {
     if (s.kind === 'walk') n += s.steps;
     else if (s.kind === 'fight') n += s.ticks;
+    else if (s.kind === 'chest') n += 1;
   }
   return n;
 }

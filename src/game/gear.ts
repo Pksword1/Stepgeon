@@ -2,9 +2,10 @@
  * Gear: four slots (weapon, head, body, feet), filled by items that beaten
  * enemies sometimes drop. Items have fixed stats, never rolled: an item is a
  * kind (Sword, Maul, Helm, Mail, Boots) in a material tier, saved as an id like
- * "maul:3", and its stats come from the gear numbers in the balance. What
- * drops is luck: whether a beaten enemy drops anything, and which item of the
- * floor's pool it is.
+ * "maul:3" (Common) or "maul:3:rare", and its stats come from the gear numbers
+ * in the balance. What drops is luck: whether a beaten enemy drops anything,
+ * and its kind and rarity, from the enemy type's loot table. Duplicates and
+ * overflow from a full bag are sold for gold.
  */
 import { DEFAULT_BALANCE, type Balance } from './balance';
 import type { GameState } from './types';
@@ -38,6 +39,26 @@ export interface ItemKind {
   critPerTier: number;
 }
 
+export type Rarity = 'common' | 'rare' | 'epic';
+export const RARITIES: readonly Rarity[] = ['common', 'rare', 'epic'];
+
+/** What a rarity does to an item: its name word, attack/armor multiplier, points added to its dodge/crit, sale value multiplier. */
+export interface RarityBalance {
+  name: string;
+  power: number;
+  chancePoints: number;
+  value: number;
+}
+
+/** Who drops what: the chance to drop, weights over item kinds, and the odds of a Rare or Epic item. */
+export interface LootTable {
+  chance: number;
+  /** Relative weights by item kind id; kinds left out never drop. Empty = every kind evenly. */
+  kinds: Readonly<Record<string, number>>;
+  rare: number;
+  epic: number;
+}
+
 export interface GearBalance {
   /** Every kind of item, by id. Each tier has one item of every kind. */
   kinds: Readonly<Record<string, ItemKind>>;
@@ -47,8 +68,23 @@ export interface GearBalance {
   floorsPerTier: number;
   /** Attack and armor grow by this much per floor, so ×growth^floorsPerTier per tier. */
   growth: number;
-  /** Chance that a beaten enemy drops an item from its floor's pool. */
+  /** Drop chance of an enemy type with no loot table of its own (any kind evenly, always Common). */
   dropChance: number;
+  /** Loot tables by enemy type id. */
+  loot: Readonly<Record<string, LootTable>>;
+  /** Rare and Epic (Common is the plain item). */
+  rarities: Readonly<Record<Exclude<Rarity, 'common'>, RarityBalance>>;
+  /** Chance that a floor has a chest each time the hero starts it, and where it stands (fraction of the floor). */
+  chestChance: number;
+  chestPosition: number;
+  /** A chest's gold: this many times the floor's base enemy gold (Greed applies). */
+  chestGold: number;
+  /** A chest's item: `chance` is ignored, a chest always holds one. */
+  chestLoot: LootTable;
+  /** Sale value: valueBase × base enemy gold on the tier's first floor × the rarity's value. */
+  valueBase: number;
+  /** Most items the bag holds; past it the weakest is sold. */
+  bagCap: number;
   /** Chance caps: gear never makes the hero dodge or crit more often than this. */
   dodgeCap: number;
   critCap: number;
@@ -60,6 +96,7 @@ export interface Item {
   id: string;
   kind: string;
   tier: number;
+  rarity: Rarity;
   slot: Slot;
   name: string;
   /** Added to base Attack (weapons). */
@@ -74,30 +111,77 @@ export interface Item {
 /** A chance rounded to a tenth of a percent, so 0.05 + 0.01 reads 0.06. */
 const chance = (x: number) => Math.round(x * 1000) / 1000;
 
-export const itemId = (kind: string, tier: number) => `${kind}:${tier}`;
+/** "maul:3" for a Common item, "maul:3:rare" otherwise. */
+export const itemId = (kind: string, tier: number, rarity: Rarity = 'common') =>
+  rarity === 'common' ? `${kind}:${tier}` : `${kind}:${tier}:${rarity}`;
 
-/** The item an id stands for, or null for an unknown kind or a bad tier. */
+const NO_RARITY: RarityBalance = { name: '', power: 1, chancePoints: 0, value: 1 };
+const rarityOf = (r: Rarity, b: Balance) => (r === 'common' ? NO_RARITY : b.gear.rarities[r]);
+
+/** The item an id stands for, or null for an unknown kind, a bad tier or rarity. */
 export function getItem(id: string, b: Balance = DEFAULT_BALANCE): Item | null {
   const g = b.gear;
-  const m = /^([a-z]+):([1-9]\d{0,3})$/.exec(id);
+  const m = /^([a-z]+):([1-9]\d{0,3})(?::(rare|epic))?$/.exec(id);
   if (!m || !Object.prototype.hasOwnProperty.call(g.kinds, m[1])) return null;
   const kind = g.kinds[m[1]];
   const tier = Number(m[2]);
+  const rarity = (m[3] ?? 'common') as Rarity;
+  const r = rarityOf(rarity, b);
   const last = g.materials.length - 1;
   const material = tier - 1 <= last ? g.materials[tier - 1] : `${g.materials[last]} +${tier - 1 - last}`;
-  const scale = g.growth ** (g.floorsPerTier * (tier - 1));
+  const scale = g.growth ** (g.floorsPerTier * (tier - 1)) * r.power;
+  // Rarity adds points only to the chances the kind already has.
+  const dodge = kind.dodge > 0 ? kind.dodge + r.chancePoints : 0;
+  const crit = kind.crit > 0 ? kind.crit + r.chancePoints : 0;
   return {
     id,
     kind: m[1],
     tier,
+    rarity,
     slot: kind.slot,
-    name: `${material} ${kind.name}`,
+    name: `${r.name ? `${r.name} ` : ''}${material} ${kind.name}`,
     attack: kind.attack > 0 ? Math.max(1, Math.round(kind.attack * scale)) : 0,
     swing: kind.swing,
     armor: Math.round(kind.armor * scale),
-    dodge: chance(kind.dodge + kind.dodgePerTier * (tier - 1)),
-    crit: chance(kind.crit + kind.critPerTier * (tier - 1)),
+    dodge: chance(dodge + kind.dodgePerTier * (tier - 1)),
+    crit: chance(crit + kind.critPerTier * (tier - 1)),
   };
+}
+
+/** Better = higher tier, then rarer. Positive when `a` beats `b`. */
+export const compareItems = (a: Item, b: Item) => a.tier - b.tier || RARITIES.indexOf(a.rarity) - RARITIES.indexOf(b.rarity);
+
+/** Gold an item sells for. */
+export function itemValue(item: Item, b: Balance = DEFAULT_BALANCE): number {
+  const firstFloor = (item.tier - 1) * b.gear.floorsPerTier + 1;
+  const base = b.enemyBaseGold * b.enemyGoldGrowth ** (firstFloor - 1);
+  return Math.max(1, Math.round(b.gear.valueBase * base * rarityOf(item.rarity, b).value));
+}
+
+/** The loot table of an enemy type (or the plain default for a type with none). */
+export function lootTable(enemyType: string, b: Balance = DEFAULT_BALANCE): LootTable {
+  return b.gear.loot[enemyType] ?? { chance: b.gear.dropChance, kinds: {}, rare: 0, epic: 0 };
+}
+
+/**
+ * The item a loot table gives for two random numbers in [0, 1): `kindRoll`
+ * picks the kind by weight, `rarityRoll` the rarity (below epic = Epic, below
+ * epic + rare = Rare). The tier is the floor's.
+ */
+export function lootItem(table: LootTable, floor: number, kindRoll: number, rarityRoll: number, b: Balance = DEFAULT_BALANCE): string {
+  const all = Object.keys(b.gear.kinds);
+  const weighted = Object.keys(table.kinds).length === 0 ? all.map((k) => [k, 1] as const) : all.map((k) => [k, table.kinds[k] ?? 0] as const);
+  const total = weighted.reduce((sum, [, w]) => sum + Math.max(0, w), 0);
+  let x = kindRoll * total;
+  let kind = weighted.find(([, w]) => w > 0)?.[0] ?? all[0];
+  for (const [k, w] of weighted) {
+    if (w <= 0) continue;
+    kind = k;
+    if (x < w) break;
+    x -= w;
+  }
+  const rarity: Rarity = rarityRoll < table.epic ? 'epic' : rarityRoll < table.epic + table.rare ? 'rare' : 'common';
+  return itemId(kind, floorTier(floor, b), rarity);
 }
 
 /** The tier that enemies on `floor` drop. */
@@ -105,7 +189,7 @@ export function floorTier(floor: number, b: Balance = DEFAULT_BALANCE): number {
   return Math.floor((Math.max(1, floor) - 1) / Math.max(1, b.gear.floorsPerTier)) + 1;
 }
 
-/** Every item enemies on `floor` can drop: one of each kind in the floor's tier. */
+/** The Common items of the floor's tier: one of each kind. */
 export function floorPool(floor: number, b: Balance = DEFAULT_BALANCE): string[] {
   const tier = floorTier(floor, b);
   return Object.keys(b.gear.kinds).map((k) => itemId(k, tier));
@@ -159,20 +243,65 @@ export function gearStats(eq: Equipment, b: Balance = DEFAULT_BALANCE): GearStat
 }
 
 /**
- * A dropped item goes on if its slot is empty or it is a higher tier than the
- * worn one (the worn one goes to the bag); otherwise it goes to the bag. With
- * the auto-equip setting off, every drop goes to the bag.
+ * A dropped item goes on if its slot is empty or it beats the worn one (higher
+ * tier, or same tier and rarer; the worn one goes to the bag); otherwise it
+ * goes to the bag. With the auto-equip setting off, every drop goes to the bag.
+ * Doesn't check the bag cap (see gainItem).
  */
 export function takeItem(s: GameState, id: string, b: Balance = DEFAULT_BALANCE): GameState {
   const item = getItem(id, b);
   if (!item) return s;
   const worn = wornItem(s.equipment, item.slot, b);
-  if (!s.settings.autoEquip || (worn && worn.tier >= item.tier)) return { ...s, bag: [...s.bag, id] };
+  if (!s.settings.autoEquip || (worn && compareItems(item, worn) <= 0)) return { ...s, bag: [...s.bag, id] };
   return {
     ...s,
     equipment: { ...s.equipment, [item.slot]: id },
     bag: worn ? [...s.bag, worn.id] : s.bag,
   };
+}
+
+/** What became of a found item: kept (worn or bagged) or sold, and the gold of every sale it caused. */
+export interface Gain {
+  state: GameState;
+  kept: boolean;
+  sold: number;
+  gold: number;
+}
+
+/**
+ * The hero finds an item: one they already own is sold for its value;
+ * otherwise it is taken (takeItem), and if the bag is then over the cap, the
+ * weakest bag item (lowest tier, then rarity, then oldest) is sold, which can
+ * be the new one.
+ */
+export function gainItem(s: GameState, id: string, b: Balance = DEFAULT_BALANCE): Gain {
+  const item = getItem(id, b);
+  if (!item) return { state: s, kept: false, sold: 0, gold: 0 };
+  if (ownedItems(s).includes(id)) {
+    const gold = itemValue(item, b);
+    return { state: { ...s, gold: s.gold + gold }, kept: false, sold: 1, gold };
+  }
+  let next = takeItem(s, id, b);
+  let sold = 0;
+  let gold = 0;
+  let kept = true;
+  while (next.bag.length > Math.max(0, b.gear.bagCap)) {
+    let weakest = 0;
+    let worst = getItem(next.bag[0], b);
+    for (let i = 1; i < next.bag.length; i++) {
+      const it = getItem(next.bag[i], b);
+      if (it && (!worst || compareItems(it, worst) < 0)) {
+        worst = it;
+        weakest = i;
+      }
+    }
+    const value = worst ? itemValue(worst, b) : 0;
+    if (next.bag[weakest] === id) kept = false;
+    next = { ...next, bag: next.bag.filter((_, i) => i !== weakest), gold: next.gold + value };
+    sold += 1;
+    gold += value;
+  }
+  return { state: next, kept, sold, gold };
 }
 
 /** Turn auto-equip of better drops on or off. */
@@ -211,10 +340,16 @@ export function describeItem(item: Item): string {
   return parts.join(' · ');
 }
 
-/** "Found Iron Helm, Copper Boots, Bronze Sword +2 more", or null when nothing was found. */
+/** "Found Rare Iron Helm, Copper Boots, Bronze Sword +2 more", or null when nothing was found. */
 export function foundLine(ids: readonly string[], b: Balance = DEFAULT_BALANCE, show = 3): string | null {
   const names = ids.map((id) => getItem(id, b)?.name).filter((n): n is string => n !== undefined);
   if (names.length === 0) return null;
   const more = names.length - show;
   return `Found ${names.slice(0, show).join(', ')}${more > 0 ? ` +${more} more` : ''}`;
+}
+
+/** "Sold 3 items for 120 gold" (duplicates and a full bag's weakest), or null when nothing was sold. */
+export function soldLine(sold: number, gold: number): string | null {
+  if (sold <= 0) return null;
+  return `Sold ${sold} item${sold === 1 ? '' : 's'} for ${gold.toLocaleString()} gold`;
 }

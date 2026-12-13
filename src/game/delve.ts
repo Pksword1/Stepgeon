@@ -8,33 +8,45 @@ import {
   enemyPosition,
   enemySwing,
   enemyTypeId,
+  floorEnemyGold,
   floorLength,
   heroAttack,
   heroMaxHp,
   heroSpeed,
   type Balance,
 } from './balance';
-import { floorPool, gearStats, ownedItems, takeItem, type Equipment } from './gear';
+import { gainItem, gearStats, lootItem, lootTable, type Equipment, type LootTable } from './gear';
 import { nextRandom } from './rng';
 import { capTimeline, type Segment, type Timeline } from './timeline';
 import type { DelveReport, GameState } from './types';
+
+/** The id the timeline uses for a chest ahead (where an enemy type id would be). */
+export const CHEST = 'chest';
 
 function sanitizeSteps(steps: number): number {
   if (!Number.isFinite(steps) || steps <= 0) return 0;
   return Math.floor(steps);
 }
 
+/**
+ * The hero starts `floor` (by the stairs, a blackout or prestige): at its
+ * start, nothing beaten yet, and a chest stands on it with the chest chance.
+ */
+export function startFloor(state: GameState, floor: number, b: Balance = DEFAULT_BALANCE): GameState {
+  const s = { ...state, floor, distance: 0, nextEnemy: 0, enemyHp: null, fightTicks: 0, chest: false };
+  if (b.gear.chestChance <= 0) return s;
+  const roll = nextRandom(s.rng);
+  return { ...s, rng: roll.state, chest: roll.value < b.gear.chestChance };
+}
+
+/** Distance from the floor's start to its chest spot. */
+export function chestPosition(floor: number, b: Balance = DEFAULT_BALANCE): number {
+  return Math.round(floorLength(floor, b) * b.gear.chestPosition);
+}
+
 /** Back to the start of floor 1 with full HP. Gold and upgrades are kept. */
 export function blackout(state: GameState, b: Balance = DEFAULT_BALANCE): GameState {
-  return {
-    ...state,
-    floor: 1,
-    distance: 0,
-    nextEnemy: 0,
-    enemyHp: null,
-    fightTicks: 0,
-    hp: heroMaxHp(state.upgrades, state.prestige.upgrades, b),
-  };
+  return startFloor({ ...state, hp: heroMaxHp(state.upgrades, state.prestige.upgrades, b) }, 1, b);
 }
 
 /**
@@ -42,7 +54,8 @@ export function blackout(state: GameState, b: Balance = DEFAULT_BALANCE): GameSt
  * forward by Speed or, while an enemy blocks the way, is one tick of combat.
  * Beating an enemy pays gold; HP at 0 is a blackout. If both fall on the same
  * step the hero gets the gold, then blacks out. A beaten enemy may drop an
- * item, which goes on if it beats what is worn.
+ * item, which goes on if it beats what is worn. A chest on the floor stops the
+ * hero like an enemy, and the next step opens it.
  *
  * Pure and deterministic. Steps are resolved in bulk (whole walks to the next
  * enemy, whole fights) so a month of steps stays cheap, with the same result
@@ -93,8 +106,21 @@ function resolveSteps(
   let enemiesDefeated = 0;
   let goldEarned = 0;
   let blackouts = 0;
+  let chestsOpened = 0;
+  let itemsSold = 0;
+  let saleGold = 0;
   let deepest = start.floor;
   const itemsFound: string[] = [];
+  /** Find an item: kept or sold; the hero's fight stats follow what is worn. */
+  const find = (id: string) => {
+    const gain = gainItem(s, id, b);
+    s = gain.state;
+    if (gain.kept) itemsFound.push(id);
+    itemsSold += gain.sold;
+    saleGold += gain.gold;
+    goldEarned += gain.gold;
+    hero = fightStats(s.equipment);
+  };
 
   while (left > 0) {
     if (s.enemyHp !== null) {
@@ -136,12 +162,9 @@ function resolveSteps(
         goldEarned += gold;
         enemiesDefeated += 1;
         s = { ...s, gold: s.gold + gold, enemyHp: null, fightTicks: 0, nextEnemy: idx + 1 };
-        const drop = rollDrop(s, b);
+        const drop = rollLoot(s, lootTable(enemyTypeId(s.floor, idx, b), b), b);
         s = drop.state;
-        if (drop.item) {
-          itemsFound.push(drop.item);
-          hero = fightStats(s.equipment);
-        }
+        if (drop.item) find(drop.item);
       }
       if (hp === 0) {
         blackouts += 1;
@@ -151,11 +174,14 @@ function resolveSteps(
       continue;
     }
 
-    // Walk toward the next enemy, or the stairs once they're all beaten.
+    // Walk toward the next enemy, or the stairs once they're all beaten; an unopened chest before either comes first.
     const enemyAhead = s.nextEnemy < enemyCount;
-    const target = enemyAhead ? enemyPosition(s.floor, s.nextEnemy, b) : floorLength(s.floor, b);
+    const stop = enemyAhead ? enemyPosition(s.floor, s.nextEnemy, b) : floorLength(s.floor, b);
+    const chestAt = chestPosition(s.floor, b);
+    const chestAhead = s.chest && s.distance <= chestAt && chestAt < stop;
+    const target = chestAhead ? chestAt : stop;
     const needed = Math.max(0, Math.ceil((target - s.distance) / speed - 1e-9));
-    const ahead = enemyAhead ? enemyTypeId(s.floor, s.nextEnemy, b) : null;
+    const ahead = chestAhead ? CHEST : enemyAhead ? enemyTypeId(s.floor, s.nextEnemy, b) : null;
     const walked = Math.min(needed, left);
     if (walked > 0) {
       record?.push({ kind: 'walk', floor: s.floor, steps: walked, enemyAhead: ahead, stepsLeft: needed - walked });
@@ -166,14 +192,27 @@ function resolveSteps(
       break;
     }
     left -= needed;
-    if (enemyAhead) {
+    if (chestAhead) {
+      // At the chest; the next step (if any is left) opens it.
+      s = { ...s, distance: target };
+      if (left === 0) break;
+      left -= 1;
+      const gold = Math.max(1, Math.round(b.gear.chestGold * floorEnemyGold(s.floor, b) * (1 + b.permanentBonus.greed * perm.greed)));
+      goldEarned += gold;
+      chestsOpened += 1;
+      s = { ...s, chest: false, gold: s.gold + gold };
+      const loot = rollLoot(s, { ...b.gear.chestLoot, chance: 1 }, b);
+      s = loot.state;
+      record?.push({ kind: 'chest', floor: s.floor, gold });
+      if (loot.item) find(loot.item);
+    } else if (enemyAhead) {
       s = { ...s, distance: target, enemyHp: enemyMaxHp(s.floor, s.nextEnemy, b), fightTicks: 0 };
     } else {
       const floor = s.floor + 1;
       floorsCleared += 1;
       deepest = Math.max(deepest, floor);
       record?.push({ kind: 'stairs', toFloor: floor });
-      s = { ...s, floor, distance: 0, nextEnemy: 0, deepestFloor: Math.max(s.deepestFloor, floor) };
+      s = startFloor({ ...s, deepestFloor: Math.max(s.deepestFloor, floor) }, floor, b);
     }
   }
 
@@ -198,6 +237,9 @@ function resolveSteps(
       goldEarned,
       blackouts,
       itemsFound,
+      chestsOpened,
+      itemsSold,
+      saleGold,
     },
   };
 }
@@ -260,19 +302,19 @@ function fightTicks(
 }
 
 /**
- * A beaten enemy drops an item with the drop chance: one the hero doesn't own
- * yet, picked evenly from the floor's pool (nothing if they own it all). It
- * goes on or into the bag (takeItem). Two draws when it drops, one when not.
+ * Roll a loot table: with its chance (no draw at 1), an item of the floor's
+ * tier whose kind and rarity are drawn from the table. Three draws when it
+ * drops (chance, kind, rarity), one when not.
  */
-function rollDrop(start: GameState, b: Balance): { state: GameState; item: string | null } {
-  if (b.gear.dropChance <= 0) return { state: start, item: null };
-  const roll = nextRandom(start.rng);
-  const s = { ...start, rng: roll.state };
-  if (roll.value >= b.gear.dropChance) return { state: s, item: null };
-  const owned = new Set(ownedItems(s));
-  const pool = floorPool(s.floor, b).filter((id) => !owned.has(id));
-  if (pool.length === 0) return { state: s, item: null };
-  const pick = nextRandom(s.rng);
-  const item = pool[Math.floor(pick.value * pool.length)];
-  return { state: takeItem({ ...s, rng: pick.state }, item, b), item };
+function rollLoot(start: GameState, table: LootTable, b: Balance): { state: GameState; item: string | null } {
+  if (table.chance <= 0) return { state: start, item: null };
+  let rng = start.rng;
+  if (table.chance < 1) {
+    const roll = nextRandom(rng);
+    rng = roll.state;
+    if (roll.value >= table.chance) return { state: { ...start, rng }, item: null };
+  }
+  const kind = nextRandom(rng);
+  const rarity = nextRandom(kind.state);
+  return { state: { ...start, rng: rarity.state }, item: lootItem(table, start.floor, kind.value, rarity.value, b) };
 }
