@@ -1,4 +1,6 @@
-import { generateDailySteps, DEFAULT_SIM_OPTIONS, simulate } from '../simulate';
+import { DEFAULT_BALANCE, type Balance } from '../balance';
+import { depthPerRun, generateDailySteps, DEFAULT_SIM_OPTIONS, longestRecordGap, simulate, walkBackSteps } from '../simulate';
+import { initialState } from '../state';
 
 describe('simulate', () => {
   it('is deterministic for a seed', () => {
@@ -28,5 +30,68 @@ describe('simulate', () => {
     expect(sim.unlockDays[0]).toBeGreaterThanOrEqual(3);
     expect(sim.unlockDays[0]).toBeLessThanOrEqual(7);
     expect(sim.rewardingOpenRate).toBeGreaterThan(0.9);
+  });
+});
+
+describe('pacing measurements', () => {
+  const tiny: Balance = {
+    ...DEFAULT_BALANCE,
+    floorBaseLength: 100,
+    floorLengthGrowth: 1,
+    enemyPositions: [0.5],
+    enemyRoster: ['goblin'],
+    enemyBaseHp: 10,
+    enemyHpGrowth: 1,
+    enemyBaseAttack: 3,
+    enemyAttackGrowth: 1,
+  };
+
+  it('gives the same game whatever the slice size (slicing only measures)', () => {
+    const strip = (s: ReturnType<typeof simulate>) => ({ days: s.days.map(({ deadSteps: _d, ...rest }) => rest), final: s.final, unlock: s.unlockDays, prestige: s.prestigeDays });
+    expect(strip(simulate({ days: 20, seed: 4, sliceSteps: 50 }))).toEqual(strip(simulate({ days: 20, seed: 4, sliceSteps: 100_000 })));
+  });
+
+  it('counts the walk back exactly: walking plus fight rounds', () => {
+    // Floors of 100 at Speed 1 with one 10-HP enemy at 50: Attack 5 needs 2 rounds per floor.
+    const s = { ...initialState(tiny), floor: 4, deepestFloor: 4 };
+    expect(walkBackSteps(s, tiny)).toBe(3 * (100 + 2));
+    expect(walkBackSteps({ ...s, deepestFloor: 1, floor: 1 }, tiny)).toBe(0);
+  });
+
+  it('reports a walk back the hero cannot survive as null', () => {
+    // 100 HP and 3 damage per round over 2 rounds = 6 HP a floor: floor 18 is out of reach.
+    const s = { ...initialState(tiny), floor: 30, deepestFloor: 30 };
+    expect(walkBackSteps(s, tiny)).toBeNull();
+  });
+
+  it('finds the longest stretch with no new record', () => {
+    expect(longestRecordGap([2, 16, 20, 29], 15, 30)).toBe(8);
+    expect(longestRecordGap([], 15, 30)).toBe(16);
+    expect(longestRecordGap([15, 16, 17], 15, 17)).toBe(0);
+  });
+
+  it('averages extra depth per run', () => {
+    expect(depthPerRun([11, 12, 14])).toBe(1.5);
+    expect(depthPerRun([11])).toBeNull();
+  });
+
+  it('records runs, climbs, records, dead steps and snapshots', () => {
+    const sim = simulate({ days: 60, meanSteps: 7000, seed: 1 });
+    expect(sim.runDepths).toHaveLength(sim.prestigeDays.length);
+    expect(sim.runDepths.every((d) => d >= 10)).toBe(true);
+    for (const c of sim.climbs) expect(c.unlockDay).toBeGreaterThan(c.prestigeDay);
+    expect(sim.recordDays).toEqual(sim.days.filter((d) => d.newRecord).map((d) => d.day));
+    expect(sim.deadSteps).toBe(sim.days.reduce((a, d) => a + d.deadSteps, 0));
+    expect(sim.deadSteps).toBeGreaterThan(0);
+    expect(sim.deadSteps).toBeLessThan(sim.totalSteps);
+    expect(sim.snapshots.map((x) => x.day)).toEqual([30, 60]);
+    expect(sim.snapshots[1].firstEnemySteps).toBeLessThanOrEqual(sim.snapshots[0].firstEnemySteps);
+  });
+
+  it('never buys the skipped stat', () => {
+    for (const [policy, stat] of [['no-attack', 'attack'], ['no-hp', 'hp'], ['no-speed', 'speed']] as const) {
+      const sim = simulate({ days: 20, seed: 2, buyPolicy: policy });
+      expect(sim.final.upgrades[stat]).toBe(0);
+    }
   });
 });

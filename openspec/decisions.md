@@ -18,6 +18,7 @@ Short record of what was chosen and what was rejected, so settled questions stay
 - 2026-12-13: Still no healing in the MVP. Regeneration, healing armor or lifesteal procs may come after it.
 - 2026-12-13: The corridor view animates live while the app is open and plays a sped-up replay of synced steps on a later open.
 - 2026-12-13: Buying an HP or Vigor level mid-run also raises current HP by the same amount. Sam accepted this for now, even though repeated buys act like healing.
+- 2026-12-13: Until the MVP timeline (iterations 0 to 9 and V1 to V3) is finished, playtests happen in the Android emulator instead of on the phone. Phone playtests come back after the MVP.
 - 2026-12-13: Adopt OpenSpec for game changes. Every gameplay change includes pacing sim numbers and a phone playtest before it is archived.
 - 2026-12-12: Tuned numbers (PR 2): hero ATK 5 / HP 100 / SPD 1; upgrades +15% / +15% / +10% compounding, cost 10 × 1.4^level; enemy HP 10 (+25%/floor), ATK 2 (+20%), gold 4 (+20%); floor 600 (+5%); 3 enemies at 30/60/90%. Prestige points floor(3 × 1.4^(deepest − 10)); permanent upgrades +20% (Stride +10%), cost ceil(1.6^level).
 - 2026-12-12: No healing (per step or between floors) for now. It may come later as an upgrade or prestige upgrade.
@@ -45,6 +46,6 @@ These are open, not decided. The specs describe what the code does today.
 - **Daily soft cap not built.** The plan says steps above ~30,000 a day count at half value. The code credits every step.
 - **Clock running backwards.** The plan says the last sync time never moves back. The code ignores a last sync time in the future, but saves `now` as the new last sync time even if it is earlier than the old one.
 - **30-day limit vs "steps are never lost".** Steps older than 30 days before a sync are not credited (Health Connect's default history limit).
-- **While-you-walked card is not saved.** It lives in memory, so closing the app loses it, and a second open with new steps replaces it instead of adding to it.
 - **"First open after a walk: 2+ floors and first upgrades bought"** is a plan target that the sweep does not measure yet.
+- **Pacing targets main misses (as of iteration 0):** record cadence, depth per run at 3,500 steps, climb back, dead-step share, day-60 walk-back and walker spread at floor 15. Numbers in `changes/iteration-0-foundations/sweep.md` (or its archive). Planned fixes: iteration 1 (floor and Speed growth) and iteration 3 (run-wide multipliers).
 - **Main screen** is text and a progress bar, not the over-the-shoulder placeholder view in the plan.

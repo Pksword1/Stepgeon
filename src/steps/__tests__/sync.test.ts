@@ -72,6 +72,39 @@ describe('syncSteps', () => {
   });
 });
 
+describe('syncSteps and the While-you-walked card', () => {
+  it('starts a card on the first walk and adds later walks to it', async () => {
+    const source = new FakeStepSource();
+    source.addSteps(700, new Date('2026-06-15T09:00:00'));
+    const first = await syncSteps(initialState(), source, NOW);
+    expect(first.state.walkReport).toMatchObject({ steps: 700, fromFloor: 1, since: NOW.toISOString() });
+
+    source.addSteps(300, new Date('2026-06-15T19:00:00'));
+    const later = new Date('2026-06-15T20:00:00');
+    const second = await syncSteps(first.state, source, later);
+    expect(second.state.walkReport).toMatchObject({
+      steps: 1000,
+      fromFloor: 1,
+      toFloor: second.state.floor,
+      since: NOW.toISOString(),
+    });
+  });
+
+  it('leaves the card alone when a sync finds no new steps', async () => {
+    const source = new FakeStepSource();
+    source.addSteps(700, new Date('2026-06-15T09:00:00'));
+    const first = await syncSteps(initialState(), source, NOW);
+    const again = await syncSteps(first.state, source, new Date('2026-06-15T20:00:00'));
+    expect(again.report?.steps).toBe(0);
+    expect(again.state.walkReport).toEqual(first.state.walkReport);
+  });
+
+  it('does not start a card from zero steps', async () => {
+    const { state } = await syncSteps(initialState(), new FakeStepSource(), NOW);
+    expect(state.walkReport).toBeNull();
+  });
+});
+
 describe('syncSteps with late-arriving steps', () => {
   const at = (iso: string) => new Date(iso);
 

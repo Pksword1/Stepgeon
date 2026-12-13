@@ -13,6 +13,18 @@ describe('state persistence', () => {
       deepestFloor: 6,
       lastSyncAt: '2026-01-01T00:00:00.000Z',
       stepLedger: { '2025-12-31': 4000, '2026-01-01': 120 },
+      rng: 0xdeadbeef,
+      walkReport: {
+        steps: 3000,
+        fromFloor: 2,
+        toFloor: 3,
+        deepestFloor: 3,
+        floorsCleared: 1,
+        enemiesDefeated: 4,
+        goldEarned: 30,
+        blackouts: 0,
+        since: '2026-01-01T08:10:00.000Z',
+      },
     };
     expect(deserialize(serialize(s))).toEqual(s);
   });
@@ -20,7 +32,7 @@ describe('state persistence', () => {
   it('migrates a version 2 save with an empty step ledger', () => {
     const { stepLedger: _omit, ...rest } = { ...initialState(), gold: 5, lastSyncAt: '2026-12-13T13:52:38.920Z' };
     const s = deserialize(JSON.stringify({ ...rest, version: 2 }));
-    expect(s).toMatchObject({ version: 3, gold: 5, lastSyncAt: '2026-12-13T13:52:38.920Z', stepLedger: {} });
+    expect(s).toMatchObject({ version: 4, gold: 5, lastSyncAt: '2026-12-13T13:52:38.920Z', stepLedger: {} });
   });
 
   it('rejects a malformed step ledger', () => {
@@ -49,13 +61,48 @@ describe('state persistence', () => {
     });
     const s = deserialize(v1);
     expect(s).toMatchObject({
-      version: 3,
+      version: 4,
       floor: 1,
       gold: 77,
       totalSteps: 12_345,
       upgrades: { attack: 0, hp: 0, speed: 3 },
       lastSyncAt: '2026-12-01T00:00:00.000Z',
     });
+  });
+
+  it('migrates a version 3 save: progress kept, no card, a new random seed', () => {
+    const { rng: _r, walkReport: _w, ...rest } = {
+      ...initialState(),
+      gold: 9,
+      floor: 3,
+      stepLedger: { '2026-12-13': 500 },
+    };
+    const s = deserialize(JSON.stringify({ ...rest, version: 3 }), 1234);
+    expect(s).toEqual({ ...initialState(undefined, 1234), gold: 9, floor: 3, deepestFloor: 3, stepLedger: { '2026-12-13': 500 } });
+    expect(s.walkReport).toBeNull();
+    expect(s.rng).toBe(1234);
+  });
+
+  it('keeps the random state of a version 4 save, whatever new seed is offered', () => {
+    const saved = { ...initialState(undefined, 42), gold: 3 };
+    expect(deserialize(serialize(saved), 999).rng).toBe(42);
+  });
+
+  it('seeds a fresh game with the new seed', () => {
+    expect(deserialize(null, 77)).toEqual(initialState(undefined, 77));
+    expect(deserialize('not json', 77).rng).toBe(77);
+  });
+
+  it.each([
+    ['a negative random state', { rng: -1 }],
+    ['a fractional random state', { rng: 1.5 }],
+    ['a missing random state', { rng: undefined }],
+    ['a card without its start time', { walkReport: { ...initialState(), steps: 5 } }],
+    ['a card with a negative total', {
+      walkReport: { steps: -1, fromFloor: 1, toFloor: 1, deepestFloor: 1, floorsCleared: 0, enemiesDefeated: 0, goldEarned: 0, blackouts: 0, since: 'x' },
+    }],
+  ])('falls back to a new game for %s', (_name, patch) => {
+    expect(deserialize(JSON.stringify({ ...initialState(), gold: 5, ...patch }))).toEqual(initialState());
   });
 
   it('falls back to a new game for a broken version 1 save', () => {

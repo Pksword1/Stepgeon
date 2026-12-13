@@ -1,0 +1,80 @@
+## MODIFIED Requirements
+
+### Requirement: Targets are measured with the simulator
+Pacing SHALL be measured with `npm run sweep`: 3,500, 7,000 and 12,000-step walkers, 5 seeds, 3 app opens a day, the cheapest upgrade bought on every open, and prestige after a day with no new deepest floor. A change that affects gameplay SHALL record the sweep output before and after.
+
+#### Scenario: Checking a balance change
+- **WHEN** a change touches a stat, formula, reward or rule
+- **THEN** the sweep output for the old and new numbers is recorded in the change, and every target below is checked
+
+#### Scenario: Long-run columns
+- **WHEN** the sweep runs
+- **THEN** it prints the 45-day results for the first-week targets and a 90-day block for the long-run targets, and runs the 7,000-step walker with alternative buy policies (never Attack, never HP, never Speed)
+
+#### Scenario: Long-run column list
+- **WHEN** the sweep runs
+- **THEN** it prints, per walker, record cadence, depth per run, climb-back, dead-step share, walk-back steps and the distance to floor 1's first enemy on days 30, 60 and 90, and the walker spread and every-stat-matters ratios
+
+## ADDED Requirements
+
+### Requirement: New deepest floors keep coming
+After day 14, the longest stretch of days with no new lifetime deepest floor SHALL be at most 7 days for a 7,000-step walker and at most 10 days for a 3,500-step walker. Until run-wide prestige multipliers ship (roadmap iteration 3) this is a recorded baseline, not pass or fail. The result depends on the simulator's "prestige after one day with no new deepest floor" rule.
+
+#### Scenario: Record cadence
+- **WHEN** the 90-day sweep runs
+- **THEN** the "gap" column (worst seed) is recorded for every walker and compared with 7 and 10 days
+
+### Requirement: Each run ends deeper
+Over 90 days, each prestige run SHALL end on average at least 1 floor deeper than the run before it for a 7,000-step walker, and at least 0.7 floors deeper for a 3,500-step walker.
+
+#### Scenario: Depth per run
+- **WHEN** the 90-day sweep runs
+- **THEN** the 7,000-step "depth/run" is 1.0 or more and the 3,500-step one is 0.7 or more
+
+### Requirement: The climb back stays a climb
+In the first 60 days, climbing from a prestige back to floor 10 SHALL take at least one day of the walker's average steps for a 7,000-step walker.
+
+#### Scenario: Shortest climb back
+- **WHEN** the 90-day sweep runs
+- **THEN** the 7,000-step "climb" (shortest climb that ends by day 60, in days of average steps, worst seed) is 1.0 or more
+
+### Requirement: Little walking on solved floors
+Over 90 days, at most 40% of a 7,000-step walker's steps SHALL be spent on floors 5 or more below the deepest floor of the current run.
+
+#### Scenario: Dead-step share
+- **WHEN** the 90-day sweep runs
+- **THEN** the 7,000-step "dead" share is 40% or less
+
+### Requirement: Speed pays off on the walk back
+On day 60, walking from floor 1 back to the current run's deepest floor (as after a blackout, with full HP and the day's stats) SHALL take at most 1,000 steps for a 7,000-step walker, and the walk back on day 90 SHALL take fewer steps than on day 30.
+
+#### Scenario: Walk-back steps
+- **WHEN** the 90-day sweep runs
+- **THEN** the 7,000-step "walkback" on day 60 is 1,000 or less and day 90 is below day 30; the distance to floor 1's first enemy in steps is printed for the same days
+
+### Requirement: Every stat matters
+For a 7,000-step walker, never buying any one of Attack, HP or Speed SHALL make the first floor 10 at least 20% later than buying the cheapest of all three.
+
+#### Scenario: Skipping a stat
+- **WHEN** the sweep runs the never-Attack, never-HP and never-Speed policies
+- **THEN** each one's first floor 10 day is at least 1.2 times the normal policy's
+
+### Requirement: Slow walkers play the same game
+A 3,500-step walker SHALL reach each milestone (first floor 10, and lifetime deepest floors 15 and 20 when both walkers reach them within 90 days) in at most 3 times as many days as a 12,000-step walker.
+
+#### Scenario: Walker spread
+- **WHEN** the 90-day sweep runs
+- **THEN** the largest 3,500 / 12,000 day ratio across those milestones is 3.0 or less
+
+### Requirement: Feel is confirmed in a playtest
+A change that affects gameplay SHALL be playtested for at least a few walks' worth of steps before it is archived, and the result noted in the change. Until the MVP timeline is finished the playtest runs in the Android emulator; after it, on a real phone with real walks. Passing the simulator targets is necessary but not enough.
+
+#### Scenario: Playtest note
+- **WHEN** a gameplay change is ready to archive
+- **THEN** its tasks include a ticked playtest task and a short note on how it felt
+
+## REMOVED Requirements
+
+### Requirement: Feel is confirmed on a phone
+**Reason**: Until the MVP timeline is finished, playtests run in the Android emulator (Sam, 2026-12-13); replaced by "Feel is confirmed in a playtest".
+**Migration**: Phone playtests return after the MVP under the new requirement.

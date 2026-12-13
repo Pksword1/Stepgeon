@@ -1,8 +1,8 @@
 /**
- * Pacing report: `npm run simulate -- [--days 30] [--mean 7000] [--seed 1] [--opens 3] [--stall 1]`
+ * Pacing report: `npm run simulate -- [--days 30] [--mean 7000] [--seed 1] [--opens 3] [--stall 1] [--policy no-speed]`
  * Prints a day-by-day table for the live balance.
  */
-import { simulate } from '../src/game';
+import { DEFAULT_SIM_OPTIONS, simulate, type BuyPolicy } from '../src/game';
 
 function arg(name: string, fallback: number): number {
   const i = process.argv.indexOf(`--${name}`);
@@ -16,12 +16,15 @@ const seed = arg('seed', 1);
 const opens = Math.max(1, Math.round(arg('opens', 3)));
 const prestigeAfterStallDays = Math.max(0, Math.round(arg('stall', 1)));
 const openSplits = Array.from({ length: opens }, () => 1 / opens);
+const policyArg = process.argv[process.argv.indexOf('--policy') + 1];
+const POLICIES: BuyPolicy[] = ['cheapest', 'no-attack', 'no-hp', 'no-speed'];
+const buyPolicy = POLICIES.find((p) => p === policyArg) ?? 'cheapest';
 
-const sim = simulate({ days, meanSteps, seed, openSplits, prestigeAfterStallDays });
+const sim = simulate({ days, meanSteps, seed, openSplits, prestigeAfterStallDays, buyPolicy });
 const pad = (v: string | number, n: number) => String(v).padStart(n);
 
-console.log(`${days} days, ~${meanSteps} steps/day, ${opens} opens/day, seed ${seed}`);
-console.log(' day   steps  kills   gold+  blackouts  buys  floor  deepest  atk/hp/spd  PP');
+console.log(`${days} days, ~${meanSteps} steps/day, ${opens} opens/day, seed ${seed}, buying ${buyPolicy}`);
+console.log(' day   steps  kills   gold+  blackouts  buys  floor  deepest  atk/hp/spd  PP  dead');
 for (const d of sim.days) {
   console.log(
     [
@@ -35,7 +38,8 @@ for (const d of sim.days) {
       pad(d.deepestFloor, 8),
       pad(d.levels, 11),
       pad(d.prestigePoints, 3),
-    ].join(' ') + (d.prestiged ? '  << prestige' : ''),
+      pad(d.steps ? `${Math.round((d.deadSteps / d.steps) * 100)}%` : '-', 5),
+    ].join(' ') + (d.newRecord ? '  new record' : '') + (d.prestiged ? '  << prestige' : ''),
   );
 }
 console.log(
@@ -43,3 +47,10 @@ console.log(
     `Prestiged on day(s) ${sim.prestigeDays.join(', ') || '-'}. ` +
     `${Math.round(sim.rewardingOpenRate * 100)}% of 1,000+ step opens beat an enemy.`,
 );
+for (const snap of sim.snapshots) {
+  console.log(
+    `Day ${snap.day}: walk back to the run's deepest floor ${snap.walkBack === null ? 'fails (blackout)' : `${snap.walkBack} steps`}, ` +
+      `floor 1's first enemy ${snap.firstEnemySteps} steps away.`,
+  );
+}
+console.log(`Dead steps (floors ${DEFAULT_SIM_OPTIONS.deadFloorGap}+ below the run's best): ${Math.round((sim.deadSteps / Math.max(1, sim.totalSteps)) * 100)}%.`);

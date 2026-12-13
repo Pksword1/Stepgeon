@@ -35,7 +35,7 @@ describe('balance formulas', () => {
     expect(heroAttack(none, perm)).toBe(7); // 5 × 1.4
     expect(heroMaxHp(none, perm)).toBe(120);
     expect(heroSpeed(none, perm)).toBeCloseTo(1.2);
-    expect(enemyGold(1, perm)).toBe(Math.round(4 * 1.2));
+    expect(enemyGold(1, 0, perm)).toBe(Math.round(4 * 1.2));
   });
 
   it('upgrade cost is 10 × 1.4^level', () => {
@@ -49,11 +49,11 @@ describe('balance formulas', () => {
     expect(floorLength(2)).toBe(630);
     expect(enemyPosition(1, 0)).toBe(180);
     expect(enemyPosition(1, 2)).toBe(540);
-    expect(enemyMaxHp(1)).toBe(10);
-    expect(enemyMaxHp(2)).toBe(13);
-    expect(enemyAttack(1)).toBe(2);
-    expect(enemyGold(1, noPerm)).toBe(4);
-    expect(enemyMaxHp(10)).toBeGreaterThan(enemyMaxHp(9));
+    expect(enemyMaxHp(1, 0)).toBe(10);
+    expect(enemyMaxHp(2, 0)).toBe(13);
+    expect(enemyAttack(1, 0)).toBe(2);
+    expect(enemyGold(1, 0, noPerm)).toBe(4);
+    expect(enemyMaxHp(10, 0)).toBeGreaterThan(enemyMaxHp(9, 0));
   });
 
   it('prestige points scale with the deepest floor', () => {

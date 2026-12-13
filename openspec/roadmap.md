@@ -1,6 +1,6 @@
 # MVP roadmap
 
-The order of the OpenSpec changes that make up the MVP. Each iteration is one change: proposal (Sam approves), one PR, `npm run sweep` before and after, merge to `main` (EAS Update to the development channel), about a week of phone playtesting, archive. Decisions behind this plan are in `decisions.md`. Full write-up with pacing risks: https://claude.ai/artifact/MBB31EGhbBDsHimxsYp7iS
+The order of the OpenSpec changes that make up the MVP. Each iteration is one change: proposal (Sam approves), one PR, `npm run sweep` before and after, merge to `main` (EAS Update to the development channel), a playtest (in the Android emulator until this MVP timeline is finished, then on the phone), archive. Decisions behind this plan are in `decisions.md`. Full write-up with pacing risks: https://claude.ai/artifact/MBB31EGhbBDsHimxsYp7iS
 
 MVP line (Sam, 2026-12-13): every iteration below, 0 to 9 plus V1 to V3. Iteration 0 waits for the final pacing targets from the incremental-game design research (https://claude.ai/artifact/MWwJsxdr4LyaN2p2cgj6Ac); they go into `specs/pacing/spec.md` and the sim measures them from iteration 0 on.
 

@@ -17,7 +17,7 @@ Each real step moves the hero forward by **Speed** along a linear floor, or, whi
 Behavior changes go through [OpenSpec](https://github.com/Fission-AI/OpenSpec) (CLI: `npx openspec`, skills in `.claude/skills/openspec-*`).
 - `openspec/specs/` are the living specs: how the game works today (delve, upgrades, prestige, step-sync, save-data, pacing). Read the relevant one before changing behavior.
 - New work starts as a change (`/openspec-propose`): proposal, spec deltas, tasks in `openspec/changes/<name>/`. Sam approves the proposal before code is written; then `/openspec-apply-change`, and `/openspec-archive-change` once it has shipped and been playtested.
-- Gameplay changes always end with pacing sim numbers (`npm run sweep`, targets in `openspec/specs/pacing/spec.md`) and a phone playtest. The rules for every artifact are in `openspec/config.yaml`.
+- Gameplay changes always end with pacing sim numbers (`npm run sweep`, targets in `openspec/specs/pacing/spec.md`) and a playtest (in the Android emulator until the MVP timeline is finished, then on a phone). The rules for every artifact are in `openspec/config.yaml`.
 - `openspec/roadmap.md` is the MVP iteration order (one OpenSpec change each).
 - `openspec/decisions.md` logs what was decided and rejected, and where the code still differs from the design plan.
 - Bug fixes, tooling and docs that don't change behavior can skip OpenSpec.
@@ -28,11 +28,15 @@ Behavior changes go through [OpenSpec](https://github.com/Fission-AI/OpenSpec) (
 src/app/            Expo Router routes only (_layout.tsx, index.tsx). UI, no game rules.
 src/game/           Pure, deterministic game logic. NO React / React Native imports.
   balance.ts        Every tuning number and formula lives here (DEFAULT_BALANCE; functions take an optional Balance for the sim).
+                    Enemy types (name + HP/attack/gold multipliers) and the roster of which type stands at each spot are data here too.
   delve.ts          applySteps(state, steps) -> { state, report }: walking, combat, blackout (resolved in bulk, same result as step by step)
   upgrades.ts       canBuyUpgrade / buyUpgrade (attack, hp, speed)
   prestige.ts       canPrestige / prestige / buyPermanent
-  simulate.ts       seeded pacing simulator (`npm run simulate -- --mean 7000 --days 30`; compare variants with `npm run sweep`)
-  state.ts          initialState, versioned serialize/deserialize (v1 saves migrate)
+  report.ts         the saved "While you walked" card: addToWalkReport (adds up syncs) / dismissWalkReport
+  rng.ts            seeded random numbers (Mulberry32, one uint32 saved as state.rng); nextRandom(state) -> { value, state }
+  simulate.ts       seeded pacing simulator (`npm run simulate -- --mean 7000 --days 30 [--policy no-speed]`; compare variants with
+                    `npm run sweep`, which prints the 45-day targets and a 90-day block per long-run target; `--short` skips it)
+  state.ts          initialState(b, seed), versioned serialize/deserialize(raw, newSeed) (v1-v3 saves migrate)
 src/steps/          Step input
   StepSource.ts     interface (isAvailable, hasPermission, requestPermission, getStepsBetween)
   HealthConnectStepSource.ts   Android implementation (react-native-health-connect)
@@ -46,7 +50,7 @@ src/theme.ts        Colours
 ```
 
 ## Conventions
-- Game logic is pure: no I/O, no `Date.now()`. Pass `now` in. Return new objects and never mutate.
+- Game logic is pure: no I/O, no `Date.now()`, no `Math.random()`. Pass `now` in; draw randomness from `state.rng` with `nextRandom` and keep the new state. Return new objects and never mutate.
 - New balance numbers go in `src/game/balance.ts` as named constants.
 - When the persisted shape changes, bump `STATE_VERSION` and handle migration in `deserialize`.
 - Platform code goes behind an interface (like `StepSource`) with a fake for tests and the web.

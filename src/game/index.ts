@@ -4,4 +4,6 @@ export * from './state';
 export * from './types';
 export * from './upgrades';
 export * from './prestige';
+export * from './report';
+export * from './rng';
 export * from './simulate';

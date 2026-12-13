@@ -21,8 +21,8 @@ export function pendingPrestigePoints(state: GameState, b: Balance = DEFAULT_BAL
 
 /**
  * Return to the surface: gold, gold upgrades and position reset; prestige
- * points are paid for the deepest floor reached. Returns the same state if
- * prestige isn't unlocked yet.
+ * points are paid for the deepest floor reached, and the While-you-walked
+ * card is cleared. Returns the same state if prestige isn't unlocked yet.
  */
 export function prestige(state: GameState, b: Balance = DEFAULT_BALANCE): GameState {
   if (!canPrestige(state, b)) return state;
@@ -37,6 +37,7 @@ export function prestige(state: GameState, b: Balance = DEFAULT_BALANCE): GameSt
     deepestFloor: 1,
     upgrades,
     hp: heroMaxHp(upgrades, state.prestige.upgrades, b),
+    walkReport: null,
     prestige: {
       ...state.prestige,
       points: state.prestige.points + pendingPrestigePoints(state, b),

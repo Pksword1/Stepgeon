@@ -8,6 +8,14 @@
 export type StatKey = 'attack' | 'hp' | 'speed';
 export type PermanentKey = 'might' | 'vigor' | 'stride' | 'greed';
 
+/** A kind of enemy: multipliers on the floor's base enemy HP, attack and gold. */
+export interface EnemyType {
+  name: string;
+  hp: number;
+  attack: number;
+  gold: number;
+}
+
 export interface Balance {
   /** Hero stats before any upgrade. */
   heroAttack: number;
@@ -33,6 +41,10 @@ export interface Balance {
   enemyAttackGrowth: number;
   enemyBaseGold: number;
   enemyGoldGrowth: number;
+  /** Every enemy type, by id. */
+  enemyTypes: Readonly<Record<string, EnemyType>>;
+  /** Which enemy type stands at each spot (same order as enemyPositions). The same on every floor for now. */
+  enemyRoster: readonly string[];
 
   /** Deepest floor needed to unlock prestige. */
   prestigeUnlockFloor: number;
@@ -64,6 +76,8 @@ export const DEFAULT_BALANCE: Balance = {
   enemyAttackGrowth: 1.2,
   enemyBaseGold: 4,
   enemyGoldGrowth: 1.2,
+  enemyTypes: { goblin: { name: 'Goblin', hp: 1, attack: 1, gold: 1 } },
+  enemyRoster: ['goblin', 'goblin', 'goblin'],
 
   prestigeUnlockFloor: 10,
   prestigeBasePoints: 3,
@@ -119,16 +133,42 @@ export function enemyPosition(floor: number, index: number, b: Balance = DEFAULT
   return Math.round(floorLength(floor, b) * b.enemyPositions[index]);
 }
 
-export function enemyMaxHp(floor: number, b: Balance = DEFAULT_BALANCE): number {
-  return Math.max(1, Math.round(grow(b.enemyBaseHp, b.enemyHpGrowth, floor - 1)));
+/** The floor's base enemy numbers, before the enemy type's multipliers. */
+export function floorEnemyHp(floor: number, b: Balance = DEFAULT_BALANCE): number {
+  return grow(b.enemyBaseHp, b.enemyHpGrowth, floor - 1);
 }
 
-export function enemyAttack(floor: number, b: Balance = DEFAULT_BALANCE): number {
-  return Math.max(1, Math.round(grow(b.enemyBaseAttack, b.enemyAttackGrowth, floor - 1)));
+export function floorEnemyAttack(floor: number, b: Balance = DEFAULT_BALANCE): number {
+  return grow(b.enemyBaseAttack, b.enemyAttackGrowth, floor - 1);
 }
 
-export function enemyGold(floor: number, perm: PermanentLevels, b: Balance = DEFAULT_BALANCE): number {
-  const raw = grow(b.enemyBaseGold, b.enemyGoldGrowth, floor - 1) * (1 + b.permanentBonus.greed * perm.greed);
+export function floorEnemyGold(floor: number, b: Balance = DEFAULT_BALANCE): number {
+  return grow(b.enemyBaseGold, b.enemyGoldGrowth, floor - 1);
+}
+
+/** Id of the enemy type standing at spot `index` (0-based) on `floor`. */
+export function enemyTypeId(floor: number, index: number, b: Balance = DEFAULT_BALANCE): string {
+  const id = b.enemyRoster[index];
+  if (id === undefined || !(id in b.enemyTypes)) {
+    throw new Error(`No enemy type for floor ${floor} spot ${index}`);
+  }
+  return id;
+}
+
+export function enemyType(floor: number, index: number, b: Balance = DEFAULT_BALANCE): EnemyType {
+  return b.enemyTypes[enemyTypeId(floor, index, b)];
+}
+
+export function enemyMaxHp(floor: number, index: number, b: Balance = DEFAULT_BALANCE): number {
+  return Math.max(1, Math.round(floorEnemyHp(floor, b) * enemyType(floor, index, b).hp));
+}
+
+export function enemyAttack(floor: number, index: number, b: Balance = DEFAULT_BALANCE): number {
+  return Math.max(1, Math.round(floorEnemyAttack(floor, b) * enemyType(floor, index, b).attack));
+}
+
+export function enemyGold(floor: number, index: number, perm: PermanentLevels, b: Balance = DEFAULT_BALANCE): number {
+  const raw = floorEnemyGold(floor, b) * enemyType(floor, index, b).gold * (1 + b.permanentBonus.greed * perm.greed);
   return Math.max(1, Math.round(raw));
 }
 

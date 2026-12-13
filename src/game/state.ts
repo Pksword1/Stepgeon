@@ -1,10 +1,12 @@
 import { DEFAULT_BALANCE, heroMaxHp, type Balance, type PermanentLevels, type StatLevels } from './balance';
-import { STATE_VERSION, type GameState } from './types';
+import { isRngState, seedRng } from './rng';
+import { STATE_VERSION, type GameState, type WalkReport } from './types';
 
 const noStats = (): StatLevels => ({ attack: 0, hp: 0, speed: 0 });
 const noPermanent = (): PermanentLevels => ({ might: 0, vigor: 0, stride: 0, greed: 0 });
 
-export function initialState(b: Balance = DEFAULT_BALANCE): GameState {
+/** A fresh game. `seed` starts its random numbers; the app passes a random one. */
+export function initialState(b: Balance = DEFAULT_BALANCE, seed = 1): GameState {
   const upgrades = noStats();
   const perm = noPermanent();
   return {
@@ -22,6 +24,8 @@ export function initialState(b: Balance = DEFAULT_BALANCE): GameState {
     totalSteps: 0,
     lastSyncAt: null,
     stepLedger: {},
+    rng: seedRng(seed),
+    walkReport: null,
   };
 }
 
@@ -45,6 +49,25 @@ function parseLedger(v: unknown): Record<string, number> | null {
   return out;
 }
 
+const REPORT_FIELDS = [
+  'steps',
+  'fromFloor',
+  'toFloor',
+  'deepestFloor',
+  'floorsCleared',
+  'enemiesDefeated',
+  'goldEarned',
+  'blackouts',
+] as const;
+
+/** A saved card, null for "no card", or undefined when the value is invalid. */
+function parseWalkReport(v: unknown): WalkReport | null | undefined {
+  if (v === null) return null;
+  const fields = intFields(v, REPORT_FIELDS);
+  if (!fields || !isRecord(v) || typeof v.since !== 'string') return undefined;
+  return { ...fields, since: v.since };
+}
+
 function intFields<K extends string>(v: unknown, keys: readonly K[]): Record<K, number> | null {
   if (!isRecord(v)) return null;
   const out = {} as Record<K, number>;
@@ -60,29 +83,36 @@ function intFields<K extends string>(v: unknown, keys: readonly K[]): Record<K, 
  * Boots upgrade). Keep the gold, lifetime steps, sync time and Boots (as Speed);
  * the hero starts the new dungeon from floor 1.
  */
-function migrateV1(d: Record<string, unknown>): GameState | null {
+function migrateV1(d: Record<string, unknown>, newSeed: number): GameState | null {
   const boots = isRecord(d.upgrades) ? d.upgrades.boots : undefined;
   if (!isNonNegInt(d.gold) || !isNonNegInt(d.totalSteps) || !isNonNegInt(boots) || !isSyncAt(d.lastSyncAt)) {
     return null;
   }
-  const s = initialState();
+  const s = initialState(DEFAULT_BALANCE, newSeed);
   const upgrades = { ...s.upgrades, speed: boots };
   return { ...s, gold: d.gold, totalSteps: d.totalSteps, upgrades, lastSyncAt: d.lastSyncAt };
 }
 
 /**
- * Versions 2 and 3 share a shape; version 3 adds the per-day step ledger.
- * A version 2 save starts with an empty ledger, so its next sync counts from
- * lastSyncAt as before and then switches to per-day re-reads.
+ * Versions 2 to 4 share a shape. Version 3 adds the per-day step ledger: a
+ * version 2 save starts with an empty ledger, so its next sync counts from
+ * lastSyncAt as before and then switches to per-day re-reads. Version 4 adds
+ * the random-number state (older saves get `newSeed`) and the saved card
+ * (older saves have none).
  */
-function parseV2orV3(d: Record<string, unknown>): GameState | null {
+function parseV2toV4(d: Record<string, unknown>, newSeed: number): GameState | null {
   const stepLedger = d.version === 2 ? {} : parseLedger(d.stepLedger);
+  const v4 = d.version === 4;
+  const rng = v4 ? d.rng : seedRng(newSeed);
+  const walkReport = v4 ? parseWalkReport(d.walkReport) : null;
   const upgrades = intFields(d.upgrades, ['attack', 'hp', 'speed'] as const);
   const p = d.prestige;
   const permanent = isRecord(p) ? intFields(p.upgrades, ['might', 'vigor', 'stride', 'greed'] as const) : null;
   const records = intFields(d.records, ['deepestFloor', 'blackouts', 'enemiesDefeated'] as const);
   if (
     !stepLedger ||
+    !isRngState(rng) ||
+    walkReport === undefined ||
     !upgrades ||
     !permanent ||
     !records ||
@@ -117,18 +147,30 @@ function parseV2orV3(d: Record<string, unknown>): GameState | null {
     totalSteps: d.totalSteps,
     lastSyncAt: d.lastSyncAt,
     stepLedger,
+    rng,
+    walkReport,
   };
 }
 
-/** Parse saved state; migrates older versions and falls back to a fresh game on invalid data. */
-export function deserialize(raw: string | null | undefined): GameState {
-  if (!raw) return initialState();
+/**
+ * Parse saved state; migrates older versions and falls back to a fresh game on
+ * invalid data. `newSeed` seeds the random numbers of a fresh game or of a save
+ * from before they existed; the app passes a random one.
+ */
+export function deserialize(raw: string | null | undefined, newSeed = 1): GameState {
+  const fresh = () => initialState(DEFAULT_BALANCE, newSeed);
+  if (!raw) return fresh();
   try {
     const d: unknown = JSON.parse(raw);
-    if (!isRecord(d)) return initialState();
-    const parsed = d.version === 1 ? migrateV1(d) : d.version === 2 || d.version === STATE_VERSION ? parseV2orV3(d) : null;
-    return parsed ?? initialState();
+    if (!isRecord(d)) return fresh();
+    const parsed =
+      d.version === 1
+        ? migrateV1(d, newSeed)
+        : d.version === 2 || d.version === 3 || d.version === STATE_VERSION
+          ? parseV2toV4(d, newSeed)
+          : null;
+    return parsed ?? fresh();
   } catch {
-    return initialState();
+    return fresh();
   }
 }

@@ -1,0 +1,72 @@
+import { prestige } from '../prestige';
+import { addToWalkReport, dismissWalkReport, mergeReports } from '../report';
+import { initialState } from '../state';
+import type { DelveReport } from '../types';
+
+const walk = (over: Partial<DelveReport>): DelveReport => ({
+  steps: 0,
+  fromFloor: 1,
+  toFloor: 1,
+  deepestFloor: 1,
+  floorsCleared: 0,
+  enemiesDefeated: 0,
+  goldEarned: 0,
+  blackouts: 0,
+  ...over,
+});
+
+const MORNING = '2026-12-13T08:10:00.000Z';
+const NOON = '2026-12-13T12:00:00.000Z';
+
+describe('While-you-walked card', () => {
+  it('starts a card from a walk with steps, counting from now', () => {
+    const first = walk({ steps: 3000, fromFloor: 2, toFloor: 3, deepestFloor: 3, floorsCleared: 1, enemiesDefeated: 4, goldEarned: 30 });
+    const s = addToWalkReport(initialState(), first, MORNING);
+    expect(s.walkReport).toEqual({ ...first, since: MORNING });
+  });
+
+  it('adds up several opens until dismissed', () => {
+    const a = walk({ steps: 3000, fromFloor: 2, toFloor: 3, deepestFloor: 3, floorsCleared: 1, enemiesDefeated: 4, goldEarned: 30 });
+    const b = walk({ steps: 2000, fromFloor: 3, toFloor: 1, deepestFloor: 4, floorsCleared: 1, enemiesDefeated: 2, goldEarned: 25, blackouts: 1 });
+    const s = addToWalkReport(addToWalkReport(initialState(), a, MORNING), b, NOON);
+    expect(s.walkReport).toEqual({
+      steps: 5000,
+      fromFloor: 2,
+      toFloor: 1,
+      deepestFloor: 4,
+      floorsCleared: 2,
+      enemiesDefeated: 6,
+      goldEarned: 55,
+      blackouts: 1,
+      since: MORNING,
+    });
+  });
+
+  it('keeps the deepest floor of the earlier walk if it was deeper', () => {
+    expect(mergeReports(walk({ deepestFloor: 9 }), walk({ deepestFloor: 4 })).deepestFloor).toBe(9);
+  });
+
+  it('ignores a walk with no steps', () => {
+    const start = initialState();
+    expect(addToWalkReport(start, walk({ steps: 0 }), MORNING)).toBe(start);
+    const withCard = addToWalkReport(start, walk({ steps: 10 }), MORNING);
+    expect(addToWalkReport(withCard, walk({ steps: 0 }), NOON)).toBe(withCard);
+  });
+
+  it('clears on Got it, and the next walk starts a new card', () => {
+    const withCard = addToWalkReport(initialState(), walk({ steps: 3000 }), MORNING);
+    const dismissed = dismissWalkReport(withCard);
+    expect(dismissed.walkReport).toBeNull();
+    expect(addToWalkReport(dismissed, walk({ steps: 500 }), NOON).walkReport).toMatchObject({ steps: 500, since: NOON });
+  });
+
+  it('clears on prestige', () => {
+    const s = addToWalkReport({ ...initialState(), deepestFloor: 10 }, walk({ steps: 3000 }), MORNING);
+    expect(prestige(s).walkReport).toBeNull();
+  });
+
+  it('is not cleared by a prestige that is not unlocked', () => {
+    const s = addToWalkReport(initialState(), walk({ steps: 3000 }), MORNING);
+    expect(prestige(s).walkReport).not.toBeNull();
+  });
+});

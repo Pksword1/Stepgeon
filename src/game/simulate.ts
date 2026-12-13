@@ -1,6 +1,7 @@
-import { DEFAULT_BALANCE, type Balance } from './balance';
-import { applySteps } from './delve';
+import { DEFAULT_BALANCE, enemyPosition, heroSpeed, type Balance, type StatKey } from './balance';
+import { applySteps, blackout } from './delve';
 import { buyPermanent, canBuyPermanent, canPrestige, nextPermanentCost, PERMANENT_KEYS, prestige } from './prestige';
+import { makeRng } from './rng';
 import { initialState } from './state';
 import type { GameState } from './types';
 import { buyUpgrade, canBuyUpgrade, nextUpgradeCost, STAT_KEYS } from './upgrades';
@@ -10,6 +11,9 @@ import { buyUpgrade, canBuyUpgrade, nextUpgradeCost, STAT_KEYS } from './upgrade
  * can be judged by numbers instead of by feel. Pure and deterministic (seeded).
  * Run it with `npm run simulate`.
  */
+
+/** Which gold upgrades the simulated player buys: the cheapest of all three, or never one stat. */
+export type BuyPolicy = 'cheapest' | 'no-attack' | 'no-hp' | 'no-speed';
 
 export interface SimOptions {
   days: number;
@@ -26,6 +30,17 @@ export interface SimOptions {
   prestigeAfterStallDays: number;
   seed: number;
   balance: Balance;
+  buyPolicy: BuyPolicy;
+  /**
+   * Steps are credited in slices of this size to see which floor each step was
+   * spent on. Bulk and step-by-step give the same result, so this changes no
+   * outcome, only what is measured.
+   */
+  sliceSteps: number;
+  /** A step is "dead" when spent this many floors or more below the run's deepest floor. */
+  deadFloorGap: number;
+  /** Days on which to measure the walk back and the distance to floor 1's first enemy. */
+  snapshotDays: number[];
 }
 
 export const DEFAULT_SIM_OPTIONS: SimOptions = {
@@ -38,6 +53,10 @@ export const DEFAULT_SIM_OPTIONS: SimOptions = {
   prestigeAfterStallDays: 1,
   seed: 1,
   balance: DEFAULT_BALANCE,
+  buyPolicy: 'cheapest',
+  sliceSteps: 50,
+  deadFloorGap: 5,
+  snapshotDays: [30, 60, 90],
 };
 
 export interface SimDay {
@@ -53,6 +72,25 @@ export interface SimDay {
   deepestFloor: number;
   levels: string;
   prestigePoints: number;
+  /** A new lifetime deepest floor was reached today. */
+  newRecord: boolean;
+  /** Steps spent today on floors `deadFloorGap` or more below the run's deepest floor. */
+  deadSteps: number;
+}
+
+/** The climb from a prestige back to the unlock floor. */
+export interface SimClimb {
+  prestigeDay: number;
+  unlockDay: number;
+  steps: number;
+}
+
+export interface SimSnapshot {
+  day: number;
+  /** Steps from floor 1 back to the run's deepest floor with full HP, or null if the hero blacks out on the way. */
+  walkBack: number | null;
+  /** Walking steps from the start of floor 1 to its first enemy. */
+  firstEnemySteps: number;
 }
 
 export interface SimSummary {
@@ -63,19 +101,15 @@ export interface SimSummary {
   firstBlackoutDay: number | null;
   /** Share of app opens with 1,000+ steps that beat at least one enemy. */
   rewardingOpenRate: number;
+  /** Deepest floor of each finished prestige run, in order. */
+  runDepths: number[];
+  climbs: SimClimb[];
+  snapshots: SimSnapshot[];
+  /** Days on which a new lifetime deepest floor was reached. */
+  recordDays: number[];
+  totalSteps: number;
+  deadSteps: number;
   final: GameState;
-}
-
-/** Mulberry32: tiny seeded PRNG so runs are reproducible. */
-export function makeRng(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 function gaussian(rng: () => number): number {
@@ -97,12 +131,20 @@ export function generateDailySteps(opts: SimOptions): number[] {
   return out;
 }
 
-/** An eager player: keep buying the cheapest gold upgrade until broke. */
-function spendGold(state: GameState, b: Balance): { state: GameState; bought: number } {
+const POLICY_SKIPS: Record<BuyPolicy, StatKey | null> = {
+  cheapest: null,
+  'no-attack': 'attack',
+  'no-hp': 'hp',
+  'no-speed': 'speed',
+};
+
+/** An eager player: keep buying the cheapest gold upgrade the policy allows until broke. */
+function spendGold(state: GameState, b: Balance, policy: BuyPolicy = 'cheapest'): { state: GameState; bought: number } {
+  const skip = POLICY_SKIPS[policy];
   let s = state;
   let bought = 0;
   for (;;) {
-    const affordable = STAT_KEYS.filter((k) => canBuyUpgrade(s, k, b));
+    const affordable = STAT_KEYS.filter((k) => k !== skip && canBuyUpgrade(s, k, b));
     if (affordable.length === 0) return { state: s, bought };
     const cheapest = affordable.reduce((a, k) => (nextUpgradeCost(s, k, b) < nextUpgradeCost(s, a, b) ? k : a));
     s = buyUpgrade(s, cheapest, b);
@@ -133,6 +175,14 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
   let rewardingOpens = 0;
   let bestThisCycle = 1;
   let stallDays = 0;
+  const runDepths: number[] = [];
+  const climbs: SimClimb[] = [];
+  const snapshots: SimSnapshot[] = [];
+  const recordDays: number[] = [];
+  let totalSteps = 0;
+  let deadSteps = 0;
+  let climbFrom: { day: number; steps: number } | null = null;
+  const slice = Math.max(1, Math.floor(opts.sliceSteps));
 
   daily.forEach((steps, i) => {
     const day = i + 1;
@@ -141,27 +191,48 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
     let blackouts = 0;
     let upgradesBought = 0;
     let prestiged = false;
+    let dayDead = 0;
+    const recordBefore = s.records.deepestFloor;
 
     let given = 0;
     opts.openSplits.forEach((share, j) => {
       const last = j === opts.openSplits.length - 1;
       const chunk = last ? steps - given : Math.round(steps * share);
       given += chunk;
-      const { state, report } = applySteps(s, chunk, b);
-      s = state;
-      enemiesDefeated += report.enemiesDefeated;
-      goldEarned += report.goldEarned;
-      blackouts += report.blackouts;
+      let openKills = 0;
+      for (let done = 0; done < chunk; ) {
+        const n = Math.min(slice, chunk - done);
+        if (s.floor <= s.deepestFloor - opts.deadFloorGap) dayDead += n;
+        const { state, report } = applySteps(s, n, b);
+        s = state;
+        done += n;
+        openKills += report.enemiesDefeated;
+        goldEarned += report.goldEarned;
+        blackouts += report.blackouts;
+        if (climbFrom) {
+          climbFrom.steps += n;
+          if (canPrestige(s, b)) {
+            climbs.push({ prestigeDay: climbFrom.day, unlockDay: day, steps: climbFrom.steps });
+            climbFrom = null;
+          }
+        }
+      }
+      enemiesDefeated += openKills;
       if (chunk >= 1000) {
         bigOpens += 1;
-        if (report.enemiesDefeated > 0) rewardingOpens += 1;
+        if (openKills > 0) rewardingOpens += 1;
       }
       if (canPrestige(s, b) && unlockDays.length === prestigeDays.length) unlockDays.push(day);
-      const spent = spendGold(s, b);
+      const spent = spendGold(s, b, opts.buyPolicy);
       s = spent.state;
       upgradesBought += spent.bought;
     });
 
+    totalSteps += steps;
+    deadSteps += dayDead;
+    const newRecord = s.records.deepestFloor > recordBefore;
+    if (newRecord) recordDays.push(day);
+    if (opts.snapshotDays.includes(day)) snapshots.push(snapshot(s, day, b));
     if (blackouts > 0 && firstBlackoutDay === null) firstBlackoutDay = day;
     if (s.deepestFloor > bestThisCycle) {
       bestThisCycle = s.deepestFloor;
@@ -171,8 +242,10 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
     }
     const deepestFloor = s.deepestFloor;
     if (canPrestige(s, b) && stallDays >= opts.prestigeAfterStallDays) {
+      runDepths.push(s.deepestFloor);
       s = spendPoints(prestige(s, b), b);
-      s = spendGold(s, b).state;
+      s = spendGold(s, b, opts.buyPolicy).state;
+      climbFrom = { day, steps: 0 };
       prestigeDays.push(day);
       prestiged = true;
       bestThisCycle = 1;
@@ -191,6 +264,8 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
       deepestFloor,
       levels: `${s.upgrades.attack}/${s.upgrades.hp}/${s.upgrades.speed}`,
       prestigePoints: s.prestige.points,
+      newRecord,
+      deadSteps: dayDead,
     });
   });
 
@@ -200,7 +275,67 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
     prestigeDays,
     firstBlackoutDay,
     rewardingOpenRate: bigOpens === 0 ? 0 : rewardingOpens / bigOpens,
+    runDepths,
+    climbs,
+    snapshots,
+    recordDays,
+    totalSteps,
+    deadSteps,
     final: s,
   };
+}
+
+/** Walk-back and first-enemy distance for the state at the end of `day`. */
+function snapshot(state: GameState, day: number, b: Balance): SimSnapshot {
+  const speed = heroSpeed(state.upgrades, state.prestige.upgrades, b);
+  return {
+    day,
+    walkBack: walkBackSteps(state, b),
+    firstEnemySteps: Math.ceil(enemyPosition(1, 0, b) / speed - 1e-9),
+  };
+}
+
+/**
+ * Steps to get from the start of floor 1 back to the start of the run's
+ * deepest floor, as after a blackout (full HP, today's stats, no purchases on
+ * the way). Null if the hero blacks out on the way or it takes over `cap` steps.
+ */
+export function walkBackSteps(state: GameState, b: Balance = DEFAULT_BALANCE, cap = 200_000): number | null {
+  const target = state.deepestFloor;
+  let s = blackout(state, b);
+  let steps = 0;
+  // Big strides first, then single steps, so the count is exact but cheap.
+  for (const stride of [1000, 100, 10, 1]) {
+    for (;;) {
+      if (s.floor >= target) return steps;
+      if (steps + stride > cap) break;
+      const { state: next, report } = applySteps(s, stride, b);
+      if (report.blackouts > 0 || next.floor >= target) {
+        if (stride === 1) return report.blackouts > 0 ? null : steps + 1;
+        break;
+      }
+      s = next;
+      steps += stride;
+    }
+  }
+  return s.floor >= target ? steps : null;
+}
+
+/** Longest run of days in [from, to] with no new lifetime deepest floor. */
+export function longestRecordGap(recordDays: readonly number[], from: number, to: number): number {
+  const records = new Set(recordDays);
+  let best = 0;
+  let run = 0;
+  for (let d = from; d <= to; d++) {
+    run = records.has(d) ? 0 : run + 1;
+    best = Math.max(best, run);
+  }
+  return best;
+}
+
+/** Average extra depth of each finished run over the one before it (null with fewer than 2 runs). */
+export function depthPerRun(runDepths: readonly number[]): number | null {
+  if (runDepths.length < 2) return null;
+  return (runDepths[runDepths.length - 1] - runDepths[0]) / (runDepths.length - 1);
 }
 
