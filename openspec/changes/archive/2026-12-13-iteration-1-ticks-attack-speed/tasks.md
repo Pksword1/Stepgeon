@@ -19,7 +19,7 @@
 - [x] 4.1 Run `npm run sweep` on main and on this branch and record both for 3,500, 7,000 and 12,000 steps in `sweep.md`
 - [x] 4.2 Confirm which pacing targets hold and which still miss; the pacing spec's "currently" numbers are updated in this change if they moved
 - [x] 4.3 Merge to main (EAS Update to the development channel; no native change) and playtest in the Android emulator: credit a few walks' worth of steps with Health Connect Toolbox, and check that the enemy line shows the right type and swing, that an Ogre hits in bursts, and that the card still adds up
-- [ ] 4.4 Write a short playtest note in this change (Sam ticks the playtest)
+- [x] 4.4 Write a short playtest note in this change (Sam ticks the playtest)
 - [x] 4.5 `npm run check` passes
 
 Notes: 3.1 used floor 1 = 900 units instead of 850 (3,500-step first floor 10 moved from day 9.8 to 10.2); numbers in `sweep.md`. 2.2 checked in the web preview with 12 × 1,000 fake steps: the floor line shows the next enemy ("next: Ogre"), the card adds up, and a blackout sends the hero back to floor 1. The preview also found a crash on main: after a floor's last enemy, the main screen looked up a fourth enemy and threw. Fixed here (the enemy is only looked up during a fight).

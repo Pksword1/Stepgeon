@@ -36,7 +36,7 @@ src/game/           Pure, deterministic game logic. NO React / React Native impo
   rng.ts            seeded random numbers (Mulberry32, one uint32 saved as state.rng); nextRandom(state) -> { value, state }
   simulate.ts       seeded pacing simulator (`npm run simulate -- --mean 7000 --days 30 [--policy no-speed]`; compare variants with
                     `npm run sweep`, which prints the 45-day targets and a 90-day block per long-run target; `--short` skips it)
-  state.ts          initialState(b, seed), versioned serialize/deserialize(raw, newSeed) (v1-v3 saves migrate)
+  state.ts          initialState(b, seed), versioned serialize/deserialize(raw, newSeed) (v1-v4 saves migrate)
 src/steps/          Step input
   StepSource.ts     interface (isAvailable, hasPermission, requestPermission, getStepsBetween)
   HealthConnectStepSource.ts   Android implementation (react-native-health-connect)

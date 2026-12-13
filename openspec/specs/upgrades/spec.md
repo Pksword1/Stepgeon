@@ -7,7 +7,7 @@ Lets the player spend gold on the hero's three stats (Attack, HP, Speed) between
 ## Requirements
 
 ### Requirement: Three gold upgrades
-The player SHALL be able to buy levels of Attack (damage per combat round), HP (maximum health) and Speed (distance per walking step) with gold. Each level multiplies the stat (currently +15% Attack, +15% HP, +10% Speed per level, compounding), on top of permanent upgrade bonuses.
+The player SHALL be able to buy levels of Attack (damage per hero swing), HP (maximum health) and Speed (floor units walked per tick) with gold. Each level multiplies the stat (currently +15% Attack, +15% HP, +29% Speed per level, compounding), on top of permanent upgrade bonuses.
 
 #### Scenario: Buying Attack
 - **GIVEN** the hero has Attack 5 at level 0 and enough gold
@@ -42,4 +42,4 @@ Attack and maximum HP SHALL always be at least 1 after rounding. Speed MAY be fr
 
 #### Scenario: Fractional speed
 - **WHEN** the player buys one Speed level from 1.0
-- **THEN** Speed is 1.1 and the hero moves 1.1 units per walking step
+- **THEN** Speed is 1.29 and the hero moves 1.29 units per walking tick

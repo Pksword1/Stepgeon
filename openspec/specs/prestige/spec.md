@@ -20,11 +20,11 @@ Prestige SHALL be available once the deepest floor reached in the current cycle 
 - **THEN** it is available, because the deepest floor this cycle is still 10
 
 ### Requirement: Points scale with depth
-A prestige SHALL pay prestige points that grow with the deepest floor reached this cycle, so going deeper before prestiging pays more (currently floor(3 × 1.4^(deepest − 10)): 3 points at floor 10, 16 at floor 15).
+A prestige SHALL pay prestige points that grow with the deepest floor reached this cycle, so going deeper before prestiging pays more (currently floor(4 × 1.4^(deepest − 10)): 4 points at floor 10, 21 at floor 15).
 
 #### Scenario: Deeper pays more
 - **WHEN** comparing a prestige at deepest floor 10 with one at deepest floor 15
-- **THEN** they pay 3 and 16 points
+- **THEN** they pay 4 and 21 points
 
 ### Requirement: What a prestige resets
 A prestige SHALL reset gold to 0, gold upgrades to level 0, the hero to the start of floor 1 with full HP, and the cycle's deepest floor to 1. It SHALL keep prestige points, permanent upgrades, the prestige count and lifetime records. The app asks the player to tap twice to confirm.
