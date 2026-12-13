@@ -4,6 +4,9 @@ Short record of what was chosen and what was rejected, so settled questions stay
 
 ## Decided
 
+- 2026-12-13 (iteration 1, archived): Each step is a tick. The hero swings every tick (bare hands); enemy types swing on their own interval counted from the fight's first tick: Rat every tick, Goblin every 2nd, Ogre every 4th. Same-tick swings land together, so the mutual knockout rule is unchanged. Floors cycle three line-ups (Rat-Goblin-Rat, Goblin-Rat-Goblin, Rat-Goblin-Ogre). The fight's tick count is saved (save v5).
+- 2026-12-13 (iteration 1): Sam approved the retune with Speed +29% per level instead of the research's +20%, which left the day-60 walk back near 3,000 steps. Floors grow 20% each and start at 900 units (850 in the proposal; 900 keeps the 3,500-step first floor 10 on day 10.2). Prestige pays 4 × 1.4^(deepest − 10). Dead steps fell from 51% to 34% and the walk back from 1,888 to 974 steps.
+- 2026-12-13 (iteration 1): Emulator playtest passed (swing timing on screen matched by hand, Speed +29% in the shop, no crash after a floor's last enemy). Sam signed it off.
 - 2026-12-13 (iteration 0, archived): The "While you walked" card is saved and adds up every sync with steps until the player taps Got it (Sam chose this over a daily reset). Prestige also clears it.
 - 2026-12-13 (iteration 0): Random numbers are one Mulberry32 state saved in the game; seeds come from outside the game logic (a random seed per new game or migrated save). Enemies come from enemy types in balance data; the only type so far is the Goblin at ×1.
 - 2026-12-13 (iteration 0): Emulator playtest passed (card adds up, survives a restart, Got it clears it). Sam signed it off.
@@ -50,7 +53,8 @@ These are open, not decided. The specs describe what the code does today.
 - **Clock running backwards.** The plan says the last sync time never moves back. The code ignores a last sync time in the future, but saves `now` as the new last sync time even if it is earlier than the old one.
 - **30-day limit vs "steps are never lost".** Steps older than 30 days before a sync are not credited (Health Connect's default history limit).
 - **"First open after a walk: 2+ floors and first upgrades bought"** is a plan target that the sweep does not measure yet.
-- **Pacing targets main misses (as of iteration 0):** record cadence, depth per run at 3,500 steps, climb back, dead-step share, day-60 walk-back and walker spread at floor 15. Numbers in `changes/archive/2026-12-13-iteration-0-foundations/sweep.md`. Planned fixes: iteration 1 (floor and Speed growth) and iteration 3 (run-wide multipliers).
+- **Pacing targets main misses (as of iteration 1):** record cadence (31 days, baseline only), climb back (0.55 days) and walker spread at floor 15 (4.1×). Iteration 1 fixed depth per run, dead-step share and walk-back. Numbers in `changes/archive/2026-12-13-iteration-1-ticks-attack-speed/sweep.md`. Planned fixes: iteration 3 (run-wide multipliers) and 7 (head starts).
 - **Card wording after a blackout (from the iteration 0 playtest).** A walk that blacks out without clearing a floor says "Pressed on along the corridor"; something like "Blacked out on floor 4, back to floor 1" would be clearer. Fix in a later iteration.
+- **Card after a walk that ends mid-fight (from the iteration 1 playtest).** The card says only "Pressed on along the corridor"; something like "Fighting a Goblin on floor 3" would be clearer. Fix with the blackout wording.
 - **Card "since" time (from the iteration 0 playtest).** It shows the first app open that found new steps, not when the walk started, which reads oddly for a morning walk opened at noon. Revisit in a later iteration.
 - **Main screen** is text and a progress bar, not the over-the-shoulder placeholder view in the plan.

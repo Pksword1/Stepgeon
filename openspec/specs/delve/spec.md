@@ -7,7 +7,7 @@ Turns the player's real-world steps into dungeon progress: the hero walks linear
 ## Requirements
 
 ### Requirement: Each step is one action
-Every credited real-world step SHALL be exactly one action for the hero: a walking step when no enemy blocks the way, or one round of combat while an enemy does. Steps are applied in order and none are skipped or carried over unused.
+Every credited real-world step SHALL be one tick of game time, and each tick SHALL be exactly one action for the hero: a walking tick when no enemy blocks the way, or one tick of combat while an enemy does. Distance on a floor is measured in floor units, and Speed is the number of units the hero walks per tick. Steps are applied in order and none are skipped or carried over unused.
 
 #### Scenario: Walking step
 - **GIVEN** the hero is walking with Speed 1.0 at distance 100 of floor 1
@@ -17,7 +17,7 @@ Every credited real-world step SHALL be exactly one action for the hero: a walki
 #### Scenario: Combat step
 - **GIVEN** the hero is fighting an enemy
 - **WHEN** 1 step is credited
-- **THEN** one round of combat is resolved and the hero does not move
+- **THEN** one tick of combat passes and the hero does not move
 
 #### Scenario: Invalid step counts
 - **WHEN** zero, negative, fractional or non-numeric steps are credited
@@ -28,7 +28,7 @@ Each floor SHALL be a straight corridor whose length grows with depth, with the 
 
 #### Scenario: Floors get longer
 - **WHEN** comparing floor 1 with floor 10
-- **THEN** floor 10 is longer (currently 600 units on floor 1, growing 5% per floor)
+- **THEN** floor 10 is longer (currently 900 units on floor 1, growing 20% per floor, so floor 10 is about 4,640 units)
 
 #### Scenario: Clearing a floor
 - **GIVEN** the hero has beaten every enemy on floor 3
@@ -43,13 +43,30 @@ When the hero walks onto an enemy's spot, the hero SHALL stop there and fight it
 - **WHEN** 15 steps are credited
 - **THEN** the hero walks 10 steps to the enemy's spot and the other 5 steps are combat rounds
 
-### Requirement: Combat rounds are simultaneous
-In each combat round the hero SHALL deal Attack damage to the enemy and the enemy SHALL deal its attack damage to the hero at the same time. Enemy HP, attack and gold all grow with floor depth.
+### Requirement: Swings follow each fighter's swing interval
+In a fight the hero SHALL swing every N ticks (N = 1 with bare hands) and the enemy every M ticks, M being its type's swing interval, counted from the fight's first tick (interval 4: the 4th, 8th, 12th tick …). A hero swing deals Attack damage; an enemy swing deals its hit damage. Swings on the same tick land together. A fight split across syncs plays out exactly as one. Enemy HP, hit damage and gold grow with floor depth.
 
 #### Scenario: Exchanging blows
-- **GIVEN** the hero has Attack 5 and 100 HP and faces a floor 1 enemy with 10 HP and attack 2
+- **GIVEN** the hero has Attack 5 and 100 HP and faces an enemy with 10 HP that hits for 2 every tick
 - **WHEN** 1 step is credited
 - **THEN** the enemy has 5 HP and the hero has 98 HP
+
+#### Scenario: A slow enemy swings late
+- **GIVEN** the hero has Attack 5 and 100 HP and faces an enemy with 30 HP that hits for 14 every 4 ticks
+- **WHEN** 3 steps are credited
+- **THEN** the enemy has 15 HP and the hero still has 100 HP
+- **WHEN** 1 more step is credited
+- **THEN** the enemy has 10 HP and the hero has 86 HP
+
+#### Scenario: A fight split across syncs
+- **GIVEN** a fight against an enemy that swings every 4 ticks has lasted 3 ticks
+- **WHEN** the app is closed and reopened and 1 step is credited
+- **THEN** the enemy swings on that step, the fight's 4th tick
+
+#### Scenario: Killing a slow enemy before it swings
+- **GIVEN** the hero has Attack 20 and faces an enemy with 30 HP that swings every 4 ticks
+- **WHEN** 2 steps are credited
+- **THEN** the enemy is defeated and the hero took no damage
 
 ### Requirement: Beating an enemy pays gold
 When an enemy's HP reaches 0, the hero SHALL earn that enemy's gold (boosted by the Greed permanent upgrade) and continue walking with the next step.
@@ -96,17 +113,34 @@ The game SHALL keep lifetime records that never reset, not even on prestige: dee
 - **THEN** the record deepest floor is still 14
 
 ### Requirement: Enemies come from enemy types
-Every enemy SHALL be an instance of an enemy type. A type has a name and multipliers on the floor's enemy HP, attack and gold. Each floor SHALL say which type stands at each enemy spot. Today there is one type, the Goblin, with every multiplier at 1, standing at every spot on every floor, so enemy numbers are exactly the floor's numbers.
+Every enemy SHALL be an instance of an enemy type. A type has a name, multipliers on the floor's base enemy HP, hit damage and gold, and a swing interval in ticks. Floors SHALL cycle through a fixed list of line-ups, each naming the type at every enemy spot. Today there are three types and three line-ups:
+
+| Type | HP | Hit | Gold | Swings |
+| --- | --- | --- | --- | --- |
+| Rat | ×0.6 | ×0.5 | ×0.6 | every tick |
+| Goblin | ×1 | ×2 | ×1 | every 2nd tick |
+| Ogre | ×2.2 | ×5 | ×2.5 | every 4th tick |
+
+Line-ups: floors 1, 4, 7 … have Rat, Goblin, Rat; floors 2, 5, 8 … have Goblin, Rat, Goblin; floors 3, 6, 9 … have Rat, Goblin, Ogre.
+
+#### Scenario: Floor 1's first enemy
+- **GIVEN** the floor 1 base enemy has 10 HP, hits for 2 and pays 4 gold
+- **WHEN** the hero meets the first enemy on floor 1
+- **THEN** it is a Rat with 6 HP that hits for 1 every tick and pays 2 gold
 
 #### Scenario: Goblin matches today's enemy
-- **GIVEN** the only enemy type is the Goblin at ×1 HP, ×1 attack and ×1 gold
-- **WHEN** the hero meets the first enemy on floor 1
-- **THEN** it is a Goblin with 10 HP and attack 2 that pays 4 gold, the same as before enemy types existed
+- **GIVEN** the floor 1 base enemy has 10 HP, hits for 2 and pays 4 gold
+- **WHEN** the hero meets the Goblin in the middle of floor 1
+- **THEN** it has 10 HP and pays 4 gold like today's enemy, and hits for 4 every 2nd tick: the same damage over a fight, in bigger hits
+
+#### Scenario: Every third floor ends with an Ogre
+- **WHEN** the hero meets the last enemy on floor 3
+- **THEN** it is an Ogre with 2.2 times the floor's base HP, hitting for 5 times the base hit every 4th tick
 
 #### Scenario: A type scales the floor's numbers
-- **GIVEN** an enemy type with ×2 HP, ×0.5 attack and ×3 gold (a test type, not in the game)
-- **WHEN** it stands on a floor where the base enemy has 20 HP, attack 4 and 6 gold
-- **THEN** it has 40 HP, attack 2 and pays 18 gold (each rounded, never below 1)
+- **GIVEN** an enemy type with ×2 HP, ×0.5 hit and ×3 gold (a test type, not in the game)
+- **WHEN** it stands on a floor where the base enemy has 20 HP, hits for 4 and pays 6 gold
+- **THEN** it has 40 HP, hits for 2 and pays 18 gold (each rounded, never below 1)
 
 ### Requirement: Each walk produces a report
 Each batch of credited steps SHALL produce a report of what happened: steps, starting and ending floor, deepest floor reached, floors cleared, enemies defeated, gold earned and blackouts.

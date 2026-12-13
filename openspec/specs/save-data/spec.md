@@ -15,7 +15,7 @@ The game state SHALL be saved on the device after every change: each sync, purch
 - **THEN** the upgrade is still there
 
 ### Requirement: Saves are versioned and migrated
-Each save SHALL carry a version number. A save from an older version SHALL be migrated to the current shape when loaded, keeping as much progress as the new rules allow. The current version is 4, which adds the While-you-walked card and the random-number state.
+Each save SHALL carry a version number. A save from an older version SHALL be migrated to the current shape when loaded, keeping as much progress as the new rules allow. The current version is 5, which adds the current fight's tick count.
 
 #### Scenario: Save from the first prototype
 - **GIVEN** a version 1 save from the old progress-points loop
@@ -31,6 +31,11 @@ Each save SHALL carry a version number. A save from an older version SHALL be mi
 - **GIVEN** a version 2 or 3 save
 - **WHEN** it is loaded
 - **THEN** all progress is kept, there is no card, and the save gets a new random seed
+
+#### Scenario: Save from before swing timers
+- **GIVEN** a version 2, 3 or 4 save with the hero in the middle of a fight
+- **WHEN** it is loaded
+- **THEN** all progress is kept, the enemy keeps its HP, and the fight's tick count starts at 0
 
 ### Requirement: Bad saves start a fresh game
 A missing, unreadable, invalid or unknown-version save SHALL load as a fresh game instead of crashing.
