@@ -122,6 +122,40 @@ describe('replay', () => {
     expect(plan.items.map((i) => i.kind)).toEqual(['walk']);
   });
 
+  it('names a skipped blackout instead of "Floor 4 → 1"', () => {
+    const segs: Segment[] = [];
+    for (let f = 3; f < 5; f++) {
+      segs.push({ kind: 'walk', floor: f, steps: 300, enemyAhead: null, stepsLeft: 0 }, { kind: 'stairs', toFloor: f + 1 });
+    }
+    segs.push(
+      { kind: 'fight', floor: 5, enemy: 'ogre', ticks: 9, startTick: 0, heroSwing: 1, enemySwing: 4, outcome: 'lost' },
+      { kind: 'blackout' },
+    );
+    for (let i = 0; i < 6; i++) segs.push({ kind: 'walk', floor: 1, steps: 300, enemyAhead: null, stepsLeft: 0 });
+    const plan = planReplay(tl(segs), START, 0);
+    expect(plan.items[0]).toMatchObject({ kind: 'fade', label: 'Blacked out on floor 5' });
+
+    segs.push({ kind: 'stairs', toFloor: 2 });
+    for (let i = 0; i < 6; i++) segs.push({ kind: 'walk', floor: 2, steps: 300, enemyAhead: null, stepsLeft: 0 });
+    const later = planReplay(tl(segs), START, 0);
+    expect(later.items[0]).toMatchObject({ kind: 'fade', label: 'Blacked out on floor 5 · floor 1 → 2' });
+  });
+
+  it('shows the enemy\'s line while it walks up, before the fight', () => {
+    const plan = planLive(
+      tl([
+        { kind: 'walk', floor: 3, steps: 10, enemyAhead: 'rat', stepsLeft: 0 },
+        { kind: 'fight', floor: 3, enemy: 'rat', ticks: 2, startTick: 0, heroSwing: 1, enemySwing: 1, outcome: 'won' },
+      ]),
+      null,
+      0,
+      START,
+    );
+    expect(sampleView(plan, 0.1, START).label).toBeNull(); // 7.6 blocks away
+    expect(sampleView(plan, 4.9, START).label).toBe('Rat · hits every step');
+    expect(sampleView(plan, 5.2, START).label).toBe('Rat · hits every step');
+  });
+
   it('shows a blackout and lands on floor 1', () => {
     const plan = planReplay(
       tl([
@@ -140,14 +174,16 @@ describe('rest pose', () => {
   it('faces the enemy mid-fight, with its line', () => {
     const s = { ...initialState(), floor: 2, nextEnemy: 0, enemyHp: 5, fightTicks: 1 };
     const pose = restPose(s);
-    expect(pose.enemy).toEqual({ type: 'goblin', at: FIGHT_GAP });
+    expect(pose.enemy).toMatchObject({ type: 'goblin', at: FIGHT_GAP });
     expect(pose.label).toBe('Goblin · hits every 2 steps');
     expect(sampleView(null, 0, pose).enemy?.dist).toBeCloseTo(FIGHT_GAP);
   });
 
   it('places the next enemy by the steps left to it', () => {
     const s = { ...initialState(), distance: 265 }; // floor 1's Rat stands at 270
-    expect(restPose(s).enemy).toEqual({ type: 'rat', at: FIGHT_GAP + 5 * BLOCKS_PER_STEP });
+    expect(restPose(s).enemy).toMatchObject({ type: 'rat', at: FIGHT_GAP + 5 * BLOCKS_PER_STEP });
+    expect(restPose(s).label).toBeNull(); // 4.7 blocks away: not close enough for its line yet
+    expect(restPose({ ...s, distance: 268 }).label).toBe('Rat · hits every step'); // 2.9 blocks away
   });
 
   it('shows no enemy once the floor is cleared', () => {

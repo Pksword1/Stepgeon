@@ -158,7 +158,7 @@ const ENEMY_WIDTH: Record<string, number> = { rat: 0.3, goblin: 0.3, ogre: 0.5 }
 function drawEnemy(canvas: SkCanvas, P: Project, F: number, e: NonNullable<View['enemy']>, time: number) {
   const z = Math.max(0.9, e.dist);
   const s = F / z;
-  const [x, y] = P(0.22, -HB, z);
+  const [x, y] = P(0.12, -HB, z);
   const k = Math.max(0.15, 1 - (z - 1) / 8);
   const flash = Math.min(1, e.flash + e.gone * 0.5);
   const alpha = 1 - e.gone;
@@ -171,6 +171,7 @@ function drawEnemy(canvas: SkCanvas, P: Project, F: number, e: NonNullable<View[
   canvas.translate(x + recoil, y);
   oval(canvas, 0, 0, s * (ENEMY_WIDTH[e.type] ?? 0.3) * 0.6, s * 0.05, fill(`rgba(0,0,0,${0.35 * alpha})`));
   if (e.type === 'rat') {
+    canvas.scale(1.5, 1.5);
     const body = fill(tint([120, 110, 105]));
     oval(canvas, 0, -s * 0.1 + bob, s * 0.2, s * 0.1, body);
     oval(canvas, -s * 0.16, -s * 0.13 + bob, s * 0.09, s * 0.07, body);
@@ -213,7 +214,7 @@ function drawEnemy(canvas: SkCanvas, P: Project, F: number, e: NonNullable<View[
 function drawHero(canvas: SkCanvas, W: number, H: number, v: View) {
   const s = H * 0.44;
   const lunge = v.lunge;
-  const x = W * 0.33 + lunge * s * 0.06;
+  const x = W * 0.27 + lunge * s * 0.06;
   const y = H + s * 0.12 - v.heroBob * s * 0.06 - lunge * s * 0.03;
   const c = (q: RGB) => rgb([q[0] * (1 - v.hurt) + 220 * v.hurt, q[1] * (1 - v.hurt) + 40 * v.hurt, q[2] * (1 - v.hurt) + 40 * v.hurt]);
 
