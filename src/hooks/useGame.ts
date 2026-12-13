@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { createContext, createElement, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
 import {
   buyPermanent as buyPermanentPure,
   buyUpgrade as buyUpgradePure,
   dismissWalkReport,
+  wearItem as wearItemPure,
   prestige as prestigePure,
   type GameState,
   type PermanentKey,
@@ -31,16 +32,18 @@ export interface UseGame {
   prestige: () => void;
   /** "Got it" on the While-you-walked card. */
   dismissReport: () => void;
+  /** Wear an item from the bag (by its id). */
+  wearItem: (id: string) => void;
   requestPermission: () => Promise<void>;
 }
 
 /**
- * Owns the game state on screen: loads it, syncs steps on mount, whenever the
+ * Owns the game state for every screen (one GameProvider in the root layout): loads it, syncs steps on mount, whenever the
  * app returns to the foreground and every LIVE_SYNC_MS while it stays there,
  * and persists every change. Each sync that credits steps becomes a playback
  * for the corridor view.
  */
-export function useGame(): UseGame {
+function useGameState(): UseGame {
   const source = getStepSource();
   const [state, setState] = useState<GameState | null>(null);
   const [status, setStatus] = useState<SyncStatus | 'loading'>('loading');
@@ -116,11 +119,38 @@ export function useGame(): UseGame {
   const buyPermanent = useCallback((key: PermanentKey) => apply((s) => buyPermanentPure(s, key)), [apply]);
   const prestige = useCallback(() => apply((s) => prestigePure(s)), [apply]);
   const dismissReport = useCallback(() => apply(dismissWalkReport), [apply]);
+  const wearItem = useCallback((id: string) => apply((s) => wearItemPure(s, id)), [apply]);
 
   const requestPermission = useCallback(async () => {
     await source.requestPermission();
     await sync();
   }, [source, sync]);
 
-  return { state, status, source, playback, sync, buyUpgrade, buyPermanent, prestige, dismissReport, requestPermission };
+  return {
+    state,
+    status,
+    source,
+    playback,
+    sync,
+    buyUpgrade,
+    buyPermanent,
+    prestige,
+    dismissReport,
+    wearItem,
+    requestPermission,
+  };
+}
+
+const GameContext = createContext<UseGame | null>(null);
+
+/** Holds the one game for all screens: loads, syncs and saves it. */
+export function GameProvider({ children }: { children: ReactNode }) {
+  return createElement(GameContext.Provider, { value: useGameState() }, children);
+}
+
+/** The game, from the GameProvider in the root layout. */
+export function useGame(): UseGame {
+  const game = useContext(GameContext);
+  if (!game) throw new Error('useGame needs a GameProvider');
+  return game;
 }

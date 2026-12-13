@@ -8,9 +8,9 @@ MVP line (Sam, 2026-12-13): every iteration below, 0 to 9 plus V1 to V3. Iterati
 | --- | --- | --- | --- | --- |
 | 0 | Foundations (no gameplay change). **Done 2026-12-13** (PR 7, archived) | S | none | Save the "While you walked" card and add up several opens; seeded RNG in the save; enemy stats as data (one type matching today's numbers); the pacing targets below added to `specs/pacing/spec.md`; sim gets a 90-day option, alternative buy policies, a column per target, and walk-back steps plus distance to floor 1's first enemy on days 30/60/90 |
 | 1 | Ticks and attack speed. **Done 2026-12-13** (PR 11, archived) | M | 0 | Step = tick, distance = floor unit (spec wording); proposed retune of floor growth and Speed growth (about +20% each, see below); hero and enemy swing every N ticks; 2 to 3 enemy types per floor; same-tick order rule |
-| 2 | Gear slots, armor, dodge, crit | M to L | 1 | Character screen: weapon, head, body, feet. Fixed-stat items (never rolled). Flat armor (no minimum hit: enough armor fully blocks weak enemies), dodge, crit from gear only, seeded per swing. Enemies get small amounts. Items from a fixed end-of-floor chest. Gear resets on prestige |
+| 2 | Gear drops, armor, dodge, crit | M to L | 1 | Character (Gear) screen: weapon, head, body, feet. Fixed-stat items (never rolled). Beaten enemies drop an item by chance from the floor's tier pool (no duplicates); better tiers go on by themselves. Flat armor (no minimum hit), dodge, crit from gear only, seeded per swing. Rats dodge, Goblins crit. Gear resets on prestige |
 | 3 | Run-wide prestige multipliers | S | 2 | Permanent upgrades that multiply across all runs. Speed scaling is how re-walking cleared floors gets fast; no auto-skip of harmless floors |
-| 4 | Loot tables and treasure chests | M | 2 | Per-enemy-type drop tables; chests with gold and an item; capped inventory; duplicates sell for gold |
+| 4 | Loot tables and treasure chests | M | 2 | Per-enemy-type drop tables (chances, pools, rarer items) on top of iteration 2's single drop chance; treasure chests with gold and an item; capped inventory; duplicates drop and sell for gold |
 | 5 | Components and crafting | M | 4 | Components drop; recipes (components only, no gold); components reset on prestige |
 | 6 | Set bonuses | S | 2, 5 | Set name on items; 2 and 3 piece bonuses |
 | 7 | Prestige head starts | S | 2, 5 | Start a run with a starter weapon, then a basic armor set, then components |
@@ -32,10 +32,10 @@ From the incremental-game research (https://claude.ai/artifact/MWwJsxdr4LyaN2p2c
 | 4 | Dead-step share over 90 days (steps on floors 5+ below the run's best) | <= 40% | 51% |
 | 5 | Speed pays off: day-60 walk back to the run's best after a blackout | <= 1,000 steps, and fewer on day 90 than day 30 | ~1,800 |
 | 6 | Every stat matters: never buying one stat slows first floor 10 | >= 20% slower | not measured |
-| 7 | Walker spread: 3,500 vs 12,000-step walker, days per milestone | <= 3x | 2.7x |
+| 7 | ~~Walker spread: 3,500 vs 12,000-step walker, days per milestone~~ Dropped 2026-12-13 (Sam: single-player, not a goal) | - | 2.7x |
 
 Balance finding: with floors growing 5% each, more Speed raises the dead-step share (57-61%). Floors ~+20% each with Speed ~+20% a level gives 37% and reaches floor 1's first enemy in one step by day 60, but reaches floor 10 too fast, so it needs a retune. Proposed for iteration 1.
 
-Highest pacing risk: 2 (flat armor with no healing), 3 and 7 (prestige multipliers and head starts shorten every later climb), 4 (gear stacking on upgrades).
+Highest pacing risk: 2 (flat armor with no healing), 3 (prestige multipliers and head starts shorten every later climb), 4 (gear stacking on upgrades).
 
 After the MVP: random events (banes and boons: traps, healing fountains), healing (regeneration, healing armor, lifesteal procs), selling or salvaging from the inventory, gold costs for crafting.

@@ -1,4 +1,5 @@
-import { DEFAULT_BALANCE, enemyPosition, heroSpeed, type Balance, type StatKey } from './balance';
+import { DEFAULT_BALANCE, enemyAttack, enemyPosition, heroSpeed, type Balance, type StatKey } from './balance';
+import { floorTier, gearStats, itemId, noEquipment, type Equipment } from './gear';
 import { applySteps, blackout } from './delve';
 import { buyPermanent, canBuyPermanent, canPrestige, nextPermanentCost, PERMANENT_KEYS, prestige } from './prestige';
 import { makeRng } from './rng';
@@ -101,6 +102,10 @@ export interface SimSummary {
   firstBlackoutDay: number | null;
   /** Share of app opens with 1,000+ steps that beat at least one enemy. */
   rewardingOpenRate: number;
+  /** Share of app opens with 1,000+ steps that found at least one item (days 1-7). */
+  firstWeekItemOpenRate: number;
+  /** Items found in days 1-7. */
+  firstWeekItems: number;
   /** Deepest floor of each finished prestige run, in order. */
   runDepths: number[];
   climbs: SimClimb[];
@@ -173,6 +178,9 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
   let firstBlackoutDay: number | null = null;
   let bigOpens = 0;
   let rewardingOpens = 0;
+  let weekOpens = 0;
+  let weekItemOpens = 0;
+  let firstWeekItems = 0;
   let bestThisCycle = 1;
   let stallDays = 0;
   const runDepths: number[] = [];
@@ -200,6 +208,7 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
       const chunk = last ? steps - given : Math.round(steps * share);
       given += chunk;
       let openKills = 0;
+      let openItems = 0;
       for (let done = 0; done < chunk; ) {
         const n = Math.min(slice, chunk - done);
         if (s.floor <= s.deepestFloor - opts.deadFloorGap) dayDead += n;
@@ -207,12 +216,17 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
         s = state;
         done += n;
         openKills += report.enemiesDefeated;
+        openItems += report.itemsFound.length;
         goldEarned += report.goldEarned;
         blackouts += report.blackouts;
         if (climbFrom) {
           climbFrom.steps += n;
           if (canPrestige(s, b)) {
-            climbs.push({ prestigeDay: climbFrom.day, unlockDay: day, steps: climbFrom.steps });
+            climbs.push({
+              prestigeDay: climbFrom.day,
+              unlockDay: day,
+              steps: climbFrom.steps,
+            });
             climbFrom = null;
           }
         }
@@ -221,7 +235,12 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
       if (chunk >= 1000) {
         bigOpens += 1;
         if (openKills > 0) rewardingOpens += 1;
+        if (day <= 7) {
+          weekOpens += 1;
+          if (openItems > 0) weekItemOpens += 1;
+        }
       }
+      if (day <= 7) firstWeekItems += openItems;
       if (canPrestige(s, b) && unlockDays.length === prestigeDays.length) unlockDays.push(day);
       const spent = spendGold(s, b, opts.buyPolicy);
       s = spent.state;
@@ -275,6 +294,8 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
     prestigeDays,
     firstBlackoutDay,
     rewardingOpenRate: bigOpens === 0 ? 0 : rewardingOpens / bigOpens,
+    firstWeekItemOpenRate: weekOpens === 0 ? 0 : weekItemOpens / weekOpens,
+    firstWeekItems,
     runDepths,
     climbs,
     snapshots,
@@ -296,9 +317,10 @@ function snapshot(state: GameState, day: number, b: Balance): SimSnapshot {
 }
 
 /**
- * Steps to get from the start of floor 1 back to the start of the run's
- * deepest floor, as after a blackout (full HP, today's stats, no purchases on
- * the way). Null if the hero blacks out on the way or it takes over `cap` steps.
+ * Steps to get from the start of floor 1 back to the run's frontier, as after a
+ * blackout (full HP, today's stats and gear, no purchases on the way): the
+ * start of the run's deepest floor, or the step where the hero blacks out on
+ * the way if that comes first. Null if it takes over `cap` steps.
  */
 export function walkBackSteps(state: GameState, b: Balance = DEFAULT_BALANCE, cap = 200_000): number | null {
   const target = state.deepestFloor;
@@ -311,7 +333,7 @@ export function walkBackSteps(state: GameState, b: Balance = DEFAULT_BALANCE, ca
       if (steps + stride > cap) break;
       const { state: next, report } = applySteps(s, stride, b);
       if (report.blackouts > 0 || next.floor >= target) {
-        if (stride === 1) return report.blackouts > 0 ? null : steps + 1;
+        if (stride === 1) return steps + 1;
         break;
       }
       s = next;
@@ -339,3 +361,40 @@ export function depthPerRun(runDepths: readonly number[]): number | null {
   return (runDepths[runDepths.length - 1] - runDepths[0]) / (runDepths.length - 1);
 }
 
+export interface ArmorReach {
+  /** The floor the hero is on, wearing the best armor that drops there (a full set of the floor's tier). */
+  floor: number;
+  armor: number;
+  /** Deepest floor with an enemy that armor fully blocks (0: none). */
+  blockedTo: number;
+}
+
+/**
+ * How deep armor makes enemies harmless: for each floor from 1 to `maxFloor`,
+ * the deepest floor whose weakest enemy hits for no more than a full set of
+ * the floor's tier of armor. Pacing wants blockedTo - floor <= 2.
+ */
+export function armorReach(b: Balance = DEFAULT_BALANCE, maxFloor = 40): ArmorReach[] {
+  const out: ArmorReach[] = [];
+  const armorKinds = Object.entries(b.gear.kinds).filter(([, k]) => k.slot !== 'weapon');
+  for (let floor = 1; floor <= maxFloor; floor++) {
+    const tier = floorTier(floor, b);
+    let eq: Equipment = noEquipment();
+    // The strongest piece of the tier for each slot.
+    for (const [id, k] of armorKinds) {
+      const prev = eq[k.slot];
+      const better = prev === null || gearStats({ ...noEquipment(), [k.slot]: itemId(id, tier) }, b).armor > gearStats({ ...noEquipment(), [k.slot]: prev }, b).armor;
+      if (better) eq = { ...eq, [k.slot]: itemId(id, tier) };
+    }
+    const armor = gearStats(eq, b).armor;
+    let blockedTo = 0;
+    // Enemy hits only grow with depth, so look until a whole floor hits harder than the armor.
+    for (let f = 1; f <= maxFloor * 2; f++) {
+      const hits = b.enemyPositions.map((_, i) => enemyAttack(f, i, b));
+      if (hits.some((h) => h <= armor)) blockedTo = f;
+      else if (f > floor) break;
+    }
+    out.push({ floor, armor, blockedTo });
+  }
+  return out;
+}

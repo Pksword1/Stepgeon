@@ -1,5 +1,6 @@
-import { DEFAULT_BALANCE } from '../balance';
+import { DEFAULT_BALANCE, type Balance } from '../balance';
 import { applySteps } from '../delve';
+import { wearItem } from '../gear';
 import { buyPermanent, prestige } from '../prestige';
 import { isRngState, makeRng, nextRandom, seedRng } from '../rng';
 import { deserialize, initialState, serialize } from '../state';
@@ -55,18 +56,36 @@ describe('seeded random numbers', () => {
     for (const seed of [-1, 2 ** 40, 1.7, NaN, Infinity]) expect(isRngState(seedRng(seed))).toBe(true);
   });
 
-  it('is not used by any current rule: same steps give the same game whatever the seed', () => {
-    const a = initialState(DEFAULT_BALANCE, 1);
-    const b = initialState(DEFAULT_BALANCE, 987654321);
+  it('draws nothing without a chance to dodge or crit: same steps give the same game whatever the seed', () => {
+    const calm: Balance = {
+      ...DEFAULT_BALANCE,
+      gear: { ...DEFAULT_BALANCE.gear, dropChance: 0 },
+      enemyTypes: Object.fromEntries(
+        Object.entries(DEFAULT_BALANCE.enemyTypes).map(([id, t]) => [id, { ...t, dodge: 0, crit: 0 }]),
+      ),
+    };
+    const a = initialState(calm, 1);
+    const b = initialState(calm, 987654321);
     const strip = ({ rng: _r, ...rest }: typeof a) => rest;
-    const ra = applySteps(a, 30_000);
-    const rb = applySteps(b, 30_000);
+    const ra = applySteps(a, 30_000, calm);
+    const rb = applySteps(b, 30_000, calm);
     expect(strip(ra.state)).toEqual(strip(rb.state));
     expect(ra.report).toEqual(rb.report);
     expect(ra.state.rng).toBe(a.rng);
-    const rich = { ...ra.state, gold: 1e6, deepestFloor: 12, prestige: { ...ra.state.prestige, points: 50 } };
-    expect(buyUpgrade(rich, 'attack').rng).toBe(a.rng);
-    expect(prestige(rich).rng).toBe(a.rng);
-    expect(buyPermanent(rich, 'might').rng).toBe(a.rng);
+  });
+
+  it('is drawn only in fights: walking, upgrades, prestige and swapping gear leave it alone', () => {
+    const s = initialState(DEFAULT_BALANCE, 5);
+    expect(applySteps(s, 200).state.rng).toBe(s.rng); // floor 1's first Rat stands 270 steps in
+    const rich = { ...s, gold: 1e6, deepestFloor: 12, bag: ['sword:1'], prestige: { ...s.prestige, points: 50 } };
+    expect(buyUpgrade(rich, 'attack').rng).toBe(s.rng);
+    expect(prestige(rich).rng).toBe(s.rng);
+    expect(buyPermanent(rich, 'might').rng).toBe(s.rng);
+    expect(wearItem(rich, 'sword:1').rng).toBe(s.rng);
+  });
+
+  it('changes the fight with the seed once a side can dodge or crit', () => {
+    const outcomes = new Set([1, 2, 3, 4, 5, 6].map((seed) => applySteps(initialState(DEFAULT_BALANCE, seed), 3000).state.hp));
+    expect(outcomes.size).toBeGreaterThan(1);
   });
 });

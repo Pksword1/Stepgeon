@@ -5,6 +5,8 @@
  * alternatives. The game itself always uses DEFAULT_BALANCE.
  */
 
+import type { GearBalance } from './gear';
+
 export type StatKey = 'attack' | 'hp' | 'speed';
 export type PermanentKey = 'might' | 'vigor' | 'stride' | 'greed';
 
@@ -16,6 +18,10 @@ export interface EnemyType {
   gold: number;
   /** Ticks (steps) between its swings: 1 = every step, 3 = on the 3rd, 6th, 9th step of the fight. */
   swing: number;
+  /** Chance (0..1) to dodge each of the hero's swings. */
+  dodge?: number;
+  /** Chance (0..1) that each of its swings is a crit. */
+  crit?: number;
 }
 
 export interface Balance {
@@ -53,6 +59,9 @@ export interface Balance {
    */
   enemyRoster: readonly (readonly string[])[];
 
+  /** Gear: chest items, chance caps and the crit multiplier (see gear.ts). */
+  gear: GearBalance;
+
   /** Deepest floor needed to unlock prestige. */
   prestigeUnlockFloor: number;
   /** Prestige points: floor(prestigeBasePoints × prestigePointGrowth^(deepest - unlock floor)). */
@@ -78,15 +87,15 @@ export const DEFAULT_BALANCE: Balance = {
   floorBaseLength: 900,
   floorLengthGrowth: 1.2,
   enemyPositions: [0.3, 0.6, 0.9],
-  enemyBaseHp: 10,
-  enemyHpGrowth: 1.25,
+  enemyBaseHp: 12,
+  enemyHpGrowth: 1.26,
   enemyBaseAttack: 2,
-  enemyAttackGrowth: 1.2,
+  enemyAttackGrowth: 1.22,
   enemyBaseGold: 4,
   enemyGoldGrowth: 1.2,
   enemyTypes: {
-    rat: { name: 'Rat', hp: 0.6, attack: 0.5, gold: 0.6, swing: 1 },
-    goblin: { name: 'Goblin', hp: 1, attack: 2, gold: 1, swing: 2 },
+    rat: { name: 'Rat', hp: 0.6, attack: 0.5, gold: 0.6, swing: 1, dodge: 0.1 },
+    goblin: { name: 'Goblin', hp: 1, attack: 2, gold: 1, swing: 2, crit: 0.1 },
     ogre: { name: 'Ogre', hp: 2.2, attack: 5, gold: 2.5, swing: 4 },
   },
   enemyRoster: [
@@ -94,6 +103,23 @@ export const DEFAULT_BALANCE: Balance = {
     ['goblin', 'rat', 'goblin'],
     ['rat', 'goblin', 'ogre'],
   ],
+
+  gear: {
+    kinds: {
+      sword: { name: 'Sword', slot: 'weapon', attack: 1.2, swing: 1, armor: 0, dodge: 0, dodgePerTier: 0, crit: 0.05, critPerTier: 0 },
+      maul: { name: 'Maul', slot: 'weapon', attack: 12, swing: 3, armor: 0, dodge: 0, dodgePerTier: 0, crit: 0.15, critPerTier: 0 },
+      helm: { name: 'Helm', slot: 'head', attack: 0, swing: 0, armor: 0.3, dodge: 0, dodgePerTier: 0, crit: 0.03, critPerTier: 0.01 },
+      mail: { name: 'Mail', slot: 'body', attack: 0, swing: 0, armor: 0.5, dodge: 0, dodgePerTier: 0, crit: 0, critPerTier: 0 },
+      boots: { name: 'Boots', slot: 'feet', attack: 0, swing: 0, armor: 0.2, dodge: 0.05, dodgePerTier: 0.01, crit: 0, critPerTier: 0 },
+    },
+    materials: ['Wooden', 'Copper', 'Bronze', 'Iron', 'Steel', 'Silver', 'Mithril', 'Runed', 'Obsidian', 'Dragon'],
+    floorsPerTier: 4,
+    growth: 1.12,
+    dropChance: 0.3,
+    dodgeCap: 0.4,
+    critCap: 0.5,
+    critMultiplier: 2,
+  },
 
   prestigeUnlockFloor: 10,
   prestigeBasePoints: 4,
@@ -119,8 +145,14 @@ const grow = (base: number, growth: number, n: number) => base * growth ** n;
 
 // ---- Hero ----
 
-export function heroAttack(levels: StatLevels, perm: PermanentLevels, b: Balance = DEFAULT_BALANCE): number {
-  const raw = grow(b.heroAttack, b.attackGrowth, levels.attack) * (1 + b.permanentBonus.might * perm.might);
+/** Damage per swing: base Attack plus the weapon's, times the Attack upgrades and Might. */
+export function heroAttack(
+  levels: StatLevels,
+  perm: PermanentLevels,
+  b: Balance = DEFAULT_BALANCE,
+  weaponAttack = 0,
+): number {
+  const raw = (b.heroAttack + weaponAttack) * b.attackGrowth ** levels.attack * (1 + b.permanentBonus.might * perm.might);
   return Math.max(1, Math.round(raw));
 }
 
@@ -190,6 +222,14 @@ export function enemyGold(floor: number, index: number, perm: PermanentLevels, b
 }
 
 /** Ticks between the swings of the enemy at spot `index` on `floor`. */
+export function enemyDodge(floor: number, index: number, b: Balance = DEFAULT_BALANCE): number {
+  return enemyType(floor, index, b).dodge ?? 0;
+}
+
+export function enemyCrit(floor: number, index: number, b: Balance = DEFAULT_BALANCE): number {
+  return enemyType(floor, index, b).crit ?? 0;
+}
+
 export function enemySwing(floor: number, index: number, b: Balance = DEFAULT_BALANCE): number {
   return Math.max(1, Math.round(enemyType(floor, index, b).swing));
 }

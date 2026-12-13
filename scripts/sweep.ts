@@ -3,9 +3,11 @@
  * `npm run sweep -- '{"steeper":{"enemyHpGrowth":1.3}}'`
  *
  * Prints the 45-day first-week numbers, then a 90-day block with one column per
- * long-run pacing target (openspec/specs/pacing/spec.md). `--short` skips the 90-day block.
+ * long-run pacing target (openspec/specs/pacing/spec.md), and how far armor fully blocks.
+ * `--short` skips the 90-day block.
  */
 import {
+  armorReach,
   DEFAULT_BALANCE,
   depthPerRun,
   longestRecordGap,
@@ -30,18 +32,11 @@ export function evaluate(b: Balance, days = 45) {
     const c3 = avg(sims.filter((s) => s.unlockDays[2]).map((s) => s.unlockDays[2] - s.prestigeDays[1]));
     const cycles = avg(sims.map((s) => s.prestigeDays.length));
     const reward = avg(sims.map((s) => s.rewardingOpenRate));
+    const lucky = avg(sims.map((s) => s.firstWeekItemOpenRate));
+    const items = avg(sims.map((s) => s.firstWeekItems));
     const blk = avg(sims.map((s) => s.firstBlackoutDay ?? 99));
-    return { meanSteps, first: first.toFixed(1), c2: c2.toFixed(1), c3: c3.toFixed(1), cycles: cycles.toFixed(1), reward: reward.toFixed(2), blk: blk.toFixed(1), deep: avg(sims.map((s) => s.final.records.deepestFloor)).toFixed(0) };
+    return { meanSteps, first: first.toFixed(1), c2: c2.toFixed(1), c3: c3.toFixed(1), cycles: cycles.toFixed(1), reward: reward.toFixed(2), lucky: lucky.toFixed(2), items: items.toFixed(1), blk: blk.toFixed(1), deep: avg(sims.map((s) => s.final.records.deepestFloor)).toFixed(0) };
   });
-}
-
-/** First day the hero stood on floor `floor` (any run), or null. */
-const milestoneDay = (sim: SimSummary, floor: number) => sim.days.find((d) => d.deepestFloor >= floor)?.day ?? null;
-
-/** Average milestone day over seeds, or null if any seed misses it. */
-function avgMilestone(sims: SimSummary[], floor: number): number | null {
-  const days = sims.map((s) => milestoneDay(s, floor));
-  return days.some((d) => d === null) ? null : avg(days as number[]);
 }
 
 export function evaluateLong(b: Balance, days = LONG_DAYS) {
@@ -76,15 +71,6 @@ export function evaluateLong(b: Balance, days = LONG_DAYS) {
     };
   });
 
-  const slow = byWalker[0].sims;
-  const fast = byWalker[2].sims;
-  const milestones = [
-    { name: 'first10', slow: avg(slow.map((s) => s.unlockDays[0] ?? NaN)), fast: avg(fast.map((s) => s.unlockDays[0] ?? NaN)) },
-    { name: 'floor15', slow: avgMilestone(slow, 15), fast: avgMilestone(fast, 15) },
-    { name: 'floor20', slow: avgMilestone(slow, 20), fast: avgMilestone(fast, 20) },
-  ].filter((m) => m.slow !== null && m.fast !== null && !Number.isNaN(m.slow) && !Number.isNaN(m.fast));
-  const spread = milestones.map((m) => ({ ...m, ratio: (m.slow as number) / (m.fast as number) }));
-
   const policies: BuyPolicy[] = ['cheapest', 'no-attack', 'no-hp', 'no-speed'];
   const first10 = (policy: BuyPolicy) => {
     const firsts = seeds.map((seed) => simulate({ days, meanSteps: 7000, seed, balance: b, buyPolicy: policy }).unlockDays[0]);
@@ -92,13 +78,13 @@ export function evaluateLong(b: Balance, days = LONG_DAYS) {
   };
   const policyFirst10 = Object.fromEntries(policies.map((p) => [p, first10(p)])) as Record<BuyPolicy, { reached: boolean; day: number }>;
 
-  return { byWalker, spread, policyFirst10 };
+  return { byWalker, policyFirst10 };
 }
 
 const mark = (ok: boolean | null) => (ok === null ? ' ' : ok ? '✓' : '✗');
 
 function printLong(b: Balance) {
-  const { byWalker, spread, policyFirst10 } = evaluateLong(b);
+  const { byWalker, policyFirst10 } = evaluateLong(b);
   console.log(`  -- ${LONG_DAYS} days (targets for 7,000 steps unless noted; ✓/✗ = meets the pacing spec)`);
   for (const w of byWalker) {
     const t = w.meanSteps;
@@ -122,10 +108,6 @@ function printLong(b: Balance) {
         ` enemy1 ${enemy} steps`,
     );
   }
-  const worst = spread.reduce((a, m) => Math.max(a, m.ratio), 0);
-  console.log(
-    `  spread 3500/12000: ${spread.map((m) => `${m.name} ${fmt(m.slow as number)}/${fmt(m.fast as number)}d = ${m.ratio.toFixed(2)}x`).join(', ')}${mark(spread.length ? worst <= 3 : null)}`,
-  );
   const base = policyFirst10.cheapest.day;
   const skips = (['no-attack', 'no-hp', 'no-speed'] as const).map((p) => {
     const r = policyFirst10[p];
@@ -133,6 +115,14 @@ function printLong(b: Balance) {
     return `${p} d${r.reached ? '' : '>'}${fmt(r.day)} (${ratio.toFixed(2)}x)${mark(ratio >= 1.2)}`;
   });
   console.log(`  every stat (7000, first10): cheapest d${fmt(base)}, ${skips.join(', ')}`);
+  const reach = armorReach(b);
+  const widest = reach.reduce((a, r) => (r.blockedTo - r.floor > a.blockedTo - a.floor ? r : a));
+  const margin = widest.blockedTo - widest.floor;
+  const sample = [10, 20, 30, 40].flatMap((f) => reach.filter((r) => r.floor === f));
+  console.log(
+    `  armor reach: widest +${margin} (floor ${widest.floor}, armor ${widest.armor}, blocks to ${widest.blockedTo})${mark(margin <= 2)}; ` +
+      sample.map((r) => `floor ${r.floor} blocks to ${r.blockedTo}`).join(', '),
+  );
 }
 
 const args: string[] = process.argv.slice(2);
@@ -142,6 +132,6 @@ const variants: Record<string, Partial<Balance>> = JSON.parse(json ?? '{"live":{
 for (const [name, v] of Object.entries(variants)) {
   const b = { ...DEFAULT_BALANCE, ...v, permanentBonus: { ...DEFAULT_BALANCE.permanentBonus, ...(v.permanentBonus ?? {}) } };
   console.log(`== ${name}`);
-  for (const r of evaluate(b)) console.log(`  ${r.meanSteps}: first10 d${r.first} cycle2 ${r.c2}d cycle3 ${r.c3}d prestiges ${r.cycles} blackout d${r.blk} deepest ${r.deep} reward ${r.reward}`);
+  for (const r of evaluate(b)) console.log(`  ${r.meanSteps}: first10 d${r.first} cycle2 ${r.c2}d cycle3 ${r.c3}d prestiges ${r.cycles} blackout d${r.blk} deepest ${r.deep} reward ${r.reward} week1 items ${r.items} (opens with an item ${r.lucky})`);
   if (!short) printLong(b);
 }

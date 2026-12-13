@@ -6,6 +6,8 @@ import type { GameState } from '../types';
 /** Tiny dungeon with round numbers: floors of 100, one enemy at the halfway mark. */
 const TEST: Balance = {
   ...DEFAULT_BALANCE,
+  // No drops: these tests are about walking and fighting bare-handed.
+  gear: { ...DEFAULT_BALANCE.gear, dropChance: 0 },
   heroAttack: 5,
   heroHp: 20,
   heroSpeed: 1,

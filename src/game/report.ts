@@ -11,6 +11,7 @@ export function mergeReports(a: DelveReport, b: DelveReport): DelveReport {
     enemiesDefeated: a.enemiesDefeated + b.enemiesDefeated,
     goldEarned: a.goldEarned + b.goldEarned,
     blackouts: a.blackouts + b.blackouts,
+    itemsFound: [...a.itemsFound, ...b.itemsFound],
   };
 }
 

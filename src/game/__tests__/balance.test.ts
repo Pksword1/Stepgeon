@@ -52,8 +52,8 @@ describe('balance formulas', () => {
     expect(enemyPosition(1, 0)).toBe(270);
     expect(enemyPosition(1, 2)).toBe(810);
     // Spot 1 is a Goblin on floors 1 and 3 (×1 HP, ×2 hit, ×1 gold).
-    expect(enemyMaxHp(1, 1)).toBe(10);
-    expect(enemyMaxHp(3, 1)).toBe(16);
+    expect(enemyMaxHp(1, 1)).toBe(12);
+    expect(enemyMaxHp(3, 1)).toBe(19); // 12 × 1.26²
     expect(enemyAttack(1, 1)).toBe(4);
     expect(enemyGold(1, 1, noPerm)).toBe(4);
     expect(enemyMaxHp(10, 1)).toBeGreaterThan(enemyMaxHp(7, 1));

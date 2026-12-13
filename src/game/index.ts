@@ -8,3 +8,4 @@ export * from './report';
 export * from './rng';
 export * from './simulate';
 export * from './timeline';
+export * from './gear';
