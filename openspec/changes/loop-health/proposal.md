@@ -7,7 +7,7 @@ The main loop review (2026-12-14, https://claude.ai/artifact/FgkYyUUqgogismsSozQ
 ## What Changes
 
 - **Prestige hint.** The game counts the steps walked since this run last reached a new deepest floor (saved, reset by a new deepest floor and by prestige). Once prestige is unlocked and that count reaches **5,000 steps**, the game says so:
-  - the "While you walked…" card adds a line: "No new deepest floor in 6,200 steps. Returning to the surface now pays 1,694 points (11 Legacy levels)."
+  - the "While you walked…" card adds a line: "No new deepest floor in 6,200 steps. Returning to the surface now pays 1,707 points (11 Legacy levels)."
   - the prestige button's sub-line says the same in short ("Good time: no new deepest floor in 6,200 steps") and the button is highlighted.
   It is advice only. Nothing happens on its own.
 - **The sim follows the hint.** The simulator prestiges at the first app open where the hint shows, instead of after a calendar day with no new record, so the sweep measures the advice players actually get.
@@ -52,3 +52,9 @@ None.
 ## Impact
 
 `balance.ts` (hint threshold), `delve.ts` (count steps since the run's last new deepest floor, bulk and step-by-step alike), `prestige.ts` (hint, Legacy levels for a number of points, buy max, reset on prestige), `upgrades.ts` (spend all gold), card line and shop buttons in `index.tsx`, save migration in `state.ts`, simulator and sweep, tests, `roadmap.md` and `decisions.md`.
+
+## As built (2026-12-14)
+
+- Sam approved as proposed (hint at 5,000 steps, no point growth retune).
+- Built as proposed. The hint line goes under "Now on floor N" on the card, in gold; the prestige button gets a gold border and starts its sub-line with "Good time: …". The Legacy count is the extra levels the pending points buy on top of what the held points already buy.
+- Sweep after: all 7,000-step targets hold except walk-back (known miss); dead steps 24%, gap 5 days, second climb 0.65 over 20 seeds. See `sweep.md`.

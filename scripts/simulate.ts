@@ -1,8 +1,8 @@
 /**
- * Pacing report: `npm run simulate -- [--days 30] [--mean 7000] [--seed 1] [--opens 3] [--stall 1] [--policy no-speed]`
+ * Pacing report: `npm run simulate -- [--days 30] [--mean 7000] [--seed 1] [--opens 3] [--hint 5000] [--policy no-speed]`
  * Prints a day-by-day table for the live balance.
  */
-import { DEFAULT_SIM_OPTIONS, simulate, type BuyPolicy } from '../src/game';
+import { DEFAULT_BALANCE, DEFAULT_SIM_OPTIONS, simulate, type BuyPolicy } from '../src/game';
 
 function arg(name: string, fallback: number): number {
   const i = process.argv.indexOf(`--${name}`);
@@ -14,16 +14,18 @@ const days = Math.min(365, Math.max(1, Math.round(arg('days', 30))));
 const meanSteps = arg('mean', 7000);
 const seed = arg('seed', 1);
 const opens = Math.max(1, Math.round(arg('opens', 3)));
-const prestigeAfterStallDays = Math.max(0, Math.round(arg('stall', 1)));
+// Steps with no new deepest floor before the prestige hint (the sim prestiges on it).
+const prestigeHintSteps = Math.max(1, Math.round(arg('hint', DEFAULT_BALANCE.prestigeHintSteps)));
+const balance = { ...DEFAULT_BALANCE, prestigeHintSteps };
 const openSplits = Array.from({ length: opens }, () => 1 / opens);
 const policyArg = process.argv[process.argv.indexOf('--policy') + 1];
 const POLICIES: BuyPolicy[] = ['cheapest', 'no-attack', 'no-hp', 'no-speed'];
 const buyPolicy = POLICIES.find((p) => p === policyArg) ?? 'cheapest';
 
-const sim = simulate({ days, meanSteps, seed, openSplits, prestigeAfterStallDays, buyPolicy });
+const sim = simulate({ days, meanSteps, seed, openSplits, balance, buyPolicy });
 const pad = (v: string | number, n: number) => String(v).padStart(n);
 
-console.log(`${days} days, ~${meanSteps} steps/day, ${opens} opens/day, seed ${seed}, buying ${buyPolicy}`);
+console.log(`${days} days, ~${meanSteps} steps/day, ${opens} opens/day, seed ${seed}, buying ${buyPolicy}, prestige hint at ${prestigeHintSteps} steps`);
 console.log(' day   steps  kills   gold+  blackouts  buys  floor  deepest  atk/hp/spd  PP  dead');
 for (const d of sim.days) {
   console.log(

@@ -153,7 +153,7 @@ describe('save version 11', () => {
     const raw = JSON.parse(serialize(s));
     delete raw.walkReport.setsCompleted;
     const loaded = deserialize(JSON.stringify({ ...raw, version: 10 }));
-    expect(loaded.version).toBe(12);
+    expect(loaded.version).toBe(13);
     expect(loaded.walkReport?.setsCompleted).toEqual([]);
     expect(wornSet(loaded.equipment)).toEqual({ tier: 4, pieces: 2, theme: 'keen' });
   });

@@ -6,7 +6,7 @@ The game SHALL count the steps walked since the current run last reached a new d
 #### Scenario: Stalled run
 - **GIVEN** prestige is unlocked, the run's deepest floor is 28, the player holds no points and owns no Legacy level, and the hero has walked 6,200 steps since reaching floor 28
 - **WHEN** the player opens the app
-- **THEN** the card says "No new deepest floor in 6,200 steps. Returning to the surface now pays 1,694 points (11 Legacy levels)." and the prestige button is highlighted with "Good time: no new deepest floor in 6,200 steps"
+- **THEN** the card says "No new deepest floor in 6,200 steps. Returning to the surface now pays 1,707 points (11 Legacy levels)." and the prestige button is highlighted with "Good time: no new deepest floor in 6,200 steps"
 
 #### Scenario: Still going deeper
 - **GIVEN** prestige is unlocked

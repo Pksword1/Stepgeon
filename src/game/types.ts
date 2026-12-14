@@ -1,7 +1,7 @@
 import type { PermanentLevels, StatLevels } from './balance';
 import type { Equipment } from './gear';
 
-export const STATE_VERSION = 12;
+export const STATE_VERSION = 13;
 
 /** Crafting components the hero carries, by component id (Hide, Scrap, Tusk). */
 export type Components = Record<string, number>;
@@ -34,6 +34,8 @@ export interface GameState {
   gold: number;
   /** Deepest floor reached in this prestige cycle (unlocks prestige). */
   deepestFloor: number;
+  /** Steps walked since this run last reached a new deepest floor (the prestige hint). Reset by prestige. */
+  stepsSinceDeeper: number;
   /** Gold upgrade levels: reset on prestige. */
   upgrades: StatLevels;
   /** Worn gear (item ids): reset on prestige, kept on blackout. */

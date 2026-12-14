@@ -2,11 +2,11 @@ import { biomeBlock, DEFAULT_BALANCE, enemyAttack, enemyPosition, heroSpeed, typ
 import { craft, recipes } from './crafting';
 import { floorTier, gearStats, itemId, beats, noEquipment, wornItem, wornSet, type Equipment, type Rarity } from './gear';
 import { applySteps, blackout } from './delve';
-import { buyPermanent, canBuyPermanent, canPrestige, nextPermanentCost, PERMANENT_KEYS, prestige } from './prestige';
+import { buyPermanent, canBuyPermanent, canPrestige, nextPermanentCost, PERMANENT_KEYS, prestige, prestigeHint } from './prestige';
 import { makeRng } from './rng';
 import { initialState } from './state';
 import type { GameState } from './types';
-import { buyUpgrade, canBuyUpgrade, nextUpgradeCost, STAT_KEYS } from './upgrades';
+import { spendAllGold } from './upgrades';
 
 /**
  * Pacing simulator: plays a "typical walker" through N days so balance changes
@@ -28,8 +28,6 @@ export interface SimOptions {
   restDayChance: number;
   /** How the day's steps split across app opens (e.g. morning, lunch, evening). */
   openSplits: number[];
-  /** Prestige once unlocked and the deepest floor hasn't improved for this many days. */
-  prestigeAfterStallDays: number;
   seed: number;
   balance: Balance;
   buyPolicy: BuyPolicy;
@@ -52,7 +50,6 @@ export const DEFAULT_SIM_OPTIONS: SimOptions = {
   weekendFactor: 0.85,
   restDayChance: 0.07,
   openSplits: [0.25, 0.35, 0.4],
-  prestigeAfterStallDays: 1,
   seed: 1,
   balance: DEFAULT_BALANCE,
   buyPolicy: 'cheapest',
@@ -157,17 +154,9 @@ const POLICY_SKIPS: Record<BuyPolicy, StatKey | null> = {
 };
 
 /** An eager player: keep buying the cheapest gold upgrade the policy allows until broke. */
+/** The sim's player taps "Spend all gold" on every open (leaving one stat out under a never-X policy). */
 function spendGold(state: GameState, b: Balance, policy: BuyPolicy = 'cheapest'): { state: GameState; bought: number } {
-  const skip = POLICY_SKIPS[policy];
-  let s = state;
-  let bought = 0;
-  for (;;) {
-    const affordable = STAT_KEYS.filter((k) => k !== skip && canBuyUpgrade(s, k, b));
-    if (affordable.length === 0) return { state: s, bought };
-    const cheapest = affordable.reduce((a, k) => (nextUpgradeCost(s, k, b) < nextUpgradeCost(s, a, b) ? k : a));
-    s = buyUpgrade(s, cheapest, b);
-    bought += 1;
-  }
+  return spendAllGold(state, b, POLICY_SKIPS[policy]);
 }
 
 /**
@@ -222,8 +211,6 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
   let weekSteps = 0;
   let weekSet2 = 0;
   let weekSet3 = 0;
-  let bestThisCycle = 1;
-  let stallDays = 0;
   const runDepths: number[] = [];
   const climbs: SimClimb[] = [];
   const snapshots: SimSnapshot[] = [];
@@ -301,6 +288,15 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
       const crafted = craftUpgrades(s, b);
       s = crafted.state;
       if (day <= 7) firstWeekCrafted += crafted.crafted;
+      // The player follows the prestige hint at the first open that shows it.
+      if (prestigeHint(s, b)) {
+        runDepths.push(s.deepestFloor);
+        climbFrom = { day, steps: 0, target: s.deepestFloor };
+        s = spendPoints(prestige(s, b), b);
+        s = spendGold(s, b, opts.buyPolicy).state;
+        prestigeDays.push(day);
+        prestiged = true;
+      }
     });
 
     totalSteps += steps;
@@ -310,24 +306,7 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
     while (biomeDays.length <= biomeBlock(s.records.deepestFloor, b)) biomeDays.push(day);
     if (opts.snapshotDays.includes(day)) snapshots.push(snapshot(s, day, b));
     if (blackouts > 0 && firstBlackoutDay === null) firstBlackoutDay = day;
-    if (s.deepestFloor > bestThisCycle) {
-      bestThisCycle = s.deepestFloor;
-      stallDays = 0;
-    } else {
-      stallDays += 1;
-    }
     const deepestFloor = s.deepestFloor;
-    if (canPrestige(s, b) && stallDays >= opts.prestigeAfterStallDays) {
-      runDepths.push(s.deepestFloor);
-      const target = s.deepestFloor;
-      s = spendPoints(prestige(s, b), b);
-      s = spendGold(s, b, opts.buyPolicy).state;
-      climbFrom = { day, steps: 0, target };
-      prestigeDays.push(day);
-      prestiged = true;
-      bestThisCycle = 1;
-      stallDays = 0;
-    }
 
     days.push({
       day,

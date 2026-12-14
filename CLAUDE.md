@@ -33,13 +33,14 @@ src/game/           Pure, deterministic game logic. NO React / React Native impo
   delve.ts          applySteps(state, steps) -> { state, report }: walking, combat on swing timers, blackout (resolved in bulk, same result as step by step).
                     applyStepsWithTimeline also returns the timeline (timeline.ts): walk / fight / stairs / blackout segments, capped, never saved
   gear.ts           item kinds, tiers and rarities (ids like "maul:3", "maul:3:rare"), loot tables, armor sets (wornSet, set bonus inside gearStats), gearStats, gainItem (keep or sell) / wearItem (Gear screen)
-  upgrades.ts       canBuyUpgrade / buyUpgrade (attack, hp, speed)
-  prestige.ts       canPrestige / prestige / buyPermanent; headStartKit (what a run starts with; a level bought pays out at once)
+  upgrades.ts       canBuyUpgrade / buyUpgrade (attack, hp, speed); spendAllGold (cheapest first, also the sim's policy)
+  prestige.ts       canPrestige / prestige / buyPermanent / buyPermanentMax; headStartKit (what a run starts with; a level bought pays out at once);
+                    prestigeHint (5,000 steps with no new deepest floor in the run, counted as state.stepsSinceDeeper)
   report.ts         the saved "While you walked" card: addToWalkReport (adds up syncs) / dismissWalkReport
   rng.ts            seeded random numbers (Mulberry32, one uint32 saved as state.rng); nextRandom(state) -> { value, state }
   simulate.ts       seeded pacing simulator (`npm run simulate -- --mean 7000 --days 30 [--policy no-speed]`; compare variants with
                     `npm run sweep`, which prints the 45-day targets, a 20-seed 7,000-step second-climb line and a 90-day block per long-run target; `--short` skips it)
-  state.ts          initialState(b, seed), versioned serialize/deserialize(raw, newSeed) (v1-v11 saves migrate)
+  state.ts          initialState(b, seed), versioned serialize/deserialize(raw, newSeed) (v1-v12 saves migrate)
 src/steps/          Step input
   StepSource.ts     interface (isAvailable, hasPermission, requestPermission, getStepsBetween)
   HealthConnectStepSource.ts   Android implementation (react-native-health-connect)

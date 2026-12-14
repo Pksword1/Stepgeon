@@ -68,6 +68,8 @@ export interface Balance {
 
   /** Deepest floor needed to unlock prestige. */
   prestigeUnlockFloor: number;
+  /** Steps with no new deepest floor in the run before the game suggests a prestige (once unlocked). */
+  prestigeHintSteps: number;
   /** Prestige points: floor(prestigeBasePoints × prestigePointGrowth^(deepest - unlock floor)). */
   prestigeBasePoints: number;
   prestigePointGrowth: number;
@@ -233,6 +235,7 @@ export const DEFAULT_BALANCE: Balance = {
   },
 
   prestigeUnlockFloor: 10,
+  prestigeHintSteps: 5000,
   prestigeBasePoints: 4,
   prestigePointGrowth: 1.4,
   permanentCostGrowth: 1.6,
