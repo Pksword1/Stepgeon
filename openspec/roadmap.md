@@ -12,7 +12,7 @@ MVP line (Sam, 2026-12-13): every iteration below, 0 to 9 plus V1 to V3. Iterati
 | 3 | Run-wide prestige multipliers. **Done 2026-12-13** (Legacy; PR 22, archived) | S | 2 | Permanent upgrades that multiply across all runs. Speed scaling is how re-walking cleared floors gets fast; no auto-skip of harmless floors |
 | 4 | Loot tables and treasure chests. **Done 2026-12-13** (PR 25, archived) | M | 2 | Per-enemy-type drop tables (chances, pools, rarer items) on top of iteration 2's single drop chance; treasure chests with gold and an item; capped inventory; duplicates drop and sell for gold |
 | 5 | Components and crafting. **Done 2026-12-13** (PR 28) | M | 4 | Components drop; recipes (components only, no gold); components reset on prestige |
-| 6 | Set bonuses. **Built 2026-12-14** (PR 30, playtest pending) | S | 2, 5 | Set name on items; 2 and 3 piece bonuses |
+| 6 | Set bonuses. **Done 2026-12-14** (PRs 30-31, archived) | S | 2, 5 | Set name on items; 2 and 3 piece bonuses |
 | 7 | Prestige head starts | S | 2, 5 | Start a run with a starter weapon, then a basic armor set, then components |
 | 8 | Biomes | M | 1, 4 | Floors grouped into biomes with their own enemy roster, loot and colours |
 | 9 | Logbook | M | 8 | Creature (on kill), location (per step in a biome) and item entries; survive prestige; small capped bonuses |
