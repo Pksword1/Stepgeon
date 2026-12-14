@@ -7,7 +7,7 @@ Sets the pacing targets the balance numbers must hit for real walkers, measured 
 ## Requirements
 
 ### Requirement: Targets are measured with the simulator
-Pacing SHALL be measured with `npm run sweep`: 3,500, 7,000 and 12,000-step walkers, 5 seeds, 3 app opens a day, the cheapest upgrade bought on every open, the gear the game puts on by itself (no swaps), the best gear upgrade it can afford crafted on every open (rarest first), and prestige after a day with no new deepest floor. A change that affects gameplay SHALL record the sweep output before and after.
+Pacing SHALL be measured with `npm run sweep`: 3,500, 7,000 and 12,000-step walkers, 5 seeds, 3 app opens a day, the cheapest upgrade bought on every open, the gear the game puts on by itself (no swaps), the best gear upgrade it can afford crafted on every open (rarest first), and prestige after a day with no new deepest floor. Set bonuses count wherever the worn gear forms a set; the simulator does not swap or craft to chase a set. A change that affects gameplay SHALL record the sweep output before and after.
 
 #### Scenario: Checking a balance change
 - **WHEN** a change touches a stat, formula, reward or rule
@@ -23,7 +23,7 @@ Pacing SHALL be measured with `npm run sweep`: 3,500, 7,000 and 12,000-step walk
 
 #### Scenario: Luck columns
 - **WHEN** the sweep runs
-- **THEN** it prints, per walker, the items found and kept in the first week, the share of first-week walks of 1,000+ steps that found an item, the chests opened and items sold in the first week, and the items crafted in the first week
+- **THEN** it prints, per walker, the items found and kept in the first week, the share of first-week walks of 1,000+ steps that found an item, the chests opened and items sold in the first week, the items crafted in the first week, and the share of first-week steps walked with a 2-piece and with a 3-piece set bonus
 
 ### Requirement: Every walk pays off
 For every walker, every app open with 1,000 or more new steps SHALL defeat at least one enemy.
@@ -51,7 +51,7 @@ After one prestige, the climb back to floor 10 SHALL take about 40% less time th
 
 #### Scenario: Second climb
 - **WHEN** the sweep runs
-- **THEN** the 7,000-step "cycle2" days divided by "first10" days is between 0.5 and 0.7 (currently 2.8 / 3.8 ≈ 0.74 on the sweep's 5 seeds, a known miss for iteration 7's head starts; 0.70 over 20 seeds)
+- **THEN** the 7,000-step "cycle2" days divided by "first10" days is between 0.5 and 0.7 (currently 3.0 / 3.8 ≈ 0.79 on the sweep's 5 seeds, a known miss for iteration 7's head starts; 0.62 over 20 seeds)
 
 ### Requirement: New deepest floors keep coming
 After day 14, the longest stretch of days with no new lifetime deepest floor SHALL be at most 7 days for a 7,000-step walker. For a 3,500-step walker the stretch is recorded and compared with 10 days, but is not pass or fail: it reaches about floor 15 in 90 days and earns too few prestige points for Legacy to move its record. The result depends on the simulator's "prestige after one day with no new deepest floor" rule.
@@ -103,8 +103,8 @@ A change that affects gameplay SHALL be playtested for at least a few walks' wor
 - **THEN** its tasks include a ticked playtest task and a short note on how it felt
 
 ### Requirement: Armor stays shallow
-Armor SHALL make shallow floors safe without making the current floor safe: the best armor that drops on floor F (a full set of its tier, all Epic) SHALL fully block no enemy deeper than floor F + 2.
+Armor SHALL make shallow floors safe without making the current floor safe: the best armor that drops on floor F (a full set of its tier, all Epic, with its set bonus) SHALL fully block no enemy deeper than floor F + 2.
 
 #### Scenario: Armor reach
 - **WHEN** the sweep runs
-- **THEN** it prints the widest margin between a floor and the deepest floor its armor fully blocks, which is 2 or less
+- **THEN** it prints the widest margin between a floor and the deepest floor its armor fully blocks, set bonus included, which is 2 or less
