@@ -45,3 +45,9 @@ Every floor today is the same purple stone corridor with the same Rat, Goblin an
 ## Impact
 
 `balance.ts` (biomes, new enemy types and loot tables), enemy type lookup by biome, corridor palette and enemy looks, overlay and card text, simulator (biome days), tests, `roadmap.md` and `decisions.md`. Prototype: `/mnt/project-files/iteration-8/biomes-prototype.patch` in the project files.
+
+## As built (2026-12-14)
+
+- Sam approved as proposed (10 floors a biome, repeating with a numeral after floor 50).
+- Built as proposed. Biomes replace the single enemy roster in the balance; nothing is saved (the biome comes from the floor). The main screen's status line also names the biome.
+- Sweep after: every target holds; 7,000 steps second climb 0.58 (20 seeds), gap 6 days, climb-back 1.50 days, dead steps 32%. See `sweep.md`. Web preview check of every biome: `/mnt/project-files/iteration-8/biome-corridors.png` in the project files.

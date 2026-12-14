@@ -57,10 +57,11 @@ export interface Balance {
   /** Every enemy type, by id. */
   enemyTypes: Readonly<Record<string, EnemyType>>;
   /**
-   * Which enemy type stands at each spot (same order as enemyPositions), one
-   * line per floor: floor f uses line (f - 1) mod the number of lines.
+   * Biomes: floors come in runs of floorsPerBiome, each run a biome with its own
+   * line-ups. Past the last biome they start again from the first.
    */
-  enemyRoster: readonly (readonly string[])[];
+  floorsPerBiome: number;
+  biomes: readonly Biome[];
 
   /** Gear: items, loot tables, rarities, chests, the bag, chance caps and the crit multiplier (see gear.ts). */
   gear: GearBalance;
@@ -85,6 +86,16 @@ export interface Balance {
    * and past the last level it is maxed.
    */
   headStart: { costs: readonly number[]; levels: readonly HeadStartLevel[] };
+}
+
+export interface Biome {
+  id: string;
+  name: string;
+  /**
+   * Line-ups: which enemy type stands at each spot (same order as enemyPositions).
+   * The biome's n-th floor (from 1) uses line (n - 1) mod the number of lines.
+   */
+  roster: readonly (readonly string[])[];
 }
 
 /** One Head Start level: items worn at the start of each run and components carried. */
@@ -119,11 +130,26 @@ export const DEFAULT_BALANCE: Balance = {
     rat: { name: 'Rat', hp: 0.6, attack: 0.5, gold: 0.6, swing: 1, dodge: 0.1 },
     goblin: { name: 'Goblin', hp: 1, attack: 2, gold: 1, swing: 2, crit: 0.1 },
     ogre: { name: 'Ogre', hp: 2.2, attack: 5, gold: 2.5, swing: 4 },
+    bat: { name: 'Spore Bat', hp: 0.45, attack: 0.6, gold: 0.6, swing: 1, dodge: 0.2 },
+    myconid: { name: 'Myconid', hp: 1.4, attack: 1.4, gold: 1, swing: 2 },
+    troll: { name: 'Cave Troll', hp: 2.4, attack: 5.5, gold: 2.5, swing: 5 },
+    skeleton: { name: 'Skeleton', hp: 0.6, attack: 0.5, gold: 0.6, swing: 1, crit: 0.1 },
+    ghoul: { name: 'Ghoul', hp: 0.9, attack: 2, gold: 1, swing: 2, dodge: 0.1 },
+    wraith: { name: 'Wraith', hp: 1.7, attack: 4, gold: 2.5, swing: 3, dodge: 0.2 },
+    imp: { name: 'Fire Imp', hp: 0.5, attack: 0.6, gold: 0.6, swing: 1, dodge: 0.1, crit: 0.1 },
+    salamander: { name: 'Salamander', hp: 1, attack: 2.2, gold: 1, swing: 2, crit: 0.15 },
+    golem: { name: 'Magma Golem', hp: 3, attack: 7.5, gold: 2.5, swing: 6 },
+    shade: { name: 'Shade', hp: 0.5, attack: 0.5, gold: 0.6, swing: 1, dodge: 0.25 },
+    horror: { name: 'Horror', hp: 1.2, attack: 3, gold: 1, swing: 3, crit: 0.1 },
+    devourer: { name: 'Devourer', hp: 2.4, attack: 5, gold: 2.5, swing: 4, crit: 0.1 },
   },
-  enemyRoster: [
-    ['rat', 'goblin', 'rat'],
-    ['goblin', 'rat', 'goblin'],
-    ['rat', 'goblin', 'ogre'],
+  floorsPerBiome: 10,
+  biomes: [
+    { id: 'cellar', name: 'Cellar', roster: [['rat', 'goblin', 'rat'], ['goblin', 'rat', 'goblin'], ['rat', 'goblin', 'ogre']] },
+    { id: 'caves', name: 'Fungal Caves', roster: [['bat', 'myconid', 'bat'], ['myconid', 'bat', 'myconid'], ['bat', 'myconid', 'troll']] },
+    { id: 'crypt', name: 'Sunken Crypt', roster: [['skeleton', 'ghoul', 'skeleton'], ['ghoul', 'skeleton', 'ghoul'], ['skeleton', 'ghoul', 'wraith']] },
+    { id: 'magma', name: 'Magma Deep', roster: [['imp', 'salamander', 'imp'], ['salamander', 'imp', 'salamander'], ['imp', 'salamander', 'golem']] },
+    { id: 'abyss', name: 'The Abyss', roster: [['shade', 'horror', 'shade'], ['horror', 'shade', 'horror'], ['shade', 'horror', 'devourer']] },
   ],
 
   gear: {
@@ -160,6 +186,18 @@ export const DEFAULT_BALANCE: Balance = {
         epic: 0.06,
         component: { component: 'tusk', chance: 1, perTier: 2 },
       },
+      bat: { chance: 0.2, kinds: { helm: 3, boots: 4, sword: 1 }, rare: 0.08, epic: 0.01, component: { component: 'hide', chance: 0.5, perTier: 1 } },
+      myconid: { chance: 0.3, kinds: { sword: 2, helm: 3, mail: 1, boots: 3 }, rare: 0.12, epic: 0.02, component: { component: 'scrap', chance: 0.5, perTier: 1 } },
+      troll: { chance: 0.75, kinds: { maul: 4, mail: 2, helm: 1 }, rare: 0.25, epic: 0.06, component: { component: 'tusk', chance: 1, perTier: 2 } },
+      skeleton: { chance: 0.2, kinds: { sword: 3, helm: 2, boots: 1 }, rare: 0.08, epic: 0.01, component: { component: 'hide', chance: 0.5, perTier: 1 } },
+      ghoul: { chance: 0.3, kinds: { sword: 1, helm: 2, mail: 4, boots: 1 }, rare: 0.12, epic: 0.02, component: { component: 'scrap', chance: 0.5, perTier: 1 } },
+      wraith: { chance: 0.75, kinds: { mail: 3, helm: 3, maul: 1 }, rare: 0.25, epic: 0.06, component: { component: 'tusk', chance: 1, perTier: 2 } },
+      imp: { chance: 0.2, kinds: { sword: 3, boots: 3, helm: 1 }, rare: 0.08, epic: 0.01, component: { component: 'hide', chance: 0.5, perTier: 1 } },
+      salamander: { chance: 0.3, kinds: { sword: 3, maul: 2, mail: 1, boots: 2 }, rare: 0.12, epic: 0.02, component: { component: 'scrap', chance: 0.5, perTier: 1 } },
+      golem: { chance: 0.75, kinds: { maul: 4, mail: 2 }, rare: 0.25, epic: 0.06, component: { component: 'tusk', chance: 1, perTier: 2 } },
+      shade: { chance: 0.2, kinds: { sword: 2, helm: 2, mail: 1, boots: 3 }, rare: 0.1, epic: 0.02, component: { component: 'hide', chance: 0.5, perTier: 1 } },
+      horror: { chance: 0.3, kinds: { sword: 3, maul: 1, helm: 2, mail: 2, boots: 2 }, rare: 0.15, epic: 0.03, component: { component: 'scrap', chance: 0.5, perTier: 1 } },
+      devourer: { chance: 0.75, kinds: { maul: 3, helm: 1, mail: 3 }, rare: 0.3, epic: 0.08, component: { component: 'tusk', chance: 1, perTier: 2 } },
     },
     rarities: {
       rare: { name: 'Rare', power: 1.25, chancePoints: 0.02, value: 3, craftCost: 3 },
@@ -278,9 +316,61 @@ export function floorEnemyGold(floor: number, b: Balance = DEFAULT_BALANCE): num
   return grow(b.enemyBaseGold, b.enemyGoldGrowth, floor - 1);
 }
 
-/** Id of the enemy type standing at spot `index` (0-based) on `floor`. */
+// ---- Biomes ----
+
+/** Where a floor sits in the biomes: which biome, which lap (1 the first time through), and its place in the biome (1-based). */
+export interface BiomePlace {
+  biome: Biome;
+  /** Index of the biome in Balance.biomes. */
+  index: number;
+  lap: number;
+  floorInBiome: number;
+}
+
+export function biomePlace(floor: number, b: Balance = DEFAULT_BALANCE): BiomePlace {
+  const per = Math.max(1, b.floorsPerBiome);
+  const block = Math.floor((Math.max(1, floor) - 1) / per);
+  const index = block % b.biomes.length;
+  return {
+    biome: b.biomes[index],
+    index,
+    lap: Math.floor(block / b.biomes.length) + 1,
+    floorInBiome: ((Math.max(1, floor) - 1) % per) + 1,
+  };
+}
+
+export function biomeAt(floor: number, b: Balance = DEFAULT_BALANCE): Biome {
+  return biomePlace(floor, b).biome;
+}
+
+const ROMAN: readonly [number, string][] = [
+  [1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'],
+  [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I'],
+];
+
+function roman(n: number): string {
+  let out = '';
+  for (const [v, r] of ROMAN) for (; n >= v; n -= v) out += r;
+  return out;
+}
+
+/** The biome's name on a floor, with a numeral from the second lap on ("Cellar II"). */
+export function biomeName(floor: number, b: Balance = DEFAULT_BALANCE): string {
+  const { biome, lap } = biomePlace(floor, b);
+  return lap > 1 ? `${biome.name} ${roman(lap)}` : biome.name;
+}
+
+/** Which run of floorsPerBiome floors a floor is in, from 0: a repeated biome on a later lap is a different block. */
+export function biomeBlock(floor: number, b: Balance = DEFAULT_BALANCE): number {
+  return Math.floor((Math.max(1, floor) - 1) / Math.max(1, b.floorsPerBiome));
+}
+
+// ---- Enemy types ----
+
+/** Id of the enemy type standing at spot `index` (0-based) on `floor`, from its biome's line-up. */
 export function enemyTypeId(floor: number, index: number, b: Balance = DEFAULT_BALANCE): string {
-  const line = b.enemyRoster[(floor - 1) % b.enemyRoster.length];
+  const { biome, floorInBiome } = biomePlace(floor, b);
+  const line = biome.roster[(floorInBiome - 1) % biome.roster.length];
   const id = line?.[index];
   if (id === undefined || !(id in b.enemyTypes)) {
     throw new Error(`No enemy type for floor ${floor} spot ${index}`);

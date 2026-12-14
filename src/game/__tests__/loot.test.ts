@@ -32,7 +32,7 @@ const DUNGEON: Balance = {
   enemyBaseAttack: 1,
   enemyAttackGrowth: 1,
   enemyTypes: { grunt: { name: 'Grunt', hp: 1, attack: 1, gold: 1, swing: 1 } },
-  enemyRoster: [['grunt']],
+  biomes: [{ id: 'test', name: 'Test', roster: [['grunt']] }],
 };
 
 const withGear = (b: Balance, gear: Partial<Balance['gear']>): Balance => ({ ...b, gear: { ...b.gear, ...gear } });
@@ -119,7 +119,7 @@ describe('loot tables', () => {
     const b: Balance = {
       ...NO_CHESTS,
       enemyTypes: { [type]: { name: type, hp: 1, attack: 1, gold: 1, swing: 1 } },
-      enemyRoster: [[type]],
+      biomes: [{ id: 'test', name: 'Test', roster: [[type]] }],
     };
     let s = initialState(b, 11);
     const found: string[] = [];
@@ -246,7 +246,7 @@ describe('chests', () => {
   });
 
   it('an enemy before the chest is fought first', () => {
-    const b: Balance = { ...CHESTS, enemyPositions: [0.3, 0.6], enemyRoster: [['grunt', 'grunt']] };
+    const b: Balance = { ...CHESTS, enemyPositions: [0.3, 0.6], biomes: [{ id: 'test', name: 'Test', roster: [['grunt', 'grunt']] }] };
     const r = applyStepsWithTimeline({ ...initialState(b), chest: true }, 50, b);
     expect(r.timeline.segments.map((seg) => seg.kind)).toEqual(['walk', 'fight', 'walk', 'chest', 'walk']);
     expect(r.timeline.segments[2]).toMatchObject({ kind: 'walk', enemyAhead: 'chest', stepsLeft: 0 });

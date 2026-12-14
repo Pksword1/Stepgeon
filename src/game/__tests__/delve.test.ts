@@ -21,7 +21,7 @@ const TEST: Balance = {
   enemyBaseGold: 7,
   enemyGoldGrowth: 1,
   enemyTypes: { grunt: { name: 'Grunt', hp: 1, attack: 1, gold: 1, swing: 1 } },
-  enemyRoster: [['grunt']],
+  biomes: [{ id: 'test', name: 'Test', roster: [['grunt']] }],
 };
 
 const fresh = () => initialState(TEST);
@@ -47,7 +47,7 @@ const SLOW: Balance = {
   enemyBaseHp: 30,
   enemyBaseAttack: 14,
   enemyTypes: { ogre: { name: 'Ogre', hp: 1, attack: 1, gold: 1, swing: 4 } },
-  enemyRoster: [['ogre']],
+  biomes: [{ id: 'test', name: 'Test', roster: [['ogre']] }],
 };
 /** The hero at the slow enemy's spot, fight not started. */
 const atSlow = () => applySteps(initialState(SLOW), 50, SLOW).state;

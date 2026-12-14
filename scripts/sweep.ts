@@ -9,6 +9,7 @@
  */
 import {
   armorReach,
+  biomeName,
   DEFAULT_BALANCE,
   depthPerRun,
   longestRecordGap,
@@ -41,7 +42,14 @@ export function evaluate(b: Balance, days = 45) {
     const set2 = avg(sims.map((s) => s.firstWeekSet2Share));
     const set3 = avg(sims.map((s) => s.firstWeekSet3Share));
     const blk = avg(sims.map((s) => s.firstBlackoutDay ?? 99));
-    return { meanSteps, first: first.toFixed(1), c2: c2.toFixed(1), c3: c3.toFixed(1), cycles: cycles.toFixed(1), reward: reward.toFixed(2), lucky: lucky.toFixed(2), items: items.toFixed(1), chests: chests.toFixed(1), sold: sold.toFixed(1), crafted: crafted.toFixed(1), set2: set2.toFixed(2), set3: set3.toFixed(2), blk: blk.toFixed(1), deep: avg(sims.map((s) => s.final.records.deepestFloor)).toFixed(0) };
+    // Day each biome block after the first is first reached (average of the seeds that reach it, and how many do).
+    const blocks = Math.max(...sims.map((s) => s.biomeDays.length));
+    const biomes = Array.from({ length: Math.max(0, blocks - 1) }, (_, i) => {
+      const reached = sims.map((s) => s.biomeDays[i + 1]).filter((d): d is number => d !== undefined);
+      const name = biomeName(1 + (i + 1) * b.floorsPerBiome, b);
+      return `${name} d${avg(reached).toFixed(1)}${reached.length < sims.length ? ` (${reached.length}/${sims.length})` : ''}`;
+    }).join(', ');
+    return { meanSteps, first: first.toFixed(1), c2: c2.toFixed(1), c3: c3.toFixed(1), cycles: cycles.toFixed(1), reward: reward.toFixed(2), lucky: lucky.toFixed(2), items: items.toFixed(1), chests: chests.toFixed(1), sold: sold.toFixed(1), crafted: crafted.toFixed(1), set2: set2.toFixed(2), set3: set3.toFixed(2), blk: blk.toFixed(1), biomes, deep: avg(sims.map((s) => s.final.records.deepestFloor)).toFixed(0) };
   });
 }
 
@@ -158,7 +166,9 @@ for (const [name, v] of Object.entries(variants)) {
     headStart: { ...DEFAULT_BALANCE.headStart, ...(v.headStart ?? {}) },
   };
   console.log(`== ${name}`);
-  for (const r of evaluate(b)) console.log(`  ${r.meanSteps}: first10 d${r.first} cycle2 ${r.c2}d cycle3 ${r.c3}d prestiges ${r.cycles} blackout d${r.blk} deepest ${r.deep} reward ${r.reward} week1 items ${r.items} (opens with an item ${r.lucky}) chests ${r.chests} sold ${r.sold} crafted ${r.crafted} set 2pc/3pc ${r.set2}/${r.set3}`);
+  const rows = evaluate(b);
+  for (const r of rows) console.log(`  ${r.meanSteps}: first10 d${r.first} cycle2 ${r.c2}d cycle3 ${r.c3}d prestiges ${r.cycles} blackout d${r.blk} deepest ${r.deep} reward ${r.reward} week1 items ${r.items} (opens with an item ${r.lucky}) chests ${r.chests} sold ${r.sold} crafted ${r.crafted} set 2pc/3pc ${r.set2}/${r.set3}`);
+  for (const r of rows) console.log(`  ${r.meanSteps} biomes: ${r.biomes || 'Cellar only'}`);
   const climb = secondClimb(b);
   console.log(
     `  second climb (7000, ${CLIMB_SEEDS} seeds): first10 d${fmt(climb.first, 2)} cycle2 ${fmt(climb.c2, 2)}d ratio ${fmt(climb.ratio, 2)}${mark(climb.ratio >= 0.5 && climb.ratio <= 0.7)}`,

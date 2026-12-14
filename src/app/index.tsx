@@ -6,6 +6,7 @@ import {
   canBuyPermanent,
   headStartNames,
   canBuyUpgrade,
+  biomeName,
   canPrestige,
   DEFAULT_BALANCE,
   enemyAttack,
@@ -20,6 +21,7 @@ import {
   formatCompact,
   foundLine,
   gatheredLine,
+  reachedBiomeLine,
   setsCompletedLine,
   soldLine,
   gearStats,
@@ -160,7 +162,9 @@ function FloorCard({ state }: { state: GameState }) {
   const crit = fighting ? enemyCrit(state.floor, state.nextEnemy) : 0;
   return (
     <View style={styles.card}>
-      <Text style={styles.label}>Floor {state.floor} · deepest {state.deepestFloor}</Text>
+      <Text style={styles.label}>
+        {biomeName(state.floor)} · Floor {state.floor} · deepest {state.deepestFloor}
+      </Text>
       <Text style={styles.big}>{fighting ? 'In a fight!' : 'Walking the corridor'}</Text>
       <View
         style={styles.barTrack}
@@ -314,6 +318,7 @@ function ReportCard({ report, onDismiss }: { report: WalkReport; onDismiss: () =
     soldLine(report.itemsSold, report.saleGold),
     gatheredLine(report.componentsGained),
     setsCompletedLine(report.setsCompleted),
+    reachedBiomeLine(report),
     report.blackouts > 0 && `Blacked out ${report.blackouts === 1 ? 'once' : `${report.blackouts} times`}`,
   ].filter(Boolean) as string[];
   return (

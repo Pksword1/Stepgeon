@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, type LayoutChangeEvent } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 
-import type { GameState, Timeline } from '@/game';
+import { biomeName, type GameState, type Timeline } from '@/game';
 import { colors } from '@/theme';
 
 import { drawCorridor } from './draw';
@@ -128,7 +128,7 @@ export default function CorridorCanvas({ state, playback }: CorridorViewProps) {
       onPress={skip}
       style={[styles.frame, { height: height || MAX_HEIGHT }]}
       accessibilityRole="image"
-      accessibilityLabel={`Corridor view, floor ${overlay.floor}${overlay.label ? `. ${overlay.label}` : ''}`}
+      accessibilityLabel={`Corridor view, ${biomeName(overlay.floor)}, floor ${overlay.floor}${overlay.label ? `. ${overlay.label}` : ''}`}
       accessibilityHint={overlay.mode === 'replay' ? 'Tap to skip the replay' : undefined}
     >
       {width > 0 && (
@@ -136,7 +136,9 @@ export default function CorridorCanvas({ state, playback }: CorridorViewProps) {
           <Picture picture={picture} />
         </Canvas>
       )}
-      <Text style={[styles.overlay, styles.floor]}>FLOOR {overlay.floor}</Text>
+      <Text style={[styles.overlay, styles.floor]}>
+        {biomeName(overlay.floor).toUpperCase()} · FLOOR {overlay.floor}
+      </Text>
       {overlay.mode === 'replay' && <Text style={[styles.overlay, styles.mode]}>REPLAY · TAP TO SKIP</Text>}
       {overlay.label && <Text style={[styles.overlay, styles.label]}>{overlay.label}</Text>}
     </Pressable>
