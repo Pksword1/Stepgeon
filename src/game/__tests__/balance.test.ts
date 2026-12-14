@@ -14,7 +14,7 @@ import {
 } from '../balance';
 
 const none = { attack: 0, hp: 0, speed: 0 };
-const noPerm = { might: 0, vigor: 0, stride: 0, greed: 0, legacy: 0 };
+const noPerm = { might: 0, vigor: 0, stride: 0, greed: 0, legacy: 0, headStart: 0 };
 
 describe('balance formulas', () => {
   it('hero starts at Attack 5, HP 100, Speed 1', () => {
@@ -31,7 +31,7 @@ describe('balance formulas', () => {
   });
 
   it('permanent upgrades add a flat percentage on top', () => {
-    const perm = { might: 2, vigor: 1, stride: 2, greed: 1, legacy: 0 };
+    const perm = { might: 2, vigor: 1, stride: 2, greed: 1, legacy: 0, headStart: 0 };
     expect(heroAttack(none, perm)).toBe(7); // 5 × 1.4
     expect(heroMaxHp(none, perm)).toBe(120);
     expect(heroSpeed(none, perm)).toBeCloseTo(1.2);

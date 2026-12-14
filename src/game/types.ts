@@ -1,7 +1,7 @@
 import type { PermanentLevels, StatLevels } from './balance';
 import type { Equipment } from './gear';
 
-export const STATE_VERSION = 11;
+export const STATE_VERSION = 12;
 
 /** Crafting components the hero carries, by component id (Hide, Scrap, Tusk). */
 export type Components = Record<string, number>;

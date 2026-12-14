@@ -11,7 +11,7 @@ export type StatKey = 'attack' | 'hp' | 'speed';
 /** Permanent upgrades whose bonus adds up per level. */
 export type AdditiveKey = 'might' | 'vigor' | 'stride' | 'greed';
 /** Every permanent upgrade: the additive four plus Legacy, which compounds. */
-export type PermanentKey = AdditiveKey | 'legacy';
+export type PermanentKey = AdditiveKey | 'legacy' | 'headStart';
 
 /** A kind of enemy: multipliers on the floor's base enemy HP, attack and gold, and how often it swings. */
 export interface EnemyType {
@@ -79,6 +79,20 @@ export interface Balance {
    * max HP by attackHpFactor and Speed by speedFactor. Cost ceil(costBase × permanentCostGrowth^level).
    */
   legacy: { attackHpFactor: number; speedFactor: number; costBase: number };
+  /**
+   * Head Start: what a fresh run starts with, level by level (each level adds to
+   * the ones before it). costs[i] buys level i + 1; costs and levels have the same length,
+   * and past the last level it is maxed.
+   */
+  headStart: { costs: readonly number[]; levels: readonly HeadStartLevel[] };
+}
+
+/** One Head Start level: items worn at the start of each run and components carried. */
+export interface HeadStartLevel {
+  /** What the level adds, as the shop names it ("Wooden Sword"). */
+  name: string;
+  items?: readonly string[];
+  components?: Readonly<Record<string, number>>;
 }
 
 export const DEFAULT_BALANCE: Balance = {
@@ -186,6 +200,14 @@ export const DEFAULT_BALANCE: Balance = {
   permanentCostGrowth: 1.6,
   permanentBonus: { might: 0.2, vigor: 0.2, stride: 0.1, greed: 0.2 },
   legacy: { attackHpFactor: 1.15, speedFactor: 1.03, costBase: 5 },
+  headStart: {
+    costs: [2, 4, 8],
+    levels: [
+      { name: 'Wooden Sword', items: ['sword:1'] },
+      { name: 'Wooden armor set', items: ['helm:1', 'mail:1', 'boots:1'] },
+      { name: 'component pouch', components: { scrap: 12, hide: 14, tusk: 4 } },
+    ],
+  },
 };
 
 export interface StatLevels {
@@ -200,6 +222,7 @@ export interface PermanentLevels {
   stride: number;
   greed: number;
   legacy: number;
+  headStart: number;
 }
 
 const grow = (base: number, growth: number, n: number) => base * growth ** n;
@@ -309,6 +332,7 @@ export function prestigePointsFor(deepestFloor: number, b: Balance = DEFAULT_BAL
 
 /** Points for the next level of a permanent upgrade: Legacy starts at legacy.costBase, the others at 1. */
 export function permanentCost(key: PermanentKey, level: number, b: Balance = DEFAULT_BALANCE): number {
+  if (key === 'headStart') return b.headStart.costs[level] ?? Infinity;
   const base = key === 'legacy' ? b.legacy.costBase : 1;
   return Math.ceil(base * b.permanentCostGrowth ** level - 1e-9);
 }

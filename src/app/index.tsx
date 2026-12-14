@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import {
   canBuyPermanent,
+  headStartNames,
   canBuyUpgrade,
   canPrestige,
   DEFAULT_BALANCE,
@@ -61,10 +62,18 @@ const PERMANENT_INFO: Record<PermanentKey, { name: string; effect: string }> = {
     name: 'Legacy',
     effect: `×${DEFAULT_BALANCE.legacy.attackHpFactor} Attack and HP, ×${DEFAULT_BALANCE.legacy.speedFactor} Speed per level, forever`,
   },
+  headStart: { name: 'Head Start', effect: 'Start every run with gear' },
 };
 
 /** "1 point", "5 points", "12.3k points". */
 const pointsLabel = (n: number) => `${formatCompact(n)} ${n === 1 ? 'point' : 'points'}`;
+
+/** Head Start's row: what every run starts with and what the next level adds. */
+function headStartSub(state: GameState): string {
+  const { kit, next } = headStartNames(state.prestige.upgrades.headStart);
+  const now = kit ? `Every run starts with: ${kit}` : 'Start every run with gear';
+  return next ? `${now} · Next: ${next} · ${pointsLabel(nextPermanentCost(state, 'headStart'))}` : `${now} · Maxed`;
+}
 
 /** "now ×4.05 / ×1.34" once Legacy has a level. */
 function legacyNow(level: number): string {
@@ -251,7 +260,11 @@ function PrestigeSection({
       {unlocked && (
         <ShopButton
           title={confirming ? 'Tap again to confirm' : `Return to the surface · +${pointsLabel(pendingPrestigePoints(state))}`}
-          sub="Resets floor, gold, upgrades and gear. Permanent upgrades stay."
+          sub={
+            state.prestige.upgrades.headStart > 0
+              ? 'Resets floor, gold, upgrades and gear. Permanent upgrades and your Head Start kit stay.'
+              : 'Resets floor, gold, upgrades and gear. Permanent upgrades stay.'
+          }
           enabled
           onPress={() => {
             if (!confirming) return setConfirming(true);
@@ -265,7 +278,11 @@ function PrestigeSection({
           <ShopButton
             key={key}
             title={`${PERMANENT_INFO[key].name} · Lv ${state.prestige.upgrades[key]}`}
-            sub={`${PERMANENT_INFO[key].effect}${key === 'legacy' ? legacyNow(state.prestige.upgrades.legacy) : ''} · ${pointsLabel(nextPermanentCost(state, key))}`}
+            sub={
+              key === 'headStart'
+                ? headStartSub(state)
+                : `${PERMANENT_INFO[key].effect}${key === 'legacy' ? legacyNow(state.prestige.upgrades.legacy) : ''} · ${pointsLabel(nextPermanentCost(state, key))}`
+            }
             enabled={canBuyPermanent(state, key)}
             onPress={() => onBuy(key)}
           />
