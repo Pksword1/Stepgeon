@@ -1,6 +1,6 @@
 import { DEFAULT_BALANCE, enemyAttack, enemyPosition, heroSpeed, type Balance, type StatKey } from './balance';
 import { craft, recipes } from './crafting';
-import { floorTier, gearStats, itemId, beats, noEquipment, wornItem, type Equipment, type Rarity } from './gear';
+import { floorTier, gearStats, itemId, beats, noEquipment, wornItem, wornSet, type Equipment, type Rarity } from './gear';
 import { applySteps, blackout } from './delve';
 import { buyPermanent, canBuyPermanent, canPrestige, nextPermanentCost, PERMANENT_KEYS, prestige } from './prestige';
 import { makeRng } from './rng';
@@ -114,6 +114,9 @@ export interface SimSummary {
   firstWeekSold: number;
   /** Items crafted in days 1-7. */
   firstWeekCrafted: number;
+  /** Share of days 1-7 steps walked with a 2-piece set bonus, and with a 3-piece one (by the gear worn at the start of each slice). */
+  firstWeekSet2Share: number;
+  firstWeekSet3Share: number;
   /** Deepest floor of each finished prestige run, in order. */
   runDepths: number[];
   climbs: SimClimb[];
@@ -214,6 +217,9 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
   let firstWeekChests = 0;
   let firstWeekSold = 0;
   let firstWeekCrafted = 0;
+  let weekSteps = 0;
+  let weekSet2 = 0;
+  let weekSet3 = 0;
   let bestThisCycle = 1;
   let stallDays = 0;
   const runDepths: number[] = [];
@@ -245,6 +251,12 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
       for (let done = 0; done < chunk; ) {
         const n = Math.min(slice, chunk - done);
         if (s.floor <= s.deepestFloor - opts.deadFloorGap) dayDead += n;
+        if (day <= 7) {
+          weekSteps += n;
+          const set = wornSet(s.equipment, b);
+          if (set?.pieces === 2) weekSet2 += n;
+          if (set && set.pieces >= 3) weekSet3 += n;
+        }
         const { state, report } = applySteps(s, n, b);
         s = state;
         done += n;
@@ -341,6 +353,8 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
     firstWeekChests,
     firstWeekSold,
     firstWeekCrafted,
+    firstWeekSet2Share: weekSteps === 0 ? 0 : weekSet2 / weekSteps,
+    firstWeekSet3Share: weekSteps === 0 ? 0 : weekSet3 / weekSteps,
     runDepths,
     climbs,
     snapshots,
@@ -353,7 +367,7 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
 
 /** Walk-back and first-enemy distance for the state at the end of `day`. */
 function snapshot(state: GameState, day: number, b: Balance): SimSnapshot {
-  const speed = heroSpeed(state.upgrades, state.prestige.upgrades, b);
+  const speed = heroSpeed(state.upgrades, state.prestige.upgrades, b, gearStats(state.equipment, b).speed);
   return {
     day,
     walkBack: walkBackSteps(state, b),

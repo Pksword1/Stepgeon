@@ -42,3 +42,11 @@ Every armor piece is judged on its own today, so the head, body and feet slots n
 ## Impact
 
 `balance.ts` (set themes and bonus numbers), `gear.ts` (set of an item, active set bonus, `gearStats` adds it) or a new `sets.ts`, `delve.ts` (Speed from a Swift set, set completions in the report), report and card, Gear screen, save migration, simulator column and armor reach, tests, `roadmap.md` and `decisions.md`.
+
+## As built (2026-12-14)
+
+- Sam approved as proposed (material sets, three themes).
+- **Theme order changed:** the cycle starts at Keen, so Wooden is Keen, Copper Guard, Bronze Swift, Iron Keen, Steel Guard, Silver Swift … (Dragon +1 is Guard). Wooden armor is only 1, so a Wooden Guard set rounded up to 2 armor and fully blocked enemies down to floor 5 (armor reach +4, target ≤ +2). Guard first and Swift first also left skipping Attack or HP under the 1.2× target over 20 seeds; Keen first meets every target. See `sweep.md`.
+- **Guard has no minimum:** the "at least +1 armor" is dropped (it added armor to every 2-piece Guard set). Guard's share is still rounded up.
+- Bonus numbers as proposed (Guard +25% / +50% armor, Swift +10% / +25% Speed, Keen +3 / +8 points). First floor 10 unchanged at day 3.8 (7,000) and 6.6 (3,500).
+- Recipe hint reads "Completes the Iron set (Keen)" or "Iron set 2/3"; the worn set line is gold on the Gear screen.

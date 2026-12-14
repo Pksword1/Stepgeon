@@ -170,6 +170,14 @@ export const DEFAULT_BALANCE: Balance = {
     dodgeCap: 0.4,
     critCap: 0.5,
     critMultiplier: 2,
+    sets: {
+      cycle: ['keen', 'guard', 'swift'],
+      themes: {
+        guard: { name: 'Guard', two: 0.25, three: 0.5 },
+        swift: { name: 'Swift', two: 0.1, three: 0.25 },
+        keen: { name: 'Keen', two: 0.03, three: 0.08 },
+      },
+    },
   },
 
   prestigeUnlockFloor: 10,
@@ -214,9 +222,9 @@ export function heroMaxHp(levels: StatLevels, perm: PermanentLevels, b: Balance 
   return Math.max(1, Math.round(raw));
 }
 
-/** Distance moved per walking step. Not rounded: fractional speed is fine. */
-export function heroSpeed(levels: StatLevels, perm: PermanentLevels, b: Balance = DEFAULT_BALANCE): number {
-  return grow(b.heroSpeed, b.speedGrowth, levels.speed) * (1 + b.permanentBonus.stride * perm.stride) * b.legacy.speedFactor ** perm.legacy;
+/** Distance moved per walking step, times the gear's Speed multiplier (a Swift set). Not rounded: fractional speed is fine. */
+export function heroSpeed(levels: StatLevels, perm: PermanentLevels, b: Balance = DEFAULT_BALANCE, gearSpeed = 1): number {
+  return gearSpeed * grow(b.heroSpeed, b.speedGrowth, levels.speed) * (1 + b.permanentBonus.stride * perm.stride) * b.legacy.speedFactor ** perm.legacy;
 }
 
 export function upgradeCost(level: number, b: Balance = DEFAULT_BALANCE): number {

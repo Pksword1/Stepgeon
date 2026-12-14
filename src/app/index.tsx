@@ -19,6 +19,7 @@ import {
   formatCompact,
   foundLine,
   gatheredLine,
+  setsCompletedLine,
   soldLine,
   gearStats,
   heroAttack,
@@ -206,7 +207,7 @@ function HeroCard({ state }: { state: GameState }) {
       <Bar value={state.hp} max={maxHp} color={colors.progress} label="Hero HP" />
       <View style={styles.row}>
         <Text style={styles.text}>Attack {heroAttack(state.upgrades, perm, DEFAULT_BALANCE, g.attack)}</Text>
-        <Text style={styles.text}>Speed {heroSpeed(state.upgrades, perm).toFixed(2)}</Text>
+        <Text style={styles.text}>Speed {heroSpeed(state.upgrades, perm, DEFAULT_BALANCE, g.speed).toFixed(2)}</Text>
         <Text style={[styles.text, { color: colors.gold }]}>{state.gold.toLocaleString()} gold</Text>
       </View>
       <View style={styles.row}>
@@ -295,6 +296,7 @@ function ReportCard({ report, onDismiss }: { report: WalkReport; onDismiss: () =
     report.chestsOpened > 0 && `Opened ${report.chestsOpened} chest${report.chestsOpened === 1 ? '' : 's'}`,
     soldLine(report.itemsSold, report.saleGold),
     gatheredLine(report.componentsGained),
+    setsCompletedLine(report.setsCompleted),
     report.blackouts > 0 && `Blacked out ${report.blackouts === 1 ? 'once' : `${report.blackouts} times`}`,
   ].filter(Boolean) as string[];
   return (

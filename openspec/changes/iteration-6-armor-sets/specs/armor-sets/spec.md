@@ -18,22 +18,22 @@ The Helm, Mail and Boots of one material tier SHALL form that material's set ("W
 - **THEN** the hero wears 1 piece of the Iron set
 
 ### Requirement: Set themes cycle down the tiers
-Each material's set SHALL have one of three themes, in a fixed cycle starting at the first tier: Guard (more armor), Swift (more Speed), Keen (more dodge and crit). Currently Wooden is Guard, Copper Swift, Bronze Keen, Iron Guard and so on, continuing past the last material name.
+Each material's set SHALL have one of three themes, in a fixed cycle starting at the first tier: Guard (more armor), Swift (more Speed), Keen (more dodge and crit). Currently Wooden is Keen, Copper Guard, Bronze Swift, Iron Keen and so on, continuing past the last material name (Dragon +1 is Guard).
 
 #### Scenario: The cycle
 - **WHEN** the player looks at the Wooden, Copper, Bronze and Iron sets
-- **THEN** they are Guard, Swift, Keen and Guard
+- **THEN** they are Keen, Guard, Swift and Keen
 
 ### Requirement: Two and three pieces give a bonus
-Wearing two pieces of one set SHALL give that set's 2-piece bonus, and wearing all three its 3-piece bonus instead (they don't add up). Only the set with the most pieces worn counts. Starting numbers (`balance.ts` is the source of truth): Guard +25% / +50% of the armor from gear, rounded up and at least +1; Swift +10% / +25% Speed; Keen +3 / +8 points of dodge and of crit. The dodge and crit caps still apply. Bonuses are kept through blackouts with the gear and go away when gear is lost on prestige.
+Wearing two pieces of one set SHALL give that set's 2-piece bonus, and wearing all three its 3-piece bonus instead (they don't add up). Only the set with the most pieces worn counts. Starting numbers (`balance.ts` is the source of truth): Guard +25% / +50% of the armor from gear, rounded up; Swift +10% / +25% Speed; Keen +3 / +8 points of dodge and of crit. The dodge and crit caps still apply. Bonuses are kept through blackouts with the gear and go away when gear is lost on prestige.
 
 #### Scenario: Two pieces of a Swift set
-- **GIVEN** the hero wears Copper Boots and Copper Mail and moves 2.0 floor units a step without them
+- **GIVEN** the hero wears Bronze Boots and Bronze Mail and moves 2.0 floor units a step without them
 - **THEN** the hero moves 2.2 floor units a step
 
 #### Scenario: The full Guard set
-- **GIVEN** the hero wears a Wooden Helm, Wooden Mail and Wooden Boots, which add up to 1 armor
-- **THEN** the hero has 2 armor
+- **GIVEN** the hero wears a Copper Helm, Copper Mail and Copper Boots, which add up to 1 armor
+- **THEN** the hero has 2 armor (1 + 0.5 rounded up)
 
 #### Scenario: Taking a piece off
 - **GIVEN** the hero wears the full Bronze set
@@ -57,12 +57,12 @@ Auto-equip SHALL keep comparing each armor piece on its own stats; set bonuses d
 
 #### Scenario: A better piece breaks a set
 - **GIVEN** the hero wears the full Copper set and auto-equip is on
-- **WHEN** Bronze Mail with more armor than the Copper Mail drops
-- **THEN** the hero wears the Bronze Mail and has the Copper 2-piece bonus
+- **WHEN** Iron Mail, with more armor than the Copper Mail, drops
+- **THEN** the hero wears the Iron Mail and has the Copper 2-piece bonus
 
 ### Requirement: Sets show on the Gear screen
-The Gear screen SHALL show the worn set's name, pieces worn out of three, its theme and its current and full bonus (for example "Iron set 2/3 · Guard: +25% armor (3/3: +50%)"), or nothing when no set has two pieces worn. A crafting recipe that would add a piece to the set with the most pieces worn SHALL say so ("Completes the Iron set" or "Iron set 2/3").
+The Gear screen SHALL show the worn set's name, pieces worn out of three, its theme and its current and full bonus (for example "Iron set 2/3 · Keen: +3% dodge and crit (3/3: +8% dodge and crit)"), or nothing when no set has two pieces worn. A crafting recipe that would add a piece to the set with the most pieces worn SHALL say so ("Completes the Iron set (Keen)" or "Iron set 2/3").
 
 #### Scenario: Two pieces worn
 - **GIVEN** the hero wears an Iron Helm and Iron Boots
-- **THEN** the Gear screen shows "Iron set 2/3" with Guard's 2-piece bonus and the 3-piece bonus to come, and the Iron Mail recipe says "Completes the Iron set"
+- **THEN** the Gear screen shows "Iron set 2/3" with Keen's 2-piece bonus and the 3-piece bonus to come, and the Iron Mail recipe says "Completes the Iron set (Keen)"

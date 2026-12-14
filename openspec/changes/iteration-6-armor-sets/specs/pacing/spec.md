@@ -25,3 +25,10 @@ Armor SHALL make shallow floors safe without making the current floor safe: the 
 #### Scenario: Armor reach
 - **WHEN** the sweep runs
 - **THEN** it prints the widest margin between a floor and the deepest floor its armor fully blocks, set bonus included, which is 2 or less
+
+### Requirement: Prestige speeds up the next climb
+After one prestige, the climb back to floor 10 SHALL take about 40% less time than the first climb for a 7,000-step walker (between 50% and 70% of the first climb's days).
+
+#### Scenario: Second climb
+- **WHEN** the sweep runs
+- **THEN** the 7,000-step "cycle2" days divided by "first10" days is between 0.5 and 0.7 (currently 3.0 / 3.8 ≈ 0.79 on the sweep's 5 seeds, a known miss for iteration 7's head starts; 0.62 over 20 seeds)

@@ -12,6 +12,7 @@ import {
   DEFAULT_BALANCE,
   enemyPosition,
   enemyTypeId,
+  gearStats,
   heroSpeed,
   type Balance,
   type GameState,
@@ -143,7 +144,7 @@ export function restPose(state: GameState, cam = 0, b: Balance = DEFAULT_BALANCE
     const enemy = spot(type, cam + FIGHT_GAP, b);
     return { ...base, enemy, label: enemy.label };
   }
-  const speed = heroSpeed(state.upgrades, state.prestige.upgrades, b);
+  const speed = heroSpeed(state.upgrades, state.prestige.upgrades, b, gearStats(state.equipment, b).speed);
   const target = chestNext ? chestAt : enemyPosition(state.floor, state.nextEnemy, b);
   const steps = Math.max(0, Math.ceil((target - state.distance) / speed - 1e-9));
   const enemy = spot(type, cam + FIGHT_GAP + steps * BLOCKS_PER_STEP, b);

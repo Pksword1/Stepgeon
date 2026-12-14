@@ -118,6 +118,27 @@ export interface GearBalance {
   critCap: number;
   /** A crit deals this many times the swing's damage. */
   critMultiplier: number;
+  /** Armor sets: the Helm, Mail and Boots of one material. */
+  sets: SetBalance;
+}
+
+export type SetTheme = 'guard' | 'swift' | 'keen';
+
+/** A set theme's bonus with 2 pieces worn and with all 3 (the 3-piece one replaces the 2-piece one). */
+export interface SetBonusBalance {
+  name: string;
+  two: number;
+  three: number;
+}
+
+export interface SetBalance {
+  /** Themes in tier order: tier 1 gets the first, and the cycle repeats. */
+  cycle: readonly SetTheme[];
+  /**
+   * Guard: a share of the armor from gear (rounded up, at least +1); Swift: a
+   * share of Speed; Keen: points added to dodge and to crit (before the caps).
+   */
+  themes: Readonly<Record<SetTheme, SetBonusBalance>>;
 }
 
 export interface Item {
@@ -155,8 +176,7 @@ export function getItem(id: string, b: Balance = DEFAULT_BALANCE): Item | null {
   const tier = Number(m[2]);
   const rarity = (m[3] ?? 'common') as Rarity;
   const r = rarityOf(rarity, b);
-  const last = g.materials.length - 1;
-  const material = tier - 1 <= last ? g.materials[tier - 1] : `${g.materials[last]} +${tier - 1 - last}`;
+  const material = materialName(tier, b);
   const scale = g.growth ** (g.floorsPerTier * (tier - 1)) * r.power;
   // Rarity adds points to the chances the kind already has; a kind with
   // neither (Mail) gets them as dodge, so its rarity shows even where its
@@ -270,7 +290,7 @@ export function wornItem(eq: Equipment, slot: Slot, b: Balance = DEFAULT_BALANCE
   return item && item.slot === slot ? item : null;
 }
 
-/** Everything the worn gear adds up to. */
+/** Everything the worn gear adds up to, set bonus included. */
 export interface GearStats {
   attack: number;
   /** Ticks between the hero's swings: the weapon's, or bare hands. */
@@ -278,7 +298,89 @@ export interface GearStats {
   armor: number;
   dodge: number;
   crit: number;
+  /** Speed multiplier (a Swift set's bonus; 1 without one). */
+  speed: number;
 }
+
+/** The armor slots that make up a set. */
+export const SET_SLOTS: readonly Slot[] = ['head', 'body', 'feet'];
+
+/** The theme of a material tier's set: the cycle, starting at tier 1. */
+export function setTheme(tier: number, b: Balance = DEFAULT_BALANCE): SetTheme {
+  const cycle = b.gear.sets.cycle;
+  return cycle[(Math.max(1, tier) - 1) % cycle.length];
+}
+
+/** A tier's material name: Wooden … Dragon, then Dragon +1, Dragon +2 … */
+export function materialName(tier: number, b: Balance = DEFAULT_BALANCE): string {
+  const m = b.gear.materials;
+  const last = m.length - 1;
+  return tier - 1 <= last ? m[tier - 1] : `${m[last]} +${tier - 1 - last}`;
+}
+
+/** The set the hero wears: the material tier with the most armor pieces worn (2+), or null. */
+export interface WornSet {
+  tier: number;
+  pieces: number;
+  theme: SetTheme;
+}
+
+export function wornSet(eq: Equipment, b: Balance = DEFAULT_BALANCE): WornSet | null {
+  const counts = new Map<number, number>();
+  for (const slot of SET_SLOTS) {
+    const item = wornItem(eq, slot, b);
+    if (item) counts.set(item.tier, (counts.get(item.tier) ?? 0) + 1);
+  }
+  let best: WornSet | null = null;
+  for (const [tier, pieces] of counts) {
+    if (pieces >= 2 && (!best || pieces > best.pieces)) best = { tier, pieces, theme: setTheme(tier, b) };
+  }
+  return best;
+}
+
+/** The bonus a set theme gives with `pieces` worn (0 below 2). */
+export function setBonus(theme: SetTheme, pieces: number, b: Balance = DEFAULT_BALANCE): number {
+  const t = b.gear.sets.themes[theme];
+  return pieces >= 3 ? t.three : pieces === 2 ? t.two : 0;
+}
+
+/** "+25% armor", "+10% Speed", "+3% dodge and crit". */
+export function describeSetBonus(theme: SetTheme, pieces: number, b: Balance = DEFAULT_BALANCE): string {
+  const x = setBonus(theme, pieces, b);
+  const p = `+${Math.round(x * 100)}%`;
+  return theme === 'guard' ? `${p} armor` : theme === 'swift' ? `${p} Speed` : `${p} dodge and crit`;
+}
+
+/** "Iron set 2/3 · Guard: +25% armor (3/3: +50% armor)", or "… · Guard: +50% armor" with all three. */
+export function setLine(set: WornSet, b: Balance = DEFAULT_BALANCE): string {
+  const theme = b.gear.sets.themes[set.theme].name;
+  const now = `${materialName(set.tier, b)} set ${set.pieces}/3 · ${theme}: ${describeSetBonus(set.theme, set.pieces, b)}`;
+  return set.pieces >= 3 ? now : `${now} (3/3: ${describeSetBonus(set.theme, 3, b)})`;
+}
+
+/**
+ * What wearing `item` would do for its set, for the Gear screen's recipes:
+ * "Completes the Iron set (Keen)" when it would be the third piece, "Iron set
+ * 2/3" when the second, or null when it adds nothing (a weapon, or the piece is already worn).
+ */
+export function setHint(eq: Equipment, item: Item, b: Balance = DEFAULT_BALANCE): string | null {
+  if (!SET_SLOTS.includes(item.slot)) return null;
+  const count = (e: Equipment) => SET_SLOTS.filter((slot) => wornItem(e, slot, b)?.tier === item.tier).length;
+  const before = count(eq);
+  const after = count({ ...eq, [item.slot]: item.id });
+  if (after <= before || after < 2) return null;
+  return after >= 3 ? `Completes the ${setName(item.tier, b)}` : `${materialName(item.tier, b)} set ${after}/3`;
+}
+
+/** "Completed the Iron set (Keen)", "Completed the Iron set (Keen), Steel set (Guard)", or null. */
+export function setsCompletedLine(tiers: readonly number[], b: Balance = DEFAULT_BALANCE): string | null {
+  if (tiers.length === 0) return null;
+  return `Completed the ${tiers.map((t) => setName(t, b)).join(', ')}`;
+}
+
+/** "Iron set (Guard)". */
+export const setName = (tier: number, b: Balance = DEFAULT_BALANCE) =>
+  `${materialName(tier, b)} set (${b.gear.sets.themes[setTheme(tier, b)].name})`;
 
 export function gearStats(eq: Equipment, b: Balance = DEFAULT_BALANCE): GearStats {
   let attack = 0;
@@ -295,12 +397,24 @@ export function gearStats(eq: Equipment, b: Balance = DEFAULT_BALANCE): GearStat
     dodge += item.dodge;
     crit += item.crit;
   }
+  let speed = 1;
+  const set = wornSet(eq, b);
+  if (set) {
+    const x = setBonus(set.theme, set.pieces, b);
+    if (set.theme === 'guard') armor += Math.ceil(armor * x - 1e-9);
+    else if (set.theme === 'swift') speed += x;
+    else {
+      dodge += x;
+      crit += x;
+    }
+  }
   return {
     attack,
     swing: Math.max(1, Math.round(swing)),
     armor,
-    dodge: Math.min(b.gear.dodgeCap, dodge),
-    crit: Math.min(b.gear.critCap, crit),
+    dodge: Math.min(b.gear.dodgeCap, chance(dodge)),
+    crit: Math.min(b.gear.critCap, chance(crit)),
+    speed,
   };
 }
 

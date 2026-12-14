@@ -77,7 +77,7 @@ const LOOT_FIELDS = ['chestsOpened', 'itemsSold', 'saleGold'] as const;
  * A saved card, null for "no card", or undefined when the value is invalid.
  * Cards from before gear found no items; cards from before chests opened none and sold nothing.
  */
-function parseWalkReport(v: unknown, hasItems: boolean, hasLoot: boolean, hasComponents: boolean): WalkReport | null | undefined {
+function parseWalkReport(v: unknown, hasItems: boolean, hasLoot: boolean, hasComponents: boolean, hasSets: boolean): WalkReport | null | undefined {
   if (v === null) return null;
   const fields = intFields(v, REPORT_FIELDS);
   const loot = hasLoot ? intFields(v, LOOT_FIELDS) : { chestsOpened: 0, itemsSold: 0, saleGold: 0 };
@@ -86,7 +86,9 @@ function parseWalkReport(v: unknown, hasItems: boolean, hasLoot: boolean, hasCom
   if (!isItemList(itemsFound)) return undefined;
   const componentsGained = hasComponents ? parseComponents(v.componentsGained, false) : {};
   if (!componentsGained) return undefined;
-  return { ...fields, itemsFound, ...loot, componentsGained, since: v.since };
+  const setsCompleted = hasSets ? v.setsCompleted : [];
+  if (!Array.isArray(setsCompleted) || !setsCompleted.every((t) => Number.isInteger(t) && t >= 1)) return undefined;
+  return { ...fields, itemsFound, ...loot, componentsGained, setsCompleted: setsCompleted as number[], since: v.since };
 }
 
 /**
@@ -159,9 +161,10 @@ function migrateV1(d: Record<string, unknown>, newSeed: number): GameState | nul
  * upgrade (older saves start it at 0). Version 9 adds rarity to item ids (older
  * ids read as Common, unchanged), the floor's chest (older saves have none) and
  * chests and sales on the card (none). Version 10 adds crafting components
- * (older saves carry none) and components on the card (none).
+ * (older saves carry none) and components on the card (none). Version 11 adds
+ * the armor sets completed on the card (none).
  */
-function parseV2toV10(d: Record<string, unknown>, newSeed: number): GameState | null {
+function parseV2toV11(d: Record<string, unknown>, newSeed: number): GameState | null {
   const stepLedger = d.version === 2 ? {} : parseLedger(d.stepLedger);
   const v4 = typeof d.version === 'number' && d.version >= 4;
   const v6 = typeof d.version === 'number' && d.version >= 6;
@@ -171,9 +174,10 @@ function parseV2toV10(d: Record<string, unknown>, newSeed: number): GameState | 
   // Version 5 adds the swing timer of the current fight; older fights restart it at 0.
   const fightTicks = d.version === 5 || v6 ? d.fightTicks : 0;
   const rng = v4 ? d.rng : seedRng(newSeed);
-  const v9 = d.version === 9 || d.version === STATE_VERSION;
-  const v10 = d.version === STATE_VERSION;
-  const walkReport = v4 ? parseWalkReport(d.walkReport, v6, v9, v10) : null;
+  const v9 = typeof d.version === 'number' && d.version >= 9;
+  const v10 = typeof d.version === 'number' && d.version >= 10;
+  const v11 = d.version === STATE_VERSION;
+  const walkReport = v4 ? parseWalkReport(d.walkReport, v6, v9, v10, v11) : null;
   const components = v10 ? parseComponents(d.components, true) : noComponents(DEFAULT_BALANCE);
   const chest = v9 ? d.chest : false;
   const upgrades = intFields(d.upgrades, ['attack', 'hp', 'speed'] as const);
@@ -252,8 +256,8 @@ export function deserialize(raw: string | null | undefined, newSeed = 1): GameSt
     const parsed =
       d.version === 1
         ? migrateV1(d, newSeed)
-        : d.version === 2 || d.version === 3 || d.version === 4 || d.version === 5 || d.version === 6 || d.version === 7 || d.version === 8 || d.version === 9 || d.version === STATE_VERSION
-          ? parseV2toV10(d, newSeed)
+        : d.version === 2 || d.version === 3 || d.version === 4 || d.version === 5 || d.version === 6 || d.version === 7 || d.version === 8 || d.version === 9 || d.version === 10 || d.version === STATE_VERSION
+          ? parseV2toV11(d, newSeed)
           : null;
     return parsed ?? fresh();
   } catch {

@@ -107,7 +107,7 @@ describe('Legacy', () => {
     delete v7.prestige.upgrades.legacy;
     v7.version = 7;
     const loaded = deserialize(JSON.stringify(v7));
-    expect(loaded.version).toBe(10);
+    expect(loaded.version).toBe(11);
     expect(loaded.prestige).toMatchObject({ points: 30, upgrades: { might: 4, legacy: 0 } });
   });
 
