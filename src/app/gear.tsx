@@ -109,6 +109,7 @@ export default function GearScreen() {
         </Text>
       )}
       {bag.map((item, i) => {
+        const hint = setHint(state.equipment, item);
         return (
           <Pressable
             key={`${item.id}-${i}`}
@@ -121,6 +122,7 @@ export default function GearScreen() {
               {item.name} · {SLOT_NAMES[item.slot]}
             </Text>
             <Text style={styles.buttonSub}>{describeItem(item)}</Text>
+            {hint && <Text style={styles.setLine}>{hint}</Text>}
           </Pressable>
         );
       })}
