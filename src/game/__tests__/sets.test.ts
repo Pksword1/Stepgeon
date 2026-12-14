@@ -20,7 +20,7 @@ const BOOTS: Balance = {
   enemyBaseAttack: 1,
   enemyAttackGrowth: 1,
   enemyTypes: { grunt: { name: 'Grunt', hp: 1, attack: 1, gold: 1, swing: 1 } },
-  enemyRoster: [['grunt']],
+  biomes: [{ id: 'test', name: 'Test', roster: [['grunt']] }],
   gear: { ...DEFAULT_BALANCE.gear, chestChance: 0, loot: { grunt: { chance: 1, kinds: { boots: 1 }, rare: 0, epic: 0 } } },
 };
 

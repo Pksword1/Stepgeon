@@ -1,4 +1,4 @@
-import { DEFAULT_BALANCE, enemyAttack, enemyPosition, heroSpeed, type Balance, type StatKey } from './balance';
+import { biomeBlock, DEFAULT_BALANCE, enemyAttack, enemyPosition, heroSpeed, type Balance, type StatKey } from './balance';
 import { craft, recipes } from './crafting';
 import { floorTier, gearStats, itemId, beats, noEquipment, wornItem, wornSet, type Equipment, type Rarity } from './gear';
 import { applySteps, blackout } from './delve';
@@ -123,6 +123,8 @@ export interface SimSummary {
   snapshots: SimSnapshot[];
   /** Days on which a new lifetime deepest floor was reached. */
   recordDays: number[];
+  /** Day each biome block (floors 1-10, 11-20 …) was first reached, by block index; blocks never reached are left out. */
+  biomeDays: number[];
   totalSteps: number;
   deadSteps: number;
   final: GameState;
@@ -226,6 +228,7 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
   const climbs: SimClimb[] = [];
   const snapshots: SimSnapshot[] = [];
   const recordDays: number[] = [];
+  const biomeDays: number[] = [];
   let totalSteps = 0;
   let deadSteps = 0;
   let climbFrom: { day: number; steps: number; target: number } | null = null;
@@ -304,6 +307,7 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
     deadSteps += dayDead;
     const newRecord = s.records.deepestFloor > recordBefore;
     if (newRecord) recordDays.push(day);
+    while (biomeDays.length <= biomeBlock(s.records.deepestFloor, b)) biomeDays.push(day);
     if (opts.snapshotDays.includes(day)) snapshots.push(snapshot(s, day, b));
     if (blackouts > 0 && firstBlackoutDay === null) firstBlackoutDay = day;
     if (s.deepestFloor > bestThisCycle) {
@@ -359,6 +363,7 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
     climbs,
     snapshots,
     recordDays,
+    biomeDays,
     totalSteps,
     deadSteps,
     final: s,

@@ -19,7 +19,7 @@ const DUNGEON: Balance = {
   enemyBaseAttack: 1,
   enemyAttackGrowth: 1,
   enemyTypes: { grunt: { name: 'Grunt', hp: 1, attack: 1, gold: 1, swing: 1 } },
-  enemyRoster: [['grunt']],
+  biomes: [{ id: 'test', name: 'Test', roster: [['grunt']] }],
 };
 
 /** One enemy at the halfway mark that the test sets up: HP, hit, swing, dodge and crit. No drops. */
@@ -32,7 +32,7 @@ function arena(enemy: { hp: number; hit: number; swing?: number; dodge?: number;
     enemyTypes: {
       foe: { name: 'Foe', hp: 1, attack: 1, gold: 1, swing: enemy.swing ?? 1, dodge: enemy.dodge, crit: enemy.crit },
     },
-    enemyRoster: [['foe']],
+    biomes: [{ id: 'test', name: 'Test', roster: [['foe']] }],
   };
 }
 

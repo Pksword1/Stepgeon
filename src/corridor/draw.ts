@@ -6,17 +6,10 @@
  */
 import { Skia, TileMode, type SkCanvas, type SkPaint } from '@shopify/react-native-skia';
 
+import { biomePalette, enemyLook, type BiomePalette, type RGB } from './looks';
 import type { View } from './playback';
 
-type RGB = readonly [number, number, number];
-
 const BG = '#07050b';
-const WALL: RGB = [92, 78, 120];
-const WALL2: RGB = [80, 67, 106];
-const FLOOR: RGB = [58, 48, 74];
-const FLOOR2: RGB = [50, 41, 64];
-const CEIL: RGB = [34, 28, 46];
-const SEAM: RGB = [22, 17, 31];
 
 /** Corridor geometry in camera units: half width, ceiling height, floor depth; near and far clip. */
 const HW = 1;
@@ -67,6 +60,7 @@ export function drawCorridor(canvas: SkCanvas, W: number, H: number, v: View, ti
   const P = (x: number, y: number, z: number): [number, number] => [cx + (x * F) / z, cy - (y * F) / z];
 
   canvas.drawRect(Skia.XYWHRect(0, 0, W, H), fill(BG));
+  const pal = biomePalette(v.floor);
   const off = ((v.cam % 1) + 1) % 1;
   const base = Math.floor(v.cam);
 
@@ -78,10 +72,10 @@ export function drawCorridor(canvas: SkCanvas, W: number, H: number, v: View, ti
     const k = depth(zm);
     const n = i + base;
     const odd = ((n % 2) + 2) % 2 === 1;
-    const seam = stroke(rgb(SEAM, k), 1);
-    poly(canvas, [P(-HW, -HB, z0), P(0, -HB, z0), P(0, -HB, z1), P(-HW, -HB, z1)], fill(rgb(odd ? FLOOR : FLOOR2, k)), seam);
-    poly(canvas, [P(0, -HB, z0), P(HW, -HB, z0), P(HW, -HB, z1), P(0, -HB, z1)], fill(rgb(odd ? FLOOR2 : FLOOR, k)), seam);
-    poly(canvas, [P(-HW, HT, z0), P(HW, HT, z0), P(HW, HT, z1), P(-HW, HT, z1)], fill(rgb(CEIL, k)), seam);
+    const seam = stroke(rgb(pal.seam, k), 1);
+    poly(canvas, [P(-HW, -HB, z0), P(0, -HB, z0), P(0, -HB, z1), P(-HW, -HB, z1)], fill(rgb(odd ? pal.floor : pal.floor2, k)), seam);
+    poly(canvas, [P(0, -HB, z0), P(HW, -HB, z0), P(HW, -HB, z1), P(0, -HB, z1)], fill(rgb(odd ? pal.floor2 : pal.floor, k)), seam);
+    poly(canvas, [P(-HW, HT, z0), P(HW, HT, z0), P(HW, HT, z1), P(-HW, HT, z1)], fill(rgb(pal.ceil, k)), seam);
     const mid = (HT - HB) / 2;
     for (const side of [-1, 1]) {
       [
@@ -92,12 +86,12 @@ export function drawCorridor(canvas: SkCanvas, W: number, H: number, v: View, ti
         poly(
           canvas,
           [P(side * HW, ya, z0), P(side * HW, yb, z0), P(side * HW, yb, z1), P(side * HW, ya, z1)],
-          fill(rgb(alt ? WALL : WALL2, k)),
+          fill(rgb(alt ? pal.wall : pal.wall2, k)),
           seam,
         );
       });
       // A torch every 4 blocks, alternating sides.
-      if ((((n % 4) + 4) % 4) === (side > 0 ? 0 : 2) && z0 > NEAR + 0.2) drawTorch(canvas, P, F, side, zm, n, time);
+      if ((((n % 4) + 4) % 4) === (side > 0 ? 0 : 2) && z0 > NEAR + 0.2) drawTorch(canvas, P, F, side, zm, n, time, pal);
     }
   }
   // Darkness at the far end.
@@ -124,7 +118,8 @@ export function drawCorridor(canvas: SkCanvas, W: number, H: number, v: View, ti
 
 type Project = (x: number, y: number, z: number) => [number, number];
 
-function drawTorch(canvas: SkCanvas, P: Project, F: number, side: number, z: number, n: number, time: number) {
+function drawTorch(canvas: SkCanvas, P: Project, F: number, side: number, z: number, n: number, time: number, pal: BiomePalette) {
+  const [lr, lg, lb] = pal.light;
   const [tx, ty] = P(side * HW * 0.97, 0.35, z);
   const s = F / z;
   const near = Math.max(0, 1 - z / FAR);
@@ -133,7 +128,7 @@ function drawTorch(canvas: SkCanvas, P: Project, F: number, side: number, z: num
     Skia.Shader.MakeRadialGradient(
       { x: tx, y: ty - s * 0.12 },
       s * 0.7,
-      [Skia.Color(`rgba(255,190,90,${0.35 * near})`), Skia.Color('rgba(255,190,90,0)')],
+      [Skia.Color(`rgba(${lr},${lg},${lb},${0.35 * near})`), Skia.Color(`rgba(${lr},${lg},${lb},0)`)],
       null,
       TileMode.Clamp,
     ),
@@ -150,10 +145,12 @@ function drawTorch(canvas: SkCanvas, P: Project, F: number, side: number, z: num
     fill(rgb([70, 50, 30], depth(z))),
   );
   const flicker = 1 + 0.15 * Math.sin(time * 13 + n);
-  oval(canvas, tx, ty - s * 0.16, s * 0.035, s * 0.07 * flicker, fill(`rgba(255,${Math.round(170 + 40 * near)},80,${0.5 + 0.5 * near})`));
+  // Flame: the biome's light, whiter close up.
+  const hot = (q: number) => Math.round(q + (255 - q) * 0.35 * near);
+  oval(canvas, tx, ty - s * 0.16, s * 0.035, s * 0.07 * flicker, fill(`rgba(${hot(lr)},${hot(lg)},${hot(lb)},${0.5 + 0.5 * near})`));
 }
 
-const ENEMY_WIDTH: Record<string, number> = { rat: 0.3, goblin: 0.3, ogre: 0.5, chest: 0.4 };
+const SHAPE_WIDTH: Record<string, number> = { critter: 0.3, humanoid: 0.3, brute: 0.5, chest: 0.4 };
 
 function drawEnemy(canvas: SkCanvas, P: Project, F: number, e: NonNullable<View['enemy']>, time: number) {
   const z = Math.max(0.9, e.dist);
@@ -166,11 +163,13 @@ function drawEnemy(canvas: SkCanvas, P: Project, F: number, e: NonNullable<View[
     `rgba(${c.map((q, i) => Math.round(q * k * (1 - flash) + (i === 0 ? 255 : 230) * flash)).join(',')},${alpha})`;
   const bob = Math.sin(time * 4) * s * 0.01;
   const recoil = e.flash > 0 ? s * 0.05 : 0;
+  const look = e.type === 'chest' ? null : enemyLook(e.type);
+  const eyeOf = (c: RGB) => fill(`rgba(${c[0]},${c[1]},${c[2]},${alpha})`);
 
   canvas.save();
   canvas.translate(x + recoil, y);
-  oval(canvas, 0, 0, s * (ENEMY_WIDTH[e.type] ?? 0.3) * 0.6, s * 0.05, fill(`rgba(0,0,0,${0.35 * alpha})`));
-  if (e.type === 'chest') {
+  oval(canvas, 0, 0, s * (SHAPE_WIDTH[look?.shape ?? 'chest'] ?? 0.3) * 0.6, s * 0.05, fill(`rgba(0,0,0,${0.35 * alpha})`));
+  if (!look) {
     // Placeholder chest (V3 draws a proper one): a wooden box with gold bands; the lid tips back as it opens.
     const wood = fill(tint([120, 78, 40]));
     const band = fill(tint([230, 180, 70]));
@@ -196,41 +195,41 @@ function drawEnemy(canvas: SkCanvas, P: Project, F: number, e: NonNullable<View[
     const lidTop = -h - s * 0.1 - open * s * 0.12;
     poly(canvas, [[-w, -h], [w, -h], [w * (1 - 0.15 * open), lidTop], [-w * (1 - 0.15 * open), lidTop]], wood);
     canvas.drawRect(Skia.XYWHRect(-w, -h - s * 0.02, 2 * w, s * 0.03), band);
-  } else if (e.type === 'rat') {
+  } else if (look.shape === 'critter') {
     canvas.scale(1.5, 1.5);
-    const body = fill(tint([120, 110, 105]));
+    const body = fill(tint(look.body));
     oval(canvas, 0, -s * 0.1 + bob, s * 0.2, s * 0.1, body);
     oval(canvas, -s * 0.16, -s * 0.13 + bob, s * 0.09, s * 0.07, body);
     const tail = Skia.PathBuilder.Make();
     tail.moveTo(s * 0.18, -s * 0.08);
     tail.quadTo(s * 0.35, -s * 0.02, s * 0.3, -s * 0.2);
-    canvas.drawPath(tail.build(), stroke(tint([170, 120, 120]), s * 0.02));
-    canvas.drawCircle(-s * 0.2, -s * 0.15 + bob, s * 0.015, fill(`rgba(255,80,80,${alpha})`));
-  } else if (e.type === 'goblin') {
-    const skin = fill(tint([86, 140, 70]));
+    canvas.drawPath(tail.build(), stroke(tint(look.trim), s * 0.02));
+    canvas.drawCircle(-s * 0.2, -s * 0.15 + bob, s * 0.015, eyeOf(look.eye));
+  } else if (look.shape === 'humanoid') {
+    const skin = fill(tint(look.body));
     poly(canvas, [[-s * 0.13, 0], [s * 0.13, 0], [s * 0.1, -s * 0.42 + bob], [-s * 0.1, -s * 0.42 + bob]], skin);
     canvas.drawCircle(0, -s * 0.52 + bob, s * 0.11, skin);
     poly(canvas, [[-s * 0.09, -s * 0.55 + bob], [-s * 0.24, -s * 0.62 + bob], [-s * 0.08, -s * 0.5 + bob]], skin);
     poly(canvas, [[s * 0.09, -s * 0.55 + bob], [s * 0.24, -s * 0.62 + bob], [s * 0.08, -s * 0.5 + bob]], skin);
-    canvas.drawRect(Skia.XYWHRect(-s * 0.135, -s * 0.22 + bob, s * 0.27, s * 0.08), fill(tint([110, 80, 50])));
-    const eye = fill(`rgba(255,213,74,${alpha})`);
+    canvas.drawRect(Skia.XYWHRect(-s * 0.135, -s * 0.22 + bob, s * 0.27, s * 0.08), fill(tint(look.trim)));
+    const eye = eyeOf(look.eye);
     canvas.drawCircle(-s * 0.04, -s * 0.53 + bob, s * 0.017, eye);
     canvas.drawCircle(s * 0.04, -s * 0.53 + bob, s * 0.017, eye);
     const knife = Skia.PathBuilder.Make();
     knife.moveTo(s * 0.15, -s * 0.25);
     knife.lineTo(s * 0.28, -s * 0.48);
-    canvas.drawPath(knife.build(), stroke(tint([150, 150, 160]), s * 0.025));
+    canvas.drawPath(knife.build(), stroke(tint(look.weapon), s * 0.025));
   } else {
-    const skin = fill(tint([150, 105, 75]));
+    const skin = fill(tint(look.body));
     poly(canvas, [[-s * 0.3, 0], [s * 0.3, 0], [s * 0.36, -s * 0.85 + bob], [-s * 0.36, -s * 0.85 + bob]], skin);
     canvas.drawCircle(0, -s * 0.97 + bob, s * 0.16, skin);
     oval(canvas, -s * 0.42, -s * 0.55 + bob, s * 0.08, s * 0.25, skin);
     oval(canvas, s * 0.42, -s * 0.55 + bob, s * 0.08, s * 0.25, skin);
-    canvas.drawRect(Skia.XYWHRect(-s * 0.3, -s * 0.38 + bob, s * 0.6, s * 0.12), fill(tint([90, 60, 40])));
-    const eye = fill(`rgba(255,122,58,${alpha})`);
+    canvas.drawRect(Skia.XYWHRect(-s * 0.3, -s * 0.38 + bob, s * 0.6, s * 0.12), fill(tint(look.trim)));
+    const eye = eyeOf(look.eye);
     canvas.drawCircle(-s * 0.06, -s * 0.99 + bob, s * 0.022, eye);
     canvas.drawCircle(s * 0.06, -s * 0.99 + bob, s * 0.022, eye);
-    const club = fill(tint([100, 75, 50]));
+    const club = fill(tint(look.weapon));
     canvas.drawRect(Skia.XYWHRect(s * 0.42, -s * 0.95 + bob, s * 0.08, s * 0.55), club);
     canvas.drawCircle(s * 0.46, -s * 0.95 + bob, s * 0.12, club);
   }

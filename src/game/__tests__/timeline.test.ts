@@ -21,7 +21,7 @@ const TEST: Balance = {
   enemyBaseGold: 7,
   enemyGoldGrowth: 1,
   enemyTypes: { grunt: { name: 'Grunt', hp: 1, attack: 1, gold: 1, swing: 1 } },
-  enemyRoster: [['grunt']],
+  biomes: [{ id: 'test', name: 'Test', roster: [['grunt']] }],
 };
 
 describe('timeline', () => {
@@ -64,7 +64,7 @@ describe('timeline', () => {
       enemyBaseHp: 30,
       enemyBaseAttack: 14,
       enemyTypes: { ogre: { name: 'Ogre', hp: 1, attack: 1, gold: 1, swing: 4 } },
-      enemyRoster: [['ogre']],
+      biomes: [{ id: 'test', name: 'Test', roster: [['ogre']] }],
     };
     const first = applyStepsWithTimeline(initialState(slow), 53, slow);
     expect(first.timeline.segments.at(-1)).toMatchObject({ kind: 'fight', ticks: 3, startTick: 0, outcome: 'ongoing' });

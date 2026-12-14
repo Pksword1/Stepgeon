@@ -41,7 +41,7 @@ describe('pacing measurements', () => {
     floorLengthGrowth: 1,
     enemyPositions: [0.5],
     enemyTypes: { grunt: { name: 'Grunt', hp: 1, attack: 1, gold: 1, swing: 1 } },
-    enemyRoster: [['grunt']],
+    biomes: [{ id: 'test', name: 'Test', roster: [['grunt']] }],
     enemyBaseHp: 10,
     enemyHpGrowth: 1,
     enemyBaseAttack: 3,

@@ -1,5 +1,5 @@
 import { prestige } from '../prestige';
-import { addToWalkReport, dismissWalkReport, mergeReports } from '../report';
+import { addToWalkReport, dismissWalkReport, mergeReports, reachedBiomeLine } from '../report';
 import { initialState } from '../state';
 import type { DelveReport } from '../types';
 
@@ -80,5 +80,36 @@ describe('While-you-walked card', () => {
   it('is not cleared by a prestige that is not unlocked', () => {
     const s = addToWalkReport(initialState(), walk({ steps: 3000 }), MORNING);
     expect(prestige(s).walkReport).not.toBeNull();
+  });
+});
+
+describe('reached-biome line', () => {
+  const base = {
+    steps: 1000, fromFloor: 18, toFloor: 1, deepestFloor: 22, floorsCleared: 4, enemiesDefeated: 10, goldEarned: 5, blackouts: 1,
+    itemsFound: [], chestsOpened: 0, itemsSold: 0, saleGold: 0, componentsGained: {}, setsCompleted: [],
+  };
+
+  it('names a later biome reached, even after a blackout', () => {
+    expect(reachedBiomeLine(base)).toBe('Reached the Sunken Crypt');
+  });
+
+  it('names nothing when the walk stays in one biome', () => {
+    expect(reachedBiomeLine({ ...base, fromFloor: 12, deepestFloor: 19 })).toBeNull();
+    expect(reachedBiomeLine({ ...base, fromFloor: 3, deepestFloor: 3 })).toBeNull();
+  });
+
+  it('drops the capital "The"', () => {
+    expect(reachedBiomeLine({ ...base, fromFloor: 40, deepestFloor: 41 })).toBe('Reached the Abyss');
+  });
+
+  it('counts a repeated biome on a later lap', () => {
+    expect(reachedBiomeLine({ ...base, fromFloor: 50, deepestFloor: 51 })).toBe('Reached the Cellar II');
+  });
+
+  it('adds up across cards: from is the first walk, deepest the highest', () => {
+    const a = { ...base, fromFloor: 18, deepestFloor: 20 };
+    const c = { ...base, fromFloor: 20, deepestFloor: 21 };
+    expect(reachedBiomeLine(a)).toBeNull();
+    expect(reachedBiomeLine(mergeReports(a, c))).toBe('Reached the Sunken Crypt');
   });
 });

@@ -19,7 +19,7 @@ const DUNGEON: Balance = {
   enemyBaseAttack: 1,
   enemyAttackGrowth: 1,
   enemyTypes: { grunt: { name: 'Grunt', hp: 1, attack: 1, gold: 1, swing: 1 } },
-  enemyRoster: [['grunt']],
+  biomes: [{ id: 'test', name: 'Test', roster: [['grunt']] }],
 };
 const parts = (component: LootTable['component']): Balance => ({
   ...DUNGEON,

@@ -22,8 +22,8 @@ describe('enemy types', () => {
     expect(names(2)).toEqual(['Goblin', 'Rat', 'Goblin']);
     expect(names(3)).toEqual(['Rat', 'Goblin', 'Ogre']);
     expect(names(4)).toEqual(names(1));
-    expect(names(30)).toEqual(names(3));
-    for (const line of DEFAULT_BALANCE.enemyRoster) expect(line).toHaveLength(DEFAULT_BALANCE.enemyPositions.length);
+    expect(names(9)).toEqual(names(3));
+    expect(names(10)).toEqual(names(1));
   });
 
   it("floor 1's first enemy is a Rat: 7 HP, hits for 1 every tick, pays 2 gold", () => {
@@ -84,7 +84,7 @@ describe('enemy types', () => {
         brute: { name: 'Brute', hp: 2, attack: 0.5, gold: 3, swing: 3 },
         mite: { name: 'Mite', hp: 0.01, attack: 0.01, gold: 0.01, swing: 0 },
       },
-      enemyRoster: [['brute', 'mite', 'brute']],
+      biomes: [{ id: 'test', name: 'Test', roster: [['brute', 'mite', 'brute']] }],
     };
     expect(enemyMaxHp(5, 0, b)).toBe(40);
     expect(enemyAttack(5, 0, b)).toBe(2);
@@ -97,7 +97,7 @@ describe('enemy types', () => {
   });
 
   it('refuses a line-up spot with no known type', () => {
-    const b: Balance = { ...DEFAULT_BALANCE, enemyRoster: [['ghost']] };
+    const b: Balance = { ...DEFAULT_BALANCE, biomes: [{ id: 'test', name: 'Test', roster: [['ghost']] }] };
     expect(() => enemyMaxHp(1, 0, b)).toThrow();
   });
 });

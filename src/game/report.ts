@@ -1,3 +1,4 @@
+import { biomeBlock, biomeName, DEFAULT_BALANCE, type Balance } from './balance';
 import type { Components, DelveReport, GameState, WalkReport } from './types';
 
 /** Component counts added up (kinds in either). */
@@ -41,4 +42,18 @@ export function addToWalkReport(state: GameState, report: DelveReport, now: stri
 /** The player has seen the card ("Got it"). */
 export function dismissWalkReport(state: GameState): GameState {
   return state.walkReport === null ? state : { ...state, walkReport: null };
+}
+
+/** A biome's name after "the": "the Sunken Crypt", and "the Abyss" for "The Abyss". */
+export function theBiome(name: string): string {
+  return name.startsWith('The ') ? `the ${name.slice(4)}` : `the ${name}`;
+}
+
+/**
+ * The card's biome line: "Reached the Sunken Crypt" when the deepest floor is in a
+ * later biome block than the floor the card started on (a repeated biome on a later lap counts), else null.
+ */
+export function reachedBiomeLine(report: DelveReport, b: Balance = DEFAULT_BALANCE): string | null {
+  if (biomeBlock(report.deepestFloor, b) <= biomeBlock(report.fromFloor, b)) return null;
+  return `Reached ${theBiome(biomeName(report.deepestFloor, b))}`;
 }
