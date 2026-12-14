@@ -319,7 +319,7 @@ describe('the card and the save', () => {
     };
     const card = { steps: 10, fromFloor: 1, toFloor: 1, deepestFloor: 1, floorsCleared: 0, enemiesDefeated: 0, goldEarned: 0, blackouts: 0, itemsFound: ['boots:1'], since: '2026-12-13T08:00:00.000Z' };
     const s = deserialize(JSON.stringify({ ...rest, walkReport: card, version: 8 }));
-    expect(s).toMatchObject({ version: 12, chest: false, equipment: { weapon: 'maul:4' }, bag: ['boots:1'] });
+    expect(s).toMatchObject({ version: 13, chest: false, equipment: { weapon: 'maul:4' }, bag: ['boots:1'] });
     expect(getItem(s.equipment.weapon!)?.rarity).toBe('common');
     expect(s.walkReport).toMatchObject({ chestsOpened: 0, itemsSold: 0, saleGold: 0, itemsFound: ['boots:1'] });
   });

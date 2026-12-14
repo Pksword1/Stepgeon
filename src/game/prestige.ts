@@ -7,6 +7,7 @@ import {
   type PermanentKey,
 } from './balance';
 import { startFloor } from './delve';
+import { formatCompact } from './format';
 import { gainItem, getItem, noComponents, noEquipment, type Equipment } from './gear';
 import type { Components, GameState } from './types';
 
@@ -42,6 +43,47 @@ export function canPrestige(state: GameState, b: Balance = DEFAULT_BALANCE): boo
   return state.deepestFloor >= b.prestigeUnlockFloor;
 }
 
+/** How many Legacy levels `points` buy, starting from Legacy level `level`. */
+export function legacyLevelsFor(points: number, level: number, b: Balance = DEFAULT_BALANCE): number {
+  let left = points;
+  let n = 0;
+  for (;;) {
+    const cost = permanentCost('legacy', level + n, b);
+    if (cost > left) return n;
+    left -= cost;
+    n += 1;
+  }
+}
+
+/** The prestige hint: shown once prestige is unlocked and the run has gone prestigeHintSteps steps with no new deepest floor. */
+export interface PrestigeHint {
+  /** Steps since the run last reached a new deepest floor. */
+  steps: number;
+  /** Points a prestige would pay now. */
+  points: number;
+  /** Legacy levels those points buy, with the points already held, from the Legacy level owned. */
+  legacyLevels: number;
+}
+
+export function prestigeHint(state: GameState, b: Balance = DEFAULT_BALANCE): PrestigeHint | null {
+  if (!canPrestige(state, b) || state.stepsSinceDeeper < b.prestigeHintSteps) return null;
+  const points = pendingPrestigePoints(state, b);
+  const legacyLevels =
+    legacyLevelsFor(state.prestige.points + points, state.prestige.upgrades.legacy, b) -
+    legacyLevelsFor(state.prestige.points, state.prestige.upgrades.legacy, b);
+  return { steps: state.stepsSinceDeeper, points, legacyLevels };
+}
+
+/** The card's hint line: "No new deepest floor in 6,200 steps. Returning to the surface now pays 1,707 points (11 Legacy levels)." */
+export function prestigeHintLine(h: PrestigeHint): string {
+  const pts = `${formatCompact(h.points)} ${h.points === 1 ? 'point' : 'points'}`;
+  const legacy = h.legacyLevels > 0 ? ` (${h.legacyLevels} Legacy level${h.legacyLevels === 1 ? '' : 's'})` : '';
+  return `No new deepest floor in ${formatCompact(h.steps)} steps. Returning to the surface now pays ${pts}${legacy}.`;
+}
+
+/** The prestige button's short hint: "Good time: no new deepest floor in 6,200 steps". */
+export const prestigeHintShort = (h: PrestigeHint) => `Good time: no new deepest floor in ${formatCompact(h.steps)} steps`;
+
 /** Points a prestige would pay right now. */
 export function pendingPrestigePoints(state: GameState, b: Balance = DEFAULT_BALANCE): number {
   return prestigePointsFor(state.deepestFloor, b);
@@ -60,6 +102,7 @@ export function prestige(state: GameState, b: Balance = DEFAULT_BALANCE): GameSt
     ...atStart,
     gold: 0,
     deepestFloor: 1,
+    stepsSinceDeeper: 0,
     upgrades,
     ...headStartKit(state.prestige.upgrades.headStart, b),
     bag: [],
@@ -99,6 +142,21 @@ export function buyPermanent(state: GameState, key: PermanentKey, b: Balance = D
       upgrades,
     },
   };
+}
+
+/** "Max": buy as many levels of one permanent upgrade as the points allow, each as a single buy would. */
+export function buyPermanentMax(
+  state: GameState,
+  key: PermanentKey,
+  b: Balance = DEFAULT_BALANCE,
+): { state: GameState; bought: number } {
+  let s = state;
+  let bought = 0;
+  while (canBuyPermanent(s, key, b)) {
+    s = buyPermanent(s, key, b);
+    bought += 1;
+  }
+  return { state: s, bought };
 }
 
 /**

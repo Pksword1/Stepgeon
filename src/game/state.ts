@@ -22,6 +22,7 @@ export function initialState(b: Balance = DEFAULT_BALANCE, seed = 1): GameState 
     hp: heroMaxHp(upgrades, perm, b),
     gold: 0,
     deepestFloor: 1,
+    stepsSinceDeeper: 0,
     upgrades,
     equipment: noEquipment(),
     bag: [],
@@ -163,9 +164,10 @@ function migrateV1(d: Record<string, unknown>, newSeed: number): GameState | nul
  * chests and sales on the card (none). Version 10 adds crafting components
  * (older saves carry none) and components on the card (none). Version 11 adds
  * the armor sets completed on the card (none). Version 12 adds the Head Start
- * permanent upgrade (older saves start it at 0).
+ * permanent upgrade (older saves start it at 0). Version 13 adds the steps
+ * since the run's last new deepest floor (older saves start at 0).
  */
-function parseV2toV12(d: Record<string, unknown>, newSeed: number): GameState | null {
+function parseV2toV13(d: Record<string, unknown>, newSeed: number): GameState | null {
   const stepLedger = d.version === 2 ? {} : parseLedger(d.stepLedger);
   const v4 = typeof d.version === 'number' && d.version >= 4;
   const v6 = typeof d.version === 'number' && d.version >= 6;
@@ -187,9 +189,11 @@ function parseV2toV12(d: Record<string, unknown>, newSeed: number): GameState | 
   // Version 8 adds Legacy; older saves start it at 0.
   const legacy = typeof d.version === 'number' && d.version >= 8 && isRecord(p) && isRecord(p.upgrades) ? p.upgrades.legacy : 0;
   // Version 12 adds Head Start; older saves start it at 0.
-  const headStart = d.version === STATE_VERSION && isRecord(p) && isRecord(p.upgrades) ? p.upgrades.headStart : 0;
+  const headStart = typeof d.version === 'number' && d.version >= 12 && isRecord(p) && isRecord(p.upgrades) ? p.upgrades.headStart : 0;
   const headStartOk = isNonNegInt(headStart) && headStart <= DEFAULT_BALANCE.headStart.costs.length;
   const permanent = additive && isNonNegInt(legacy) && headStartOk ? { ...additive, legacy, headStart } : null;
+  // Version 13 adds the steps since the run's last new deepest floor; older saves start at 0.
+  const stepsSinceDeeper = d.version === STATE_VERSION ? d.stepsSinceDeeper : 0;
   const records = intFields(d.records, ['deepestFloor', 'blackouts', 'enemiesDefeated'] as const);
   if (
     !stepLedger ||
@@ -215,6 +219,7 @@ function parseV2toV12(d: Record<string, unknown>, newSeed: number): GameState | 
     !isNonNegInt(d.hp) ||
     !isNonNegInt(d.gold) ||
     !isNonNegInt(d.deepestFloor) ||
+    !isNonNegInt(stepsSinceDeeper) ||
     !isNonNegInt(d.totalSteps) ||
     !isSyncAt(d.lastSyncAt)
   ) {
@@ -231,6 +236,7 @@ function parseV2toV12(d: Record<string, unknown>, newSeed: number): GameState | 
     hp: d.hp,
     gold: d.gold,
     deepestFloor: Math.max(d.deepestFloor, d.floor),
+    stepsSinceDeeper,
     upgrades,
     equipment,
     bag,
@@ -260,8 +266,8 @@ export function deserialize(raw: string | null | undefined, newSeed = 1): GameSt
     const parsed =
       d.version === 1
         ? migrateV1(d, newSeed)
-        : d.version === 2 || d.version === 3 || d.version === 4 || d.version === 5 || d.version === 6 || d.version === 7 || d.version === 8 || d.version === 9 || d.version === 10 || d.version === 11 || d.version === STATE_VERSION
-          ? parseV2toV12(d, newSeed)
+        : d.version === 2 || d.version === 3 || d.version === 4 || d.version === 5 || d.version === 6 || d.version === 7 || d.version === 8 || d.version === 9 || d.version === 10 || d.version === 11 || d.version === 12 || d.version === STATE_VERSION
+          ? parseV2toV13(d, newSeed)
           : null;
     return parsed ?? fresh();
   } catch {

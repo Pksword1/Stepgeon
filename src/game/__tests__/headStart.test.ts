@@ -111,7 +111,7 @@ describe('Head Start', () => {
     delete v11.prestige.upgrades.headStart;
     v11.prestige.upgrades.legacy = 2;
     const loaded = deserialize(JSON.stringify(v11));
-    expect(loaded.version).toBe(12);
+    expect(loaded.version).toBe(13);
     expect(loaded.prestige).toMatchObject({ points: 9, upgrades: { legacy: 2, headStart: 0 } });
     expect(loaded.equipment.weapon).toBe('maul:2');
   });

@@ -32,6 +32,10 @@ import {
   nextPermanentCost,
   nextUpgradeCost,
   pendingPrestigePoints,
+  prestigeHint,
+  prestigeHintLine,
+  prestigeHintShort,
+  type PrestigeHint,
   PERMANENT_KEYS,
   STAT_KEYS,
   type GameState,
@@ -113,7 +117,7 @@ export default function DungeonScreen() {
       )}
       {status === 'error' && <Notice text="Couldn't read your steps. We'll try again next time." />}
 
-      {state.walkReport && <ReportCard report={state.walkReport} onDismiss={game.dismissReport} />}
+      {state.walkReport && <ReportCard report={state.walkReport} hint={prestigeHint(state)} onDismiss={game.dismissReport} />}
 
       <CorridorView state={state} playback={game.playback} />
       <FloorCard state={state} />
@@ -129,8 +133,14 @@ export default function DungeonScreen() {
           onPress={() => game.buyUpgrade(stat)}
         />
       ))}
+      <ShopButton
+        title="Spend all gold"
+        sub="Buys the cheapest upgrade again and again"
+        enabled={STAT_KEYS.some((stat) => canBuyUpgrade(state, stat))}
+        onPress={game.spendAllGold}
+      />
 
-      <PrestigeSection state={state} onPrestige={game.prestige} onBuy={game.buyPermanent} />
+      <PrestigeSection state={state} onPrestige={game.prestige} onBuy={game.buyPermanent} onBuyMax={game.buyPermanentMax} />
 
       {source.kind === 'fake' && (
         <Pressable style={[styles.button, styles.devButton]} onPress={addFakeSteps} accessibilityRole="button">
@@ -243,13 +253,16 @@ function PrestigeSection({
   state,
   onPrestige,
   onBuy,
+  onBuyMax,
 }: {
   state: GameState;
   onPrestige: () => void;
   onBuy: (key: PermanentKey) => void;
+  onBuyMax: (key: PermanentKey) => void;
 }) {
   const [confirming, setConfirming] = useState(false);
   const unlocked = canPrestige(state);
+  const hint = prestigeHint(state);
   const showShop = state.prestige.count > 0 || state.prestige.points > 0;
   if (!unlocked && !showShop) {
     return (
@@ -265,10 +278,12 @@ function PrestigeSection({
         <ShopButton
           title={confirming ? 'Tap again to confirm' : `Return to the surface · +${pointsLabel(pendingPrestigePoints(state))}`}
           sub={
-            state.prestige.upgrades.headStart > 0
+            (hint ? `${prestigeHintShort(hint)}. ` : '') +
+            (state.prestige.upgrades.headStart > 0
               ? 'Resets floor, gold, upgrades and gear. Permanent upgrades and your Head Start kit stay.'
-              : 'Resets floor, gold, upgrades and gear. Permanent upgrades stay.'
+              : 'Resets floor, gold, upgrades and gear. Permanent upgrades stay.')
           }
+          highlight={hint !== null}
           enabled
           onPress={() => {
             if (!confirming) return setConfirming(true);
@@ -289,6 +304,7 @@ function PrestigeSection({
             }
             enabled={canBuyPermanent(state, key)}
             onPress={() => onBuy(key)}
+            onMax={() => onBuyMax(key)}
           />
         ))}
     </>
@@ -306,7 +322,7 @@ function formatSince(iso: string, now = new Date()): string {
   return `${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} ${time}`;
 }
 
-function ReportCard({ report, onDismiss }: { report: WalkReport; onDismiss: () => void }) {
+function ReportCard({ report, hint, onDismiss }: { report: WalkReport; hint: PrestigeHint | null; onDismiss: () => void }) {
   const lines = [
     `${report.steps.toLocaleString()} steps`,
     report.floorsCleared > 0
@@ -333,6 +349,7 @@ function ReportCard({ report, onDismiss }: { report: WalkReport; onDismiss: () =
         <Text style={[styles.reportLine, { color: colors.gold }]}>+{report.goldEarned.toLocaleString()} gold</Text>
       )}
       <Text style={styles.muted}>Now on floor {report.toFloor}</Text>
+      {hint && <Text style={[styles.reportLine, { color: colors.gold }]}>{prestigeHintLine(hint)}</Text>}
       <Pressable style={styles.dismiss} onPress={onDismiss} accessibilityRole="button">
         <Text style={styles.dismissText}>Got it</Text>
       </Pressable>
@@ -354,10 +371,26 @@ function Bar({ value, max, color, label }: { value: number; max: number; color: 
   );
 }
 
-function ShopButton({ title, sub, enabled, onPress }: { title: string; sub: string; enabled: boolean; onPress: () => void }) {
-  return (
+function ShopButton({
+  title,
+  sub,
+  enabled,
+  onPress,
+  onMax,
+  highlight = false,
+}: {
+  title: string;
+  sub: string;
+  enabled: boolean;
+  onPress: () => void;
+  /** Adds a "Max" button beside it (same enabled state). */
+  onMax?: () => void;
+  /** Gold border: the game suggests this now. */
+  highlight?: boolean;
+}) {
+  const main = (
     <Pressable
-      style={[styles.button, !enabled && styles.buttonDisabled]}
+      style={[styles.button, onMax && styles.grow, !enabled && styles.buttonDisabled, highlight && styles.buttonHighlight]}
       onPress={onPress}
       disabled={!enabled}
       accessibilityRole="button"
@@ -365,6 +398,21 @@ function ShopButton({ title, sub, enabled, onPress }: { title: string; sub: stri
       <Text style={styles.buttonTitle}>{title}</Text>
       <Text style={styles.buttonSub}>{sub}</Text>
     </Pressable>
+  );
+  if (!onMax) return main;
+  return (
+    <View style={styles.shopRow}>
+      {main}
+      <Pressable
+        style={[styles.button, styles.maxButton, !enabled && styles.buttonDisabled]}
+        onPress={onMax}
+        disabled={!enabled}
+        accessibilityRole="button"
+        accessibilityLabel={`Max ${title}`}
+      >
+        <Text style={styles.buttonTitle}>Max</Text>
+      </Pressable>
+    </View>
   );
 }
 
@@ -419,6 +467,10 @@ const styles = StyleSheet.create({
   chestMarker: { backgroundColor: colors.gold },
   button: { backgroundColor: colors.accent, borderRadius: 12, padding: 14, alignItems: 'center', gap: 2 },
   buttonDisabled: { backgroundColor: colors.disabled },
+  buttonHighlight: { borderColor: colors.gold, borderWidth: 2 },
+  shopRow: { flexDirection: 'row', gap: 8, alignItems: 'stretch' },
+  grow: { flex: 1 },
+  maxButton: { justifyContent: 'center', paddingHorizontal: 16 },
   devButton: { backgroundColor: colors.border },
   buttonTitle: { color: colors.text, fontSize: 16, fontWeight: '600' },
   buttonSub: { color: colors.text, fontSize: 13, opacity: 0.8 },

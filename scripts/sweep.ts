@@ -165,7 +165,7 @@ for (const [name, v] of Object.entries(variants)) {
     gear: { ...DEFAULT_BALANCE.gear, ...(v.gear ?? {}) },
     headStart: { ...DEFAULT_BALANCE.headStart, ...(v.headStart ?? {}) },
   };
-  console.log(`== ${name}`);
+  console.log(`== ${name} (prestige on the hint: ${b.prestigeHintSteps.toLocaleString('en-US')} steps with no new deepest floor)`);
   const rows = evaluate(b);
   for (const r of rows) console.log(`  ${r.meanSteps}: first10 d${r.first} cycle2 ${r.c2}d cycle3 ${r.c3}d prestiges ${r.cycles} blackout d${r.blk} deepest ${r.deep} reward ${r.reward} week1 items ${r.items} (opens with an item ${r.lucky}) chests ${r.chests} sold ${r.sold} crafted ${r.crafted} set 2pc/3pc ${r.set2}/${r.set3}`);
   for (const r of rows) console.log(`  ${r.meanSteps} biomes: ${r.biomes || 'Cellar only'}`);

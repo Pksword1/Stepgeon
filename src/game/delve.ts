@@ -110,6 +110,8 @@ function resolveSteps(
   let itemsSold = 0;
   let saleGold = 0;
   let deepest = start.floor;
+  /** Steps used up when the run last reached a new deepest floor in this walk, or null. */
+  let deeperAt: number | null = null;
   const itemsFound: string[] = [];
   const setsCompleted: number[] = [];
   let componentsGained: Record<string, number> = {};
@@ -228,6 +230,7 @@ function resolveSteps(
       floorsCleared += 1;
       deepest = Math.max(deepest, floor);
       record?.push({ kind: 'stairs', toFloor: floor });
+      if (floor > s.deepestFloor) deeperAt = steps - left;
       s = startFloor({ ...s, deepestFloor: Math.max(s.deepestFloor, floor) }, floor, b);
     }
   }
@@ -235,6 +238,7 @@ function resolveSteps(
   const state: GameState = {
     ...s,
     totalSteps: start.totalSteps + steps,
+    stepsSinceDeeper: deeperAt === null ? start.stepsSinceDeeper + steps : steps - deeperAt,
     records: {
       deepestFloor: Math.max(s.records.deepestFloor, s.deepestFloor),
       blackouts: start.records.blackouts + blackouts,

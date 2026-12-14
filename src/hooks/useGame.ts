@@ -3,6 +3,8 @@ import { AppState } from 'react-native';
 
 import {
   buyPermanent as buyPermanentPure,
+  buyPermanentMax as buyPermanentMaxPure,
+  spendAllGold as spendAllGoldPure,
   buyUpgrade as buyUpgradePure,
   dismissWalkReport,
   wearItem as wearItemPure,
@@ -31,6 +33,10 @@ export interface UseGame {
   sync: (reason?: 'open' | 'live') => Promise<void>;
   buyUpgrade: (stat: StatKey) => void;
   buyPermanent: (key: PermanentKey) => void;
+  /** "Max": as many levels of one permanent upgrade as the points allow. */
+  buyPermanentMax: (key: PermanentKey) => void;
+  /** "Spend all gold": cheapest level first until nothing is affordable. */
+  spendAllGold: () => void;
   prestige: () => void;
   /** "Got it" on the While-you-walked card. */
   dismissReport: () => void;
@@ -123,6 +129,8 @@ function useGameState(): UseGame {
 
   const buyUpgrade = useCallback((stat: StatKey) => apply((s) => buyUpgradePure(s, stat)), [apply]);
   const buyPermanent = useCallback((key: PermanentKey) => apply((s) => buyPermanentPure(s, key)), [apply]);
+  const buyPermanentMax = useCallback((key: PermanentKey) => apply((s) => buyPermanentMaxPure(s, key).state), [apply]);
+  const spendAllGold = useCallback(() => apply((s) => spendAllGoldPure(s).state), [apply]);
   const prestige = useCallback(() => apply((s) => prestigePure(s)), [apply]);
   const dismissReport = useCallback(() => apply(dismissWalkReport), [apply]);
   const wearItem = useCallback((id: string) => apply((s) => wearItemPure(s, id)), [apply]);
@@ -142,6 +150,8 @@ function useGameState(): UseGame {
     sync,
     buyUpgrade,
     buyPermanent,
+    buyPermanentMax,
+    spendAllGold,
     prestige,
     dismissReport,
     wearItem,

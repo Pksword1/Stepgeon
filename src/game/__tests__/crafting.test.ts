@@ -181,7 +181,7 @@ describe('save', () => {
       itemsFound: [], chestsOpened: 0, itemsSold: 0, saleGold: 0, since: '2026-12-13T08:00:00.000Z',
     };
     const s = deserialize(JSON.stringify({ ...rest, walkReport: card, version: 9 }));
-    expect(s).toMatchObject({ version: 12, floor: 6, equipment: { feet: 'boots:2' }, components: { hide: 0, scrap: 0, tusk: 0 } });
+    expect(s).toMatchObject({ version: 13, floor: 6, equipment: { feet: 'boots:2' }, components: { hide: 0, scrap: 0, tusk: 0 } });
     expect(s.walkReport?.componentsGained).toEqual({});
   });
 
