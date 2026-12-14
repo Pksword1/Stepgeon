@@ -20,7 +20,7 @@
 - [x] 3.2 Run `npm run sweep` (and `npm run simulate` for detail); record before and after for 3.5k, 7k and 12k in `sweep.md`
 - [x] 3.3 Confirm the pacing targets hold, or update the pacing spec in this change with the reason
 - [x] 3.4 Playtest in the Android emulator: an old save loads unchanged; credit steps to cross floor 10 → 11 and 20 → 21 (colours, overlay, new enemies, card line), and a few walks' worth of fighting in the Caves
-- [ ] 3.5 Playtest note in this file (what felt right, what felt off); Sam ticks the playtest
+- [x] 3.5 Playtest note in this file (what felt right, what felt off); Sam ticks the playtest
 - [x] 3.6 `roadmap.md` (iteration 8 done) and `decisions.md` updated
 - [x] 3.7 `npm run check` passes
 

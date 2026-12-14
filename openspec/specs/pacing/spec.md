@@ -23,7 +23,7 @@ Pacing SHALL be measured with `npm run sweep`: 3,500, 7,000 and 12,000-step walk
 
 #### Scenario: Luck columns
 - **WHEN** the sweep runs
-- **THEN** it prints, per walker, the items found and kept in the first week, the share of first-week walks of 1,000+ steps that found an item, the chests opened and items sold in the first week, the items crafted in the first week, and the share of first-week steps walked with a 2-piece and with a 3-piece set bonus
+- **THEN** it prints, per walker, the day each biome is first reached, the items found and kept in the first week, the share of first-week walks of 1,000+ steps that found an item, the chests opened and items sold in the first week, the items crafted in the first week, and the share of first-week steps walked with a 2-piece and with a 3-piece set bonus
 
 ### Requirement: Every walk pays off
 For every walker, every app open with 1,000 or more new steps SHALL defeat at least one enemy.
