@@ -47,11 +47,11 @@ A 7,000-step walker SHALL first reach floor 10 between day 3.5 and day 7, and a 
 - **THEN** the 7,000-step "first10" day is between 3.5 and 7 (currently 3.8) and the 3,500-step one is between 6 and 14 (currently 6.6)
 
 ### Requirement: Prestige speeds up the next climb
-After one prestige, the climb back to floor 10 SHALL take about 40% less time than the first climb for a 7,000-step walker (between 50% and 70% of the first climb's days).
+After one prestige, the climb back to floor 10 SHALL take about 40% less time than the first climb for a 7,000-step walker (between 50% and 70% of the first climb's days), averaged over 20 seeds. (Until iteration 7 this was read from the sweep's 5 seeds; cycles are counted in whole days, so 5 seeds swing between about 0.6 and 0.8 with no balance change.)
 
 #### Scenario: Second climb
 - **WHEN** the sweep runs
-- **THEN** the 7,000-step "cycle2" days divided by "first10" days is between 0.5 and 0.7 (currently 3.0 / 3.8 ≈ 0.79 on the sweep's 5 seeds, a known miss for iteration 7's head starts; 0.62 over 20 seeds)
+- **THEN** its 20-seed line for the 7,000-step walker shows "cycle2" days divided by "first10" days between 0.5 and 0.7 (currently 0.63); the 5-seed rows still print cycle2 for comparison
 
 ### Requirement: New deepest floors keep coming
 After day 14, the longest stretch of days with no new lifetime deepest floor SHALL be at most 7 days for a 7,000-step walker. For a 3,500-step walker the stretch is recorded and compared with 10 days, but is not pass or fail: it reaches about floor 15 in 90 days and earns too few prestige points for Legacy to move its record. The result depends on the simulator's "prestige after one day with no new deepest floor" rule.

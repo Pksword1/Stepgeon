@@ -15,7 +15,7 @@ The game state SHALL be saved on the device after every change: each sync, purch
 - **THEN** the upgrade is still there
 
 ### Requirement: Saves are versioned and migrated
-Each save SHALL carry a version number. A save from an older version SHALL be migrated to the current shape when loaded, keeping as much progress as the new rules allow. The current version is 11. Version 6 adds worn gear, the bag and the items found on the saved card; version 7 adds the player's settings; version 8 adds the Legacy level; version 9 adds item rarity, the current floor's chest, and chests and sales on the saved card; version 10 adds crafting components and components on the saved card; version 11 adds the armor sets completed on the saved card.
+Each save SHALL carry a version number. A save from an older version SHALL be migrated to the current shape when loaded, keeping as much progress as the new rules allow. The current version is 12. Version 6 adds worn gear, the bag and the items found on the saved card; version 7 adds the player's settings; version 8 adds the Legacy level; version 9 adds item rarity, the current floor's chest, and chests and sales on the saved card; version 10 adds crafting components and components on the saved card; version 11 adds the armor sets completed on the saved card; version 12 adds the Head Start level.
 
 #### Scenario: Save from the first prototype
 - **GIVEN** a version 1 save from the old progress-points loop
@@ -66,6 +66,11 @@ Each save SHALL carry a version number. A save from an older version SHALL be mi
 - **GIVEN** a version 10 save wearing an Iron Helm and Iron Mail with a card showing
 - **WHEN** it is loaded
 - **THEN** all progress and gear are kept, the hero has the Iron 2-piece bonus at once, and the card lists no sets completed
+
+#### Scenario: Save from before Head Start
+- **GIVEN** a version 11 save with Legacy at level 2, 9 unspent points and gear worn
+- **WHEN** it is loaded
+- **THEN** all progress and gear are kept, Head Start is at level 0, and no kit is handed out
 
 #### Scenario: Gear in a save must fit its slot
 - **WHEN** a save says the head slot holds a Wooden Sword, or names an item kind that doesn't exist
