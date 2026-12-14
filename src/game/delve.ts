@@ -15,7 +15,7 @@ import {
   heroSpeed,
   type Balance,
 } from './balance';
-import { floorTier, gainItem, gearStats, lootItem, lootTable, type Equipment, type LootTable } from './gear';
+import { floorTier, gainItem, gearStats, lootItem, lootTable, wornSet, type Equipment, type LootTable } from './gear';
 import { addComponents } from './report';
 import { nextRandom } from './rng';
 import { capTimeline, type Segment, type Timeline } from './timeline';
@@ -92,12 +92,11 @@ function resolveSteps(
 ): { state: GameState; report: DelveReport } {
   const steps = sanitizeSteps(rawSteps);
   const perm = start.prestige.upgrades;
-  const speed = heroSpeed(start.upgrades, perm, b);
   const enemyCount = b.enemyPositions.length;
-  // Hero fight stats change only when a dropped item goes on.
+  // Hero stats change only when a dropped item goes on (a Swift set changes Speed too).
   const fightStats = (eq: Equipment) => {
     const g = gearStats(eq, b);
-    return { ...g, atk: heroAttack(start.upgrades, perm, b, g.attack) };
+    return { ...g, atk: heroAttack(start.upgrades, perm, b, g.attack), walk: heroSpeed(start.upgrades, perm, b, g.speed) };
   };
   let hero = fightStats(start.equipment);
 
@@ -112,6 +111,7 @@ function resolveSteps(
   let saleGold = 0;
   let deepest = start.floor;
   const itemsFound: string[] = [];
+  const setsCompleted: number[] = [];
   let componentsGained: Record<string, number> = {};
   /** Gather components: carried and counted on the report. */
   const gather = (got: Record<string, number>) => {
@@ -121,8 +121,11 @@ function resolveSteps(
   };
   /** Find an item: kept or sold; the hero's fight stats follow what is worn. */
   const find = (id: string) => {
+    const before = wornSet(s.equipment, b);
     const gain = gainItem(s, id, b);
     s = gain.state;
+    const after = wornSet(s.equipment, b);
+    if (after && after.pieces >= 3 && !(before && before.tier === after.tier && before.pieces >= 3)) setsCompleted.push(after.tier);
     if (gain.kept) itemsFound.push(id);
     itemsSold += gain.sold;
     saleGold += gain.gold;
@@ -192,14 +195,14 @@ function resolveSteps(
     const chestAt = chestPosition(s.floor, b);
     const chestAhead = s.chest && s.distance <= chestAt && chestAt < stop;
     const target = chestAhead ? chestAt : stop;
-    const needed = Math.max(0, Math.ceil((target - s.distance) / speed - 1e-9));
+    const needed = Math.max(0, Math.ceil((target - s.distance) / hero.walk - 1e-9));
     const ahead = chestAhead ? CHEST : enemyAhead ? enemyTypeId(s.floor, s.nextEnemy, b) : null;
     const walked = Math.min(needed, left);
     if (walked > 0) {
       record?.push({ kind: 'walk', floor: s.floor, steps: walked, enemyAhead: ahead, stepsLeft: needed - walked });
     }
     if (needed > left) {
-      s = { ...s, distance: s.distance + left * speed };
+      s = { ...s, distance: s.distance + left * hero.walk };
       left = 0;
       break;
     }
@@ -254,6 +257,7 @@ function resolveSteps(
       itemsSold,
       saleGold,
       componentsGained,
+      setsCompleted,
     },
   };
 }

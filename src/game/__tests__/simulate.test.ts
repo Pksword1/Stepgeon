@@ -49,7 +49,13 @@ describe('pacing measurements', () => {
   };
 
   it('gives the same game whatever the slice size (slicing only measures)', () => {
-    const strip = (s: ReturnType<typeof simulate>) => ({ days: s.days.map(({ deadSteps: _d, ...rest }) => rest), final: s.final, unlock: s.unlockDays, prestige: s.prestigeDays });
+    // Distance is rounded: a partial walk adds steps × Speed in pieces, so the last digit of a float can differ.
+    const strip = (s: ReturnType<typeof simulate>) => ({
+      days: s.days.map(({ deadSteps: _d, ...rest }) => rest),
+      final: { ...s.final, distance: Math.round(s.final.distance * 1e6) / 1e6 },
+      unlock: s.unlockDays,
+      prestige: s.prestigeDays,
+    });
     expect(strip(simulate({ days: 20, seed: 4, sliceSteps: 50 }))).toEqual(strip(simulate({ days: 20, seed: 4, sliceSteps: 100_000 })));
   });
 

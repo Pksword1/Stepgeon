@@ -10,10 +10,17 @@ import {
   gearStats,
   beats,
   getItem,
+  materialName,
   RARITIES,
   recipes,
+  SET_SLOTS,
+  setHint,
+  setLine,
+  setName,
   SLOTS,
   wornItem,
+  wornSet,
+  type Equipment,
   type Item,
   type Rarity,
   type Recipe,
@@ -38,6 +45,7 @@ export default function GearScreen() {
   const [rarity, setRarity] = useState<Rarity>('common');
   if (!state) return null;
   const g = gearStats(state.equipment);
+  const set = wornSet(state.equipment);
   // Best first: highest tier, then rarest, then slot order.
   const bag = state.bag
     .map((id) => getItem(id))
@@ -57,6 +65,7 @@ export default function GearScreen() {
                   {item ? item.name : slot === 'weapon' ? 'Bare hands' : 'Nothing'}
                 </Text>
                 <Text style={styles.muted}>{item ? describeItem(item) : slot === 'weapon' ? 'every step' : ' '}</Text>
+                {item && SET_SLOTS.includes(slot) && <Text style={styles.muted}>{setName(item.tier)}</Text>}
               </View>
             </View>
           );
@@ -64,6 +73,7 @@ export default function GearScreen() {
         <Text style={styles.muted}>
           Armor {g.armor} · Dodge {Math.round(g.dodge * 100)}% · Crit {Math.round(g.crit * 100)}%
         </Text>
+        {set && <Text style={styles.setLine}>{setLine(set)}</Text>}
       </View>
 
       <Text style={styles.section}>Craft · {materialName(craftTier(state))} tier</Text>
@@ -83,9 +93,9 @@ export default function GearScreen() {
           ))}
         </View>
         {recipes(state, rarity).map((r) => (
-          <RecipeRow key={r.id} recipe={r} worn={wornItem(state.equipment, r.item.slot)} onCraft={() => craft(r.id)} />
+          <RecipeRow key={r.id} recipe={r} equipment={state.equipment} onCraft={() => craft(r.id)} />
         ))}
-        <Text style={styles.muted}>Rats drop Hide, Goblins Scrap, Ogres Tusk; chests hold some of each. Crafted gear goes straight on. Recipes are for the tier of your deepest floor this run.</Text>
+        <Text style={styles.muted}>Rats drop Hide, Goblins Scrap, Ogres Tusk; chests hold some of each. Crafted gear goes straight on. Recipes are for the tier of your deepest floor this run. Two or three armor pieces of one material make a set with a bonus.</Text>
       </View>
 
       <Text style={styles.section}>
@@ -122,14 +132,13 @@ export default function GearScreen() {
 const RARITY_NAMES: Record<Rarity, string> = { common: 'Common', rare: 'Rare', epic: 'Epic' };
 const RARITY_COLORS: Record<Rarity, string> = { common: colors.text, rare: colors.rare, epic: colors.epic };
 
-/** "Iron" for tier 4 (the name of a tier's Common Sword, minus the kind). */
-const materialName = (tier: number) => getItem(`sword:${tier}`)?.name.replace(/ Sword$/, '') ?? `Tier ${tier}`;
-
 const BLOCK_TEXT = { owned: 'Owned', short: 'Need more', tier: 'Go deeper', unknown: '' } as const;
 
 /** One recipe: the item, its stats, its cost, and a Craft button (greyed when it can't be crafted). */
-function RecipeRow({ recipe, worn, onCraft }: { recipe: Recipe; worn: Item | null; onCraft: () => void }) {
+function RecipeRow({ recipe, equipment, onCraft }: { recipe: Recipe; equipment: Equipment; onCraft: () => void }) {
   const { item, cost, block } = recipe;
+  const worn = wornItem(equipment, item.slot);
+  const hint = block === 'owned' ? null : setHint(equipment, item);
   const ok = block === null;
   // Crafted gear goes straight on, so warn when it wouldn't beat what is worn.
   const worse = ok && worn !== null && !beats(item, worn);
@@ -139,6 +148,7 @@ function RecipeRow({ recipe, worn, onCraft }: { recipe: Recipe; worn: Item | nul
         <Text style={[styles.text, { color: rarityColor(item) }]}>{item.name}</Text>
         <Text style={styles.muted}>{describeItem(item)}</Text>
         <Text style={styles.muted}>{componentList(cost)}</Text>
+        {hint && <Text style={styles.setLine}>{hint}</Text>}
         {worse && <Text style={styles.warn}>Not better than your {worn.name}</Text>}
       </View>
       <Pressable
@@ -198,6 +208,7 @@ const styles = StyleSheet.create({
   switchOn: { backgroundColor: colors.border },
   switchText: { fontSize: 14, fontWeight: '600' },
   recipe: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  setLine: { color: colors.gold, fontSize: 14 },
   craftButton: { backgroundColor: colors.accent, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12, minWidth: 92, alignItems: 'center' },
   craftOff: { backgroundColor: colors.disabled },
   warn: { color: colors.danger, fontSize: 13 },

@@ -29,6 +29,7 @@ describe('state persistence', () => {
         itemsSold: 2,
         saleGold: 12,
         componentsGained: { hide: 3, tusk: 2 },
+        setsCompleted: [4],
         since: '2026-01-01T08:10:00.000Z',
       },
       equipment: { weapon: 'maul:2', head: 'helm:1', body: null, feet: 'boots:1' },
@@ -41,7 +42,7 @@ describe('state persistence', () => {
   it('migrates a version 2 save with an empty step ledger', () => {
     const { stepLedger: _omit, ...rest } = { ...initialState(), gold: 5, lastSyncAt: '2026-12-13T13:52:38.920Z' };
     const s = deserialize(JSON.stringify({ ...rest, version: 2 }));
-    expect(s).toMatchObject({ version: 10, gold: 5, lastSyncAt: '2026-12-13T13:52:38.920Z', stepLedger: {} });
+    expect(s).toMatchObject({ version: 11, gold: 5, lastSyncAt: '2026-12-13T13:52:38.920Z', stepLedger: {} });
   });
 
   it('rejects a malformed step ledger', () => {
@@ -70,7 +71,7 @@ describe('state persistence', () => {
     });
     const s = deserialize(v1);
     expect(s).toMatchObject({
-      version: 10,
+      version: 11,
       floor: 1,
       gold: 77,
       totalSteps: 12_345,
@@ -100,7 +101,7 @@ describe('state persistence', () => {
   it('migrates a version 4 save mid-fight: enemy HP kept, swing timer restarts', () => {
     const { fightTicks: _f, ...rest } = { ...initialState(undefined, 5), distance: 255, enemyHp: 4, nextEnemy: 0, hp: 60 };
     const s = deserialize(JSON.stringify({ ...rest, version: 4 }));
-    expect(s).toMatchObject({ version: 10, distance: 255, enemyHp: 4, hp: 60, fightTicks: 0, rng: 5 });
+    expect(s).toMatchObject({ version: 11, distance: 255, enemyHp: 4, hp: 60, fightTicks: 0, rng: 5 });
   });
 
   it('keeps the swing timer of a version 5 fight, and drops it when not fighting', () => {

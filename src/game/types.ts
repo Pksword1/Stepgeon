@@ -1,7 +1,7 @@
 import type { PermanentLevels, StatLevels } from './balance';
 import type { Equipment } from './gear';
 
-export const STATE_VERSION = 10;
+export const STATE_VERSION = 11;
 
 /** Crafting components the hero carries, by component id (Hide, Scrap, Tusk). */
 export type Components = Record<string, number>;
@@ -93,6 +93,8 @@ export interface DelveReport {
   saleGold: number;
   /** Components gathered from enemies and chests, by id (only kinds gathered). */
   componentsGained: Components;
+  /** Armor sets completed by auto-equip (a third piece put on), by material tier, in order. */
+  setsCompleted: number[];
 }
 
 /** The saved "While you walked…" card: reports added up since `since`. */
