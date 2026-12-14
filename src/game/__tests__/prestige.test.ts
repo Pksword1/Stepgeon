@@ -36,7 +36,7 @@ describe('prestige', () => {
   });
 
   it('keeps permanent upgrades through a prestige and applies them', () => {
-    let s = { ...initialState(), deepestFloor: 10, prestige: { points: 3, count: 0, upgrades: { might: 0, vigor: 0, stride: 0, greed: 0, legacy: 0 } } };
+    let s = { ...initialState(), deepestFloor: 10, prestige: { points: 3, count: 0, upgrades: { might: 0, vigor: 0, stride: 0, greed: 0, legacy: 0, headStart: 0 } } };
     s = buyPermanent(s, 'vigor'); // costs 1
     s = buyPermanent(s, 'vigor'); // costs 2
     expect(s.prestige.points).toBe(0);
@@ -53,7 +53,7 @@ describe('prestige', () => {
 });
 
 describe('Legacy', () => {
-  const noPerm = { might: 0, vigor: 0, stride: 0, greed: 0, legacy: 0 };
+  const noPerm = { might: 0, vigor: 0, stride: 0, greed: 0, legacy: 0, headStart: 0 };
   const withPoints = (points: number, legacy = 0): GameState => ({
     ...initialState(),
     prestige: { points, count: 1, upgrades: { ...noPerm, legacy } },
@@ -107,7 +107,7 @@ describe('Legacy', () => {
     delete v7.prestige.upgrades.legacy;
     v7.version = 7;
     const loaded = deserialize(JSON.stringify(v7));
-    expect(loaded.version).toBe(11);
+    expect(loaded.version).toBe(12);
     expect(loaded.prestige).toMatchObject({ points: 30, upgrades: { might: 4, legacy: 0 } });
   });
 

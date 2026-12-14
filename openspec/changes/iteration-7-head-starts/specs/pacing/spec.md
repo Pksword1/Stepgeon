@@ -5,4 +5,4 @@ After one prestige, the climb back to floor 10 SHALL take about 40% less time th
 
 #### Scenario: Second climb
 - **WHEN** the sweep runs
-- **THEN** its 20-seed line for the 7,000-step walker shows "cycle2" days divided by "first10" days between 0.5 and 0.7 (currently about 0.60); the 5-seed rows still print cycle2 for comparison
+- **THEN** its 20-seed line for the 7,000-step walker shows "cycle2" days divided by "first10" days between 0.5 and 0.7 (currently 0.63); the 5-seed rows still print cycle2 for comparison

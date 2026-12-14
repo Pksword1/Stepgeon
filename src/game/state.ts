@@ -5,7 +5,7 @@ import { STATE_VERSION, type GameState, type Settings, type WalkReport } from '.
 
 const noStats = (): StatLevels => ({ attack: 0, hp: 0, speed: 0 });
 export const defaultSettings = (): Settings => ({ autoEquip: true });
-const noPermanent = (): PermanentLevels => ({ might: 0, vigor: 0, stride: 0, greed: 0, legacy: 0 });
+const noPermanent = (): PermanentLevels => ({ might: 0, vigor: 0, stride: 0, greed: 0, legacy: 0, headStart: 0 });
 
 /** A fresh game. `seed` starts its random numbers; the app passes a random one. */
 export function initialState(b: Balance = DEFAULT_BALANCE, seed = 1): GameState {
@@ -162,9 +162,10 @@ function migrateV1(d: Record<string, unknown>, newSeed: number): GameState | nul
  * ids read as Common, unchanged), the floor's chest (older saves have none) and
  * chests and sales on the card (none). Version 10 adds crafting components
  * (older saves carry none) and components on the card (none). Version 11 adds
- * the armor sets completed on the card (none).
+ * the armor sets completed on the card (none). Version 12 adds the Head Start
+ * permanent upgrade (older saves start it at 0).
  */
-function parseV2toV11(d: Record<string, unknown>, newSeed: number): GameState | null {
+function parseV2toV12(d: Record<string, unknown>, newSeed: number): GameState | null {
   const stepLedger = d.version === 2 ? {} : parseLedger(d.stepLedger);
   const v4 = typeof d.version === 'number' && d.version >= 4;
   const v6 = typeof d.version === 'number' && d.version >= 6;
@@ -176,7 +177,7 @@ function parseV2toV11(d: Record<string, unknown>, newSeed: number): GameState | 
   const rng = v4 ? d.rng : seedRng(newSeed);
   const v9 = typeof d.version === 'number' && d.version >= 9;
   const v10 = typeof d.version === 'number' && d.version >= 10;
-  const v11 = d.version === STATE_VERSION;
+  const v11 = typeof d.version === 'number' && d.version >= 11;
   const walkReport = v4 ? parseWalkReport(d.walkReport, v6, v9, v10, v11) : null;
   const components = v10 ? parseComponents(d.components, true) : noComponents(DEFAULT_BALANCE);
   const chest = v9 ? d.chest : false;
@@ -185,7 +186,10 @@ function parseV2toV11(d: Record<string, unknown>, newSeed: number): GameState | 
   const additive = isRecord(p) ? intFields(p.upgrades, ['might', 'vigor', 'stride', 'greed'] as const) : null;
   // Version 8 adds Legacy; older saves start it at 0.
   const legacy = typeof d.version === 'number' && d.version >= 8 && isRecord(p) && isRecord(p.upgrades) ? p.upgrades.legacy : 0;
-  const permanent = additive && isNonNegInt(legacy) ? { ...additive, legacy } : null;
+  // Version 12 adds Head Start; older saves start it at 0.
+  const headStart = d.version === STATE_VERSION && isRecord(p) && isRecord(p.upgrades) ? p.upgrades.headStart : 0;
+  const headStartOk = isNonNegInt(headStart) && headStart <= DEFAULT_BALANCE.headStart.costs.length;
+  const permanent = additive && isNonNegInt(legacy) && headStartOk ? { ...additive, legacy, headStart } : null;
   const records = intFields(d.records, ['deepestFloor', 'blackouts', 'enemiesDefeated'] as const);
   if (
     !stepLedger ||
@@ -256,8 +260,8 @@ export function deserialize(raw: string | null | undefined, newSeed = 1): GameSt
     const parsed =
       d.version === 1
         ? migrateV1(d, newSeed)
-        : d.version === 2 || d.version === 3 || d.version === 4 || d.version === 5 || d.version === 6 || d.version === 7 || d.version === 8 || d.version === 9 || d.version === 10 || d.version === STATE_VERSION
-          ? parseV2toV11(d, newSeed)
+        : d.version === 2 || d.version === 3 || d.version === 4 || d.version === 5 || d.version === 6 || d.version === 7 || d.version === 8 || d.version === 9 || d.version === 10 || d.version === 11 || d.version === STATE_VERSION
+          ? parseV2toV12(d, newSeed)
           : null;
     return parsed ?? fresh();
   } catch {

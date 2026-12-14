@@ -30,6 +30,24 @@
   armor reach (Epic sets): widest +2 (floor 1, armor 1, blocks to 3)✓; floor 10 blocks to 8, floor 20 blocks to 14, floor 30 blocks to 21, floor 40 blocks to 23
 ```
 
+## After (as built, 5 seeds plus the new 20-seed second-climb line)
+
+```
+== live
+  3500: first10 d6.6 cycle2 5.6d cycle3 3.8d prestiges 5.8 blackout d3.0 deepest 23 reward 1.00 week1 items 16.2 (opens with an item 0.58) chests 10.0 sold 26.4 crafted 3.4 set 2pc/3pc 0.41/0.05
+  7000: first10 d3.8 cycle2 3.2d cycle3 1.6d prestiges 6.2 blackout d2.0 deepest 80 reward 1.00 week1 items 29.8 (opens with an item 0.82) chests 23.0 sold 81.6 crafted 6.0 set 2pc/3pc 0.51/0.10
+  12000: first10 d3.0 cycle2 1.0d cycle3 1.2d prestiges 6.2 blackout d1.4 deepest 129 reward 1.00 week1 items 57.8 (opens with an item 0.85) chests 73.8 sold 300.6 crafted 10.4 set 2pc/3pc 0.67/0.14
+  second climb (7000, 20 seeds): first10 d3.90 cycle2 2.45d ratio 0.63✓
+  -- 90 days (targets for 7,000 steps unless noted; ✓/✗ = meets the pacing spec)
+  3500: gap 13d (5-13)  (baseline, vs 10) depth/run 7.62✓ climb 2.42d  dead 20%  walkback d30/60/90 3019/2280/1696  enemy1 32/1/1 steps
+  7000: gap 7d (5-7)✓ depth/run 12.86✓ climb 1.67d✓ dead 29%✓ walkback d30/60/90 1963/2858/3419✗ enemy1 1/1/0 steps
+  12000: gap 12d (5-12)  depth/run 15.38  climb 1.01d  dead 36%  walkback d30/60/90 2061/3338/3952  enemy1 1/0/0 steps
+  every stat (7000, first10): cheapest d3.8, no-attack d5.0 (1.32x)✓, no-hp d5.0 (1.32x)✓, no-speed d7.2 (1.89x)✓
+  armor reach (Epic sets): widest +2 (floor 1, armor 1, blocks to 3)✓; floor 10 blocks to 8, floor 20 blocks to 14, floor 30 blocks to 21, floor 40 blocks to 23
+```
+
+Same as the prototype. First floor 10, first blackout, every-stat ratios and armor reach are unchanged (no prestige before them). Second climb over 20 seeds 0.60 → 0.63 (in target). Climb-back 1.63 → 1.67 days, dead steps 30% → 29%, 7,000-step gap 6 → 7 days (at the limit, varies with seeds), depth per run 14.1 → 12.9. The 3,500-step gap fell from 19 to 13 days. Walk-back stays a known miss.
+
 ## Second climb over 20 seeds (45 days, cycle2 / first10)
 
 | Variant | 3,500 | 7,000 | 12,000 |

@@ -4,6 +4,7 @@
  *
  * Prints the 45-day first-week numbers, then a 90-day block with one column per
  * long-run pacing target (openspec/specs/pacing/spec.md), and how far armor fully blocks.
+ * Every variant also gets a 20-seed second-climb line for the 7,000-step walker.
  * `--short` skips the 90-day block.
  */
 import {
@@ -86,6 +87,17 @@ export function evaluateLong(b: Balance, days = LONG_DAYS) {
   return { byWalker, policyFirst10 };
 }
 
+/** Seeds for the second-climb target: cycles are whole days, so 5 seeds are too jumpy to judge it. */
+const CLIMB_SEEDS = 20;
+
+/** The 7,000-step second climb over CLIMB_SEEDS seeds: cycle2 days / first10 days (pacing spec: 0.5-0.7). */
+export function secondClimb(b: Balance, days = 45) {
+  const sims = Array.from({ length: CLIMB_SEEDS }, (_, i) => simulate({ days, meanSteps: 7000, seed: i + 1, balance: b }));
+  const first = avg(sims.map((s) => s.unlockDays[0] ?? days + 1));
+  const c2 = avg(sims.filter((s) => s.unlockDays[1]).map((s) => s.unlockDays[1] - s.prestigeDays[0]));
+  return { first, c2, ratio: c2 / first };
+}
+
 const mark = (ok: boolean | null) => (ok === null ? ' ' : ok ? '✓' : '✗');
 
 function printLong(b: Balance) {
@@ -143,8 +155,13 @@ for (const [name, v] of Object.entries(variants)) {
     permanentBonus: { ...DEFAULT_BALANCE.permanentBonus, ...(v.permanentBonus ?? {}) },
     legacy: { ...DEFAULT_BALANCE.legacy, ...(v.legacy ?? {}) },
     gear: { ...DEFAULT_BALANCE.gear, ...(v.gear ?? {}) },
+    headStart: { ...DEFAULT_BALANCE.headStart, ...(v.headStart ?? {}) },
   };
   console.log(`== ${name}`);
   for (const r of evaluate(b)) console.log(`  ${r.meanSteps}: first10 d${r.first} cycle2 ${r.c2}d cycle3 ${r.c3}d prestiges ${r.cycles} blackout d${r.blk} deepest ${r.deep} reward ${r.reward} week1 items ${r.items} (opens with an item ${r.lucky}) chests ${r.chests} sold ${r.sold} crafted ${r.crafted} set 2pc/3pc ${r.set2}/${r.set3}`);
+  const climb = secondClimb(b);
+  console.log(
+    `  second climb (7000, ${CLIMB_SEEDS} seeds): first10 d${fmt(climb.first, 2)} cycle2 ${fmt(climb.c2, 2)}d ratio ${fmt(climb.ratio, 2)}${mark(climb.ratio >= 0.5 && climb.ratio <= 0.7)}`,
+  );
   if (!short) printLong(b);
 }

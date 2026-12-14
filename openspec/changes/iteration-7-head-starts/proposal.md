@@ -40,3 +40,9 @@ None.
 ## Impact
 
 `balance.ts` (Head Start costs and kit levels), `prestige.ts` (kit on prestige, payout on buy, maxed level), shop row and prestige text in `index.tsx`, save migration in `state.ts`, simulator (buys Head Start with the cheapest-first policy) and sweep (20-seed second-climb line), tests, `roadmap.md` and `decisions.md`. Prototype: `/mnt/project-files/iteration-7/head-start-prototype.patch` in the project files.
+
+## As built (2026-12-14)
+
+- Sam approved as proposed (Wooden kit, 2 / 4 / 8 points, judged on 20 seeds).
+- Built as proposed. At a prestige the kit is worn whatever the auto-equip setting (the slots are empty); when a level is bought, its items go through the drop rules, so with auto-equip off they go to the bag.
+- Sweep after: second climb 0.63 over 20 seeds (✓), climb-back 1.67 days, dead steps 29%, gap 7 days; first floor 10 unchanged at day 3.8 / 6.6. See `sweep.md`.
