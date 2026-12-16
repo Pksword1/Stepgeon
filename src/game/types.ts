@@ -1,7 +1,8 @@
 import type { PermanentLevels, StatLevels } from './balance';
 import type { Equipment } from './gear';
+import type { Logbook } from './logbook';
 
-export const STATE_VERSION = 13;
+export const STATE_VERSION = 14;
 
 /** Crafting components the hero carries, by component id (Hide, Scrap, Tusk). */
 export type Components = Record<string, number>;
@@ -66,6 +67,8 @@ export interface GameState {
   rng: number;
   /** The "While you walked…" card: every walk since the player last dismissed it, or null. */
   walkReport: WalkReport | null;
+  /** The logbook: lifetime collection and its bonuses, kept through blackout and prestige. */
+  logbook: Logbook;
   /** Player settings: kept through blackout and prestige. */
   settings: Settings;
 }
@@ -97,6 +100,8 @@ export interface DelveReport {
   componentsGained: Components;
   /** Armor sets completed by auto-equip (a third piece put on), by material tier, in order. */
   setsCompleted: number[];
+  /** Logbook entries written (creature ids, place ids, item entries "kind:tier"), in order. */
+  logbookWritten: string[];
 }
 
 /** The saved "While you walked…" card: reports added up since `since`. */

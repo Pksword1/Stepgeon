@@ -60,13 +60,14 @@ describe('seeded random numbers', () => {
     const calm: Balance = {
       ...DEFAULT_BALANCE,
       gear: { ...DEFAULT_BALANCE.gear, dropChance: 0, loot: {}, chestChance: 0 },
+      logbook: { ...DEFAULT_BALANCE.logbook, creatureChance: { quick: 0, middle: 0, heavy: 0 }, placeChance: 0 },
       enemyTypes: Object.fromEntries(
         Object.entries(DEFAULT_BALANCE.enemyTypes).map(([id, t]) => [id, { ...t, dodge: 0, crit: 0 }]),
       ),
     };
     const a = initialState(calm, 1);
     const b = initialState(calm, 987654321);
-    const strip = ({ rng: _r, ...rest }: typeof a) => rest;
+    const strip = ({ rng: _r, logbook: { rng: _l, ...lb }, ...rest }: typeof a) => ({ ...rest, logbook: lb });
     const ra = applySteps(a, 30_000, calm);
     const rb = applySteps(b, 30_000, calm);
     expect(strip(ra.state)).toEqual(strip(rb.state));

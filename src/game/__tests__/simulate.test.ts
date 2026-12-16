@@ -126,7 +126,7 @@ describe('pacing measurements', () => {
     expect(sim.firstWeekItems).toBeGreaterThan(0);
     expect(sim.firstWeekItemOpenRate).toBeGreaterThan(0);
     expect(sim.firstWeekItemOpenRate).toBeLessThanOrEqual(1);
-    const dry = simulate({ days: 10, seed: 3, balance: { ...DEFAULT_BALANCE, gear: { ...DEFAULT_BALANCE.gear, dropChance: 0, loot: {}, chestChance: 0 } } });
+    const dry = simulate({ days: 10, seed: 3, balance: { ...DEFAULT_BALANCE, gear: { ...DEFAULT_BALANCE.gear, dropChance: 0, loot: {}, chestChance: 0 }, logbook: { ...DEFAULT_BALANCE.logbook, chestPerPlace: 0 } } });
     expect(dry.firstWeekItems).toBe(0);
   });
 });

@@ -6,6 +6,7 @@
  */
 
 import type { GearBalance } from './gear';
+import type { LogbookBalance } from './logbook';
 
 export type StatKey = 'attack' | 'hp' | 'speed';
 /** Permanent upgrades whose bonus adds up per level. */
@@ -15,6 +16,8 @@ export type PermanentKey = AdditiveKey | 'legacy' | 'headStart';
 
 /** A kind of enemy: multipliers on the floor's base enemy HP, attack and gold, and how often it swings. */
 export interface EnemyType {
+  /** One line for the logbook. */
+  note?: string;
   name: string;
   hp: number;
   attack: number;
@@ -66,6 +69,9 @@ export interface Balance {
   /** Gear: items, loot tables, rarities, chests, the bag, chance caps and the crit multiplier (see gear.ts). */
   gear: GearBalance;
 
+  /** Logbook: entry chances and the bonus per entry (see logbook.ts). */
+  logbook: LogbookBalance;
+
   /** Deepest floor needed to unlock prestige. */
   prestigeUnlockFloor: number;
   /** Steps with no new deepest floor in the run before the game suggests a prestige (once unlocked). */
@@ -98,6 +104,8 @@ export interface Biome {
    * The biome's n-th floor (from 1) uses line (n - 1) mod the number of lines.
    */
   roster: readonly (readonly string[])[];
+  /** Places in the biome for the logbook, found in this order. */
+  places?: readonly { id: string; name: string; note?: string }[];
 }
 
 /** One Head Start level: items worn at the start of each run and components carried. */
@@ -129,29 +137,74 @@ export const DEFAULT_BALANCE: Balance = {
   enemyBaseGold: 4,
   enemyGoldGrowth: 1.2,
   enemyTypes: {
-    rat: { name: 'Rat', hp: 0.6, attack: 0.5, gold: 0.6, swing: 1, dodge: 0.1 },
-    goblin: { name: 'Goblin', hp: 1, attack: 2, gold: 1, swing: 2, crit: 0.1 },
-    ogre: { name: 'Ogre', hp: 2.2, attack: 5, gold: 2.5, swing: 4 },
-    bat: { name: 'Spore Bat', hp: 0.45, attack: 0.6, gold: 0.6, swing: 1, dodge: 0.2 },
-    myconid: { name: 'Myconid', hp: 1.4, attack: 1.4, gold: 1, swing: 2 },
-    troll: { name: 'Cave Troll', hp: 2.4, attack: 5.5, gold: 2.5, swing: 5 },
-    skeleton: { name: 'Skeleton', hp: 0.6, attack: 0.5, gold: 0.6, swing: 1, crit: 0.1 },
-    ghoul: { name: 'Ghoul', hp: 0.9, attack: 2, gold: 1, swing: 2, dodge: 0.1 },
-    wraith: { name: 'Wraith', hp: 1.7, attack: 4, gold: 2.5, swing: 3, dodge: 0.2 },
-    imp: { name: 'Fire Imp', hp: 0.5, attack: 0.6, gold: 0.6, swing: 1, dodge: 0.1, crit: 0.1 },
-    salamander: { name: 'Salamander', hp: 1, attack: 2.2, gold: 1, swing: 2, crit: 0.15 },
-    golem: { name: 'Magma Golem', hp: 3, attack: 7.5, gold: 2.5, swing: 6 },
-    shade: { name: 'Shade', hp: 0.5, attack: 0.5, gold: 0.6, swing: 1, dodge: 0.25 },
-    horror: { name: 'Horror', hp: 1.2, attack: 3, gold: 1, swing: 3, crit: 0.1 },
-    devourer: { name: 'Devourer', hp: 2.4, attack: 5, gold: 2.5, swing: 4, crit: 0.1 },
+    rat: { name: 'Rat', hp: 0.6, attack: 0.5, gold: 0.6, swing: 1, dodge: 0.1, note: 'Fat on spilt grain. Quick, and hard to hit.' },
+    goblin: { name: 'Goblin', hp: 1, attack: 2, gold: 1, swing: 2, crit: 0.1, note: 'Hits hard every other swing, and sometimes very hard.' },
+    ogre: { name: 'Ogre', hp: 2.2, attack: 5, gold: 2.5, swing: 4, note: 'Slow to swing. You will feel it when it does.' },
+    bat: { name: 'Spore Bat', hp: 0.45, attack: 0.6, gold: 0.6, swing: 1, dodge: 0.2, note: 'Rides the spore clouds. Strike when it lands.' },
+    myconid: { name: 'Myconid', hp: 1.4, attack: 1.4, gold: 1, swing: 2, note: 'Soft as a mushroom, tough as an old root.' },
+    troll: { name: 'Cave Troll', hp: 2.4, attack: 5.5, gold: 2.5, swing: 5, note: 'Waits five breaths between blows. Use them.' },
+    skeleton: { name: 'Skeleton', hp: 0.6, attack: 0.5, gold: 0.6, swing: 1, crit: 0.1, note: 'Its sword still finds the gaps in armor.' },
+    ghoul: { name: 'Ghoul', hp: 0.9, attack: 2, gold: 1, swing: 2, dodge: 0.1, note: 'Slips aside from careless swings.' },
+    wraith: { name: 'Wraith', hp: 1.7, attack: 4, gold: 2.5, swing: 3, dodge: 0.2, note: 'More mist than body. Many blows pass straight through.' },
+    imp: { name: 'Fire Imp', hp: 0.5, attack: 0.6, gold: 0.6, swing: 1, dodge: 0.1, crit: 0.1, note: 'Darts and bites. Never where you aimed.' },
+    salamander: { name: 'Salamander', hp: 1, attack: 2.2, gold: 1, swing: 2, crit: 0.15, note: 'Its tail lashes for burning crits.' },
+    golem: { name: 'Magma Golem', hp: 3, attack: 7.5, gold: 2.5, swing: 6, note: 'Six steps to wind up, one to flatten you.' },
+    shade: { name: 'Shade', hp: 0.5, attack: 0.5, gold: 0.6, swing: 1, dodge: 0.25, note: 'A shadow that steps away from your blade.' },
+    horror: { name: 'Horror', hp: 1.2, attack: 3, gold: 1, swing: 3, crit: 0.1, note: 'Every third breath, something terrible.' },
+    devourer: { name: 'Devourer', hp: 2.4, attack: 5, gold: 2.5, swing: 4, crit: 0.1, note: 'The Abyss given teeth.' },
   },
   floorsPerBiome: 10,
   biomes: [
-    { id: 'cellar', name: 'Cellar', roster: [['rat', 'goblin', 'rat'], ['goblin', 'rat', 'goblin'], ['rat', 'goblin', 'ogre']] },
-    { id: 'caves', name: 'Fungal Caves', roster: [['bat', 'myconid', 'bat'], ['myconid', 'bat', 'myconid'], ['bat', 'myconid', 'troll']] },
-    { id: 'crypt', name: 'Sunken Crypt', roster: [['skeleton', 'ghoul', 'skeleton'], ['ghoul', 'skeleton', 'ghoul'], ['skeleton', 'ghoul', 'wraith']] },
-    { id: 'magma', name: 'Magma Deep', roster: [['imp', 'salamander', 'imp'], ['salamander', 'imp', 'salamander'], ['imp', 'salamander', 'golem']] },
-    { id: 'abyss', name: 'The Abyss', roster: [['shade', 'horror', 'shade'], ['horror', 'shade', 'horror'], ['shade', 'horror', 'devourer']] },
+    {
+      id: 'cellar',
+      name: 'Cellar',
+      roster: [['rat', 'goblin', 'rat'], ['goblin', 'rat', 'goblin'], ['rat', 'goblin', 'ogre']],
+      places: [
+        { id: 'old-well', name: 'Old Well', note: 'A dry well full of lost coins and older bones.' },
+        { id: 'wine-racks', name: 'Wine Racks', note: 'Smashed bottles. The rats got here first.' },
+        { id: 'collapsed-stair', name: 'Collapsed Stair', note: 'The old way down, buried. Someone dug around it.' },
+      ],
+    },
+    {
+      id: 'caves',
+      name: 'Fungal Caves',
+      roster: [['bat', 'myconid', 'bat'], ['myconid', 'bat', 'myconid'], ['bat', 'myconid', 'troll']],
+      places: [
+        { id: 'glowcap-grove', name: 'Glowcap Grove', note: 'Mushrooms as tall as doors, glowing softly.' },
+        { id: 'dripping-grotto', name: 'Dripping Grotto', note: 'Water drips in a rhythm, like footsteps.' },
+        { id: 'spore-chimney', name: 'Spore Chimney', note: 'A shaft of drifting spores rising out of sight.' },
+      ],
+    },
+    {
+      id: 'crypt',
+      name: 'Sunken Crypt',
+      roster: [['skeleton', 'ghoul', 'skeleton'], ['ghoul', 'skeleton', 'ghoul'], ['skeleton', 'ghoul', 'wraith']],
+      places: [
+        { id: 'drowned-chapel', name: 'Drowned Chapel', note: 'Pews under black water. A bell rings below.' },
+        { id: 'bone-gallery', name: 'Bone Gallery', note: 'Skulls stacked to the ceiling, all facing you.' },
+        { id: 'flooded-ossuary', name: 'Flooded Ossuary', note: 'The water here is warm. Don\'t ask why.' },
+      ],
+    },
+    {
+      id: 'magma',
+      name: 'Magma Deep',
+      roster: [['imp', 'salamander', 'imp'], ['salamander', 'imp', 'salamander'], ['imp', 'salamander', 'golem']],
+      places: [
+        { id: 'obsidian-bridge', name: 'Obsidian Bridge', note: 'A glass-black span over a river of fire.' },
+        { id: 'ember-forge', name: 'Ember Forge', note: 'Someone still works this anvil. You never see them.' },
+        { id: 'lava-falls', name: 'Lava Falls', note: 'Molten rock pours from the dark like a waterfall.' },
+      ],
+    },
+    {
+      id: 'abyss',
+      name: 'The Abyss',
+      roster: [['shade', 'horror', 'shade'], ['horror', 'shade', 'horror'], ['shade', 'horror', 'devourer']],
+      places: [
+        { id: 'whispering-rift', name: 'Whispering Rift', note: 'A crack in the world that says your name.' },
+        { id: 'starless-gate', name: 'Starless Gate', note: 'An archway onto nothing at all.' },
+        { id: 'last-stair', name: 'The Last Stair', note: 'It goes down further than you can see. You go on.' },
+      ],
+    },
   ],
 
   gear: {
@@ -234,6 +287,15 @@ export const DEFAULT_BALANCE: Balance = {
     },
   },
 
+  logbook: {
+    creatureChance: { quick: 0.04, middle: 0.06, heavy: 0.15 },
+    placeChance: 1 / 4000,
+    itemTiers: 10,
+    attackPerCreature: 0.01,
+    chestPerPlace: 0.01,
+    goldPerItem: 0.002,
+  },
+
   prestigeUnlockFloor: 10,
   prestigeHintSteps: 5000,
   prestigeBasePoints: 4,
@@ -276,8 +338,9 @@ export function heroAttack(
   perm: PermanentLevels,
   b: Balance = DEFAULT_BALANCE,
   weaponAttack = 0,
+  bonus = 1,
 ): number {
-  const raw = (b.heroAttack + weaponAttack) * b.attackGrowth ** levels.attack * (1 + b.permanentBonus.might * perm.might) * b.legacy.attackHpFactor ** perm.legacy;
+  const raw = bonus * (b.heroAttack + weaponAttack) * b.attackGrowth ** levels.attack * (1 + b.permanentBonus.might * perm.might) * b.legacy.attackHpFactor ** perm.legacy;
   return Math.max(1, Math.round(raw));
 }
 
@@ -393,8 +456,8 @@ export function enemyAttack(floor: number, index: number, b: Balance = DEFAULT_B
   return Math.max(1, Math.round(floorEnemyAttack(floor, b) * enemyType(floor, index, b).attack));
 }
 
-export function enemyGold(floor: number, index: number, perm: PermanentLevels, b: Balance = DEFAULT_BALANCE): number {
-  const raw = floorEnemyGold(floor, b) * enemyType(floor, index, b).gold * (1 + b.permanentBonus.greed * perm.greed);
+export function enemyGold(floor: number, index: number, perm: PermanentLevels, b: Balance = DEFAULT_BALANCE, bonus = 1): number {
+  const raw = bonus * floorEnemyGold(floor, b) * enemyType(floor, index, b).gold * (1 + b.permanentBonus.greed * perm.greed);
   return Math.max(1, Math.round(raw));
 }
 

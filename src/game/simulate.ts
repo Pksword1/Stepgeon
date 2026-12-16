@@ -75,6 +75,8 @@ export interface SimDay {
   newRecord: boolean;
   /** Steps spent today on floors `deadFloorGap` or more below the run's deepest floor. */
   deadSteps: number;
+  /** Logbook entries written by the end of the day: creatures, places, items. */
+  logbook: [number, number, number];
 }
 
 /** The climb from a prestige back to the previous run's deepest floor. */
@@ -322,6 +324,7 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
       prestigePoints: s.prestige.points,
       newRecord,
       deadSteps: dayDead,
+      logbook: [s.logbook.creatures.length, s.logbook.places.length, s.logbook.items.length],
     });
   });
 

@@ -1,4 +1,5 @@
 import {
+  biomeAt,
   DEFAULT_BALANCE,
   enemyAttack,
   enemyCrit,
@@ -15,7 +16,8 @@ import {
   heroSpeed,
   type Balance,
 } from './balance';
-import { floorTier, gainItem, gearStats, lootItem, lootTable, wornSet, type Equipment, type LootTable } from './gear';
+import { floorTier, gainItem, gearStats, lootItem, lootTable, wornSet, type LootTable } from './gear';
+import { drawFindIn, logbookBonus, logKill, nextPlace } from './logbook';
 import { addComponents } from './report';
 import { nextRandom } from './rng';
 import { capTimeline, type Segment, type Timeline } from './timeline';
@@ -35,9 +37,10 @@ function sanitizeSteps(steps: number): number {
  */
 export function startFloor(state: GameState, floor: number, b: Balance = DEFAULT_BALANCE): GameState {
   const s = { ...state, floor, distance: 0, nextEnemy: 0, enemyHp: null, fightTicks: 0, chest: false };
-  if (b.gear.chestChance <= 0) return s;
+  const chance = b.gear.chestChance + logbookBonus(s.logbook, b).chest;
+  if (chance <= 0) return s;
   const roll = nextRandom(s.rng);
-  return { ...s, rng: roll.state, chest: roll.value < b.gear.chestChance };
+  return { ...s, rng: roll.state, chest: roll.value < chance };
 }
 
 /** Distance from the floor's start to its chest spot. */
@@ -93,12 +96,14 @@ function resolveSteps(
   const steps = sanitizeSteps(rawSteps);
   const perm = start.prestige.upgrades;
   const enemyCount = b.enemyPositions.length;
-  // Hero stats change only when a dropped item goes on (a Swift set changes Speed too).
-  const fightStats = (eq: Equipment) => {
-    const g = gearStats(eq, b);
-    return { ...g, atk: heroAttack(start.upgrades, perm, b, g.attack), walk: heroSpeed(start.upgrades, perm, b, g.speed) };
+  // Hero stats change only when a dropped item goes on (a Swift set changes Speed too)
+  // and when a creature or item entry is written (Attack, gold).
+  const fightStats = (st: GameState) => {
+    const g = gearStats(st.equipment, b);
+    const lb = logbookBonus(st.logbook, b);
+    return { ...g, atk: heroAttack(start.upgrades, perm, b, g.attack, lb.attack), walk: heroSpeed(start.upgrades, perm, b, g.speed), gold: lb.gold };
   };
-  let hero = fightStats(start.equipment);
+  let hero = fightStats(start);
 
   let s: GameState = start;
   let left = steps;
@@ -114,6 +119,7 @@ function resolveSteps(
   let deeperAt: number | null = null;
   const itemsFound: string[] = [];
   const setsCompleted: number[] = [];
+  const logbookWritten: string[] = [];
   let componentsGained: Record<string, number> = {};
   /** Gather components: carried and counted on the report. */
   const gather = (got: Record<string, number>) => {
@@ -124,15 +130,33 @@ function resolveSteps(
   /** Find an item: kept or sold; the hero's fight stats follow what is worn. */
   const find = (id: string) => {
     const before = wornSet(s.equipment, b);
+    const entries = s.logbook.items.length;
     const gain = gainItem(s, id, b);
     s = gain.state;
+    if (s.logbook.items.length > entries) logbookWritten.push(s.logbook.items[s.logbook.items.length - 1]);
     const after = wornSet(s.equipment, b);
     if (after && after.pieces >= 3 && !(before && before.tier === after.tier && before.pieces >= 3)) setsCompleted.push(after.tier);
     if (gain.kept) itemsFound.push(id);
     itemsSold += gain.sold;
     saleGold += gain.gold;
     goldEarned += gain.gold;
-    hero = fightStats(s.equipment);
+    hero = fightStats(s);
+  };
+  /** Walk `n` steps; a place in the biome may be found on the way (returns true when one is). */
+  const findPlace = (n: number): boolean => {
+    const biome = biomeAt(s.floor, b).id;
+    if (n <= 0 || nextPlace(s.logbook, biome, b) === null) return false;
+    if (s.logbook.findIn === null) s = drawFindIn(s, b); // not reached: drawn before walking
+    const findIn = (s.logbook.findIn as number) - n;
+    if (findIn > 0) {
+      s = { ...s, logbook: { ...s.logbook, findIn } };
+      return false;
+    }
+    const place = nextPlace(s.logbook, biome, b) as string;
+    s = { ...s, logbook: { ...s.logbook, places: [...s.logbook.places, place], findIn: null } };
+    logbookWritten.push(place);
+    hero = fightStats(s);
+    return true;
   };
 
   while (left > 0) {
@@ -171,10 +195,16 @@ function resolveSteps(
       });
       s = { ...s, enemyHp, hp, fightTicks: t0 + ticks, rng };
       if (enemyHp === 0) {
-        const gold = enemyGold(s.floor, idx, perm, b);
+        const gold = enemyGold(s.floor, idx, perm, b, hero.gold);
         goldEarned += gold;
         enemiesDefeated += 1;
         s = { ...s, gold: s.gold + gold, enemyHp: null, fightTicks: 0, nextEnemy: idx + 1 };
+        const logged = logKill(s, enemyTypeId(s.floor, idx, b), b);
+        s = logged.state;
+        if (logged.written) {
+          logbookWritten.push(logged.written);
+          hero = fightStats(s);
+        }
         const table = lootTable(enemyTypeId(s.floor, idx, b), b);
         const drop = rollLoot(s, table, b);
         s = drop.state;
@@ -199,22 +229,35 @@ function resolveSteps(
     const target = chestAhead ? chestAt : stop;
     const needed = Math.max(0, Math.ceil((target - s.distance) / hero.walk - 1e-9));
     const ahead = chestAhead ? CHEST : enemyAhead ? enemyTypeId(s.floor, s.nextEnemy, b) : null;
+    // A place found before arriving splits the walk: the rest goes at the new Speed.
+    const canFind = nextPlace(s.logbook, biomeAt(s.floor, b).id, b) !== null;
+    if (canFind && needed > 0 && s.logbook.findIn === null) s = drawFindIn(s, b);
+    const findIn = s.logbook.findIn;
+    if (canFind && findIn !== null && findIn < needed && findIn <= left) {
+      record?.push({ kind: 'walk', floor: s.floor, steps: findIn, enemyAhead: ahead, stepsLeft: needed - findIn });
+      s = { ...s, distance: s.distance + findIn * hero.walk };
+      left -= findIn;
+      findPlace(findIn);
+      continue;
+    }
     const walked = Math.min(needed, left);
     if (walked > 0) {
       record?.push({ kind: 'walk', floor: s.floor, steps: walked, enemyAhead: ahead, stepsLeft: needed - walked });
     }
     if (needed > left) {
       s = { ...s, distance: s.distance + left * hero.walk };
+      findPlace(left);
       left = 0;
       break;
     }
     left -= needed;
+    findPlace(needed);
     if (chestAhead) {
       // At the chest; the next step (if any is left) opens it.
       s = { ...s, distance: target };
       if (left === 0) break;
       left -= 1;
-      const gold = Math.max(1, Math.round(b.gear.chestGold * floorEnemyGold(s.floor, b) * (1 + b.permanentBonus.greed * perm.greed)));
+      const gold = Math.max(1, Math.round(hero.gold * b.gear.chestGold * floorEnemyGold(s.floor, b) * (1 + b.permanentBonus.greed * perm.greed)));
       goldEarned += gold;
       chestsOpened += 1;
       s = { ...s, chest: false, gold: s.gold + gold };
@@ -262,6 +305,7 @@ function resolveSteps(
       saleGold,
       componentsGained,
       setsCompleted,
+      logbookWritten,
     },
   };
 }
