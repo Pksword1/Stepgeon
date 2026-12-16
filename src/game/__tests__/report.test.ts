@@ -18,6 +18,7 @@ const walk = (over: Partial<DelveReport>): DelveReport => ({
   saleGold: 0,
   componentsGained: {},
   setsCompleted: [],
+  logbookWritten: [],
   ...over,
 });
 
@@ -49,6 +50,7 @@ describe('While-you-walked card', () => {
       saleGold: 0,
       componentsGained: { hide: 3, scrap: 3 },
       setsCompleted: [],
+      logbookWritten: [],
       blackouts: 1,
       since: MORNING,
     });
@@ -86,7 +88,7 @@ describe('While-you-walked card', () => {
 describe('reached-biome line', () => {
   const base = {
     steps: 1000, fromFloor: 18, toFloor: 1, deepestFloor: 22, floorsCleared: 4, enemiesDefeated: 10, goldEarned: 5, blackouts: 1,
-    itemsFound: [], chestsOpened: 0, itemsSold: 0, saleGold: 0, componentsGained: {}, setsCompleted: [],
+    itemsFound: [], chestsOpened: 0, itemsSold: 0, saleGold: 0, componentsGained: {}, setsCompleted: [], logbookWritten: [],
   };
 
   it('names a later biome reached, even after a blackout', () => {

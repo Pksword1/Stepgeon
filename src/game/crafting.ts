@@ -4,6 +4,7 @@
  * tier, and cost more for a rarer item. Crafted items are the same fixed-stat
  * items that drop; nothing is rolled.
  */
+import { logItem } from './logbook';
 import { DEFAULT_BALANCE, type Balance } from './balance';
 import { capBag, floorTier, getItem, itemId, ownedItems, rarityOf, type Item, type Rarity } from './gear';
 import type { Components, GameState } from './types';
@@ -53,7 +54,7 @@ export function craft(state: GameState, id: string, b: Balance = DEFAULT_BALANCE
     equipment: { ...state.equipment, [item.slot]: id },
     bag: worn === null ? state.bag : [...state.bag, worn],
   };
-  return capBag(next, b).state;
+  return capBag(logItem(next, id, b), b).state;
 }
 
 /** One recipe on the Craft list. */

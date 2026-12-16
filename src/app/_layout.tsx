@@ -30,6 +30,7 @@ export default function RootLayout() {
           }}
         />
         <Stack.Screen name="gear" options={{ title: 'Gear' }} />
+        <Stack.Screen name="logbook" options={{ title: 'Logbook' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
       </Stack>
     </GameProvider>

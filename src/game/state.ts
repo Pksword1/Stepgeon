@@ -1,5 +1,6 @@
 import { DEFAULT_BALANCE, heroMaxHp, type Balance, type PermanentLevels, type StatLevels } from './balance';
 import { getItem, noComponents, noEquipment, SLOTS, wornItem, type Equipment } from './gear';
+import { creatureIds, emptyLogbook, placeIds, type Logbook } from './logbook';
 import { isRngState, seedRng } from './rng';
 import { STATE_VERSION, type GameState, type Settings, type WalkReport } from './types';
 
@@ -34,6 +35,7 @@ export function initialState(b: Balance = DEFAULT_BALANCE, seed = 1): GameState 
     stepLedger: {},
     rng: seedRng(seed),
     walkReport: null,
+    logbook: emptyLogbook(seedRng(seed)),
     settings: defaultSettings(),
   };
 }
@@ -78,7 +80,14 @@ const LOOT_FIELDS = ['chestsOpened', 'itemsSold', 'saleGold'] as const;
  * A saved card, null for "no card", or undefined when the value is invalid.
  * Cards from before gear found no items; cards from before chests opened none and sold nothing.
  */
-function parseWalkReport(v: unknown, hasItems: boolean, hasLoot: boolean, hasComponents: boolean, hasSets: boolean): WalkReport | null | undefined {
+function parseWalkReport(
+  v: unknown,
+  hasItems: boolean,
+  hasLoot: boolean,
+  hasComponents: boolean,
+  hasSets: boolean,
+  hasLogbook: boolean,
+): WalkReport | null | undefined {
   if (v === null) return null;
   const fields = intFields(v, REPORT_FIELDS);
   const loot = hasLoot ? intFields(v, LOOT_FIELDS) : { chestsOpened: 0, itemsSold: 0, saleGold: 0 };
@@ -89,7 +98,9 @@ function parseWalkReport(v: unknown, hasItems: boolean, hasLoot: boolean, hasCom
   if (!componentsGained) return undefined;
   const setsCompleted = hasSets ? v.setsCompleted : [];
   if (!Array.isArray(setsCompleted) || !setsCompleted.every((t) => Number.isInteger(t) && t >= 1)) return undefined;
-  return { ...fields, itemsFound, ...loot, componentsGained, setsCompleted: setsCompleted as number[], since: v.since };
+  const logbookWritten = hasLogbook ? v.logbookWritten : [];
+  if (!Array.isArray(logbookWritten) || !logbookWritten.every((e) => typeof e === 'string' && isEntryId(e))) return undefined;
+  return { ...fields, itemsFound, ...loot, componentsGained, setsCompleted: setsCompleted as number[], logbookWritten: logbookWritten as string[], since: v.since };
 }
 
 /**
@@ -105,6 +116,25 @@ function parseComponents(v: unknown, full: boolean): Record<string, number> | nu
     out[k] = n;
   }
   return out;
+}
+
+/** A logbook entry id: an enemy type, a place or an item id. */
+const isEntryId = (e: string) => creatureIds(DEFAULT_BALANCE).includes(e) || placeIds(DEFAULT_BALANCE).includes(e) || getItem(e, DEFAULT_BALANCE) !== null;
+
+const uniqueOf = (v: unknown, ok: (e: string) => boolean): v is string[] =>
+  Array.isArray(v) && v.every((e) => typeof e === 'string' && ok(e)) && new Set(v).size === v.length;
+
+/** A saved logbook, or null when invalid. */
+function parseLogbook(v: unknown): Logbook | null {
+  if (!isRecord(v)) return null;
+  const creatures = creatureIds(DEFAULT_BALANCE);
+  const places = placeIds(DEFAULT_BALANCE);
+  if (!uniqueOf(v.creatures, (e) => creatures.includes(e))) return null;
+  if (!uniqueOf(v.places, (e) => places.includes(e))) return null;
+  if (!uniqueOf(v.items, (e) => getItem(e, DEFAULT_BALANCE) !== null)) return null;
+  if (!isRecord(v.kills) || !Object.entries(v.kills).every(([k, n]) => creatures.includes(k) && isNonNegInt(n))) return null;
+  if (!(v.findIn === null || (isNonNegInt(v.findIn) && v.findIn >= 1)) || !isRngState(v.rng)) return null;
+  return { creatures: v.creatures, kills: v.kills as Record<string, number>, places: v.places, items: v.items, findIn: v.findIn, rng: v.rng };
 }
 
 /** Saved gear: each slot holds null or the id of an item for that slot. */
@@ -165,9 +195,11 @@ function migrateV1(d: Record<string, unknown>, newSeed: number): GameState | nul
  * (older saves carry none) and components on the card (none). Version 11 adds
  * the armor sets completed on the card (none). Version 12 adds the Head Start
  * permanent upgrade (older saves start it at 0). Version 13 adds the steps
- * since the run's last new deepest floor (older saves start at 0).
+ * since the run's last new deepest floor (older saves start at 0). Version 14 adds the
+ * logbook (older saves start with an empty one, its random numbers taken from the
+ * save's) and the logbook entries on the card (none).
  */
-function parseV2toV13(d: Record<string, unknown>, newSeed: number): GameState | null {
+function parseV2toV14(d: Record<string, unknown>, newSeed: number): GameState | null {
   const stepLedger = d.version === 2 ? {} : parseLedger(d.stepLedger);
   const v4 = typeof d.version === 'number' && d.version >= 4;
   const v6 = typeof d.version === 'number' && d.version >= 6;
@@ -180,7 +212,10 @@ function parseV2toV13(d: Record<string, unknown>, newSeed: number): GameState | 
   const v9 = typeof d.version === 'number' && d.version >= 9;
   const v10 = typeof d.version === 'number' && d.version >= 10;
   const v11 = typeof d.version === 'number' && d.version >= 11;
-  const walkReport = v4 ? parseWalkReport(d.walkReport, v6, v9, v10, v11) : null;
+  const v14 = d.version === STATE_VERSION;
+  const walkReport = v4 ? parseWalkReport(d.walkReport, v6, v9, v10, v11, v14) : null;
+  // Version 14 adds the logbook; older saves start with an empty one.
+  const logbook = v14 ? parseLogbook(d.logbook) : isRngState(rng) ? emptyLogbook(rng) : null;
   const components = v10 ? parseComponents(d.components, true) : noComponents(DEFAULT_BALANCE);
   const chest = v9 ? d.chest : false;
   const upgrades = intFields(d.upgrades, ['attack', 'hp', 'speed'] as const);
@@ -193,10 +228,11 @@ function parseV2toV13(d: Record<string, unknown>, newSeed: number): GameState | 
   const headStartOk = isNonNegInt(headStart) && headStart <= DEFAULT_BALANCE.headStart.costs.length;
   const permanent = additive && isNonNegInt(legacy) && headStartOk ? { ...additive, legacy, headStart } : null;
   // Version 13 adds the steps since the run's last new deepest floor; older saves start at 0.
-  const stepsSinceDeeper = d.version === STATE_VERSION ? d.stepsSinceDeeper : 0;
+  const stepsSinceDeeper = d.version === 13 || d.version === STATE_VERSION ? d.stepsSinceDeeper : 0;
   const records = intFields(d.records, ['deepestFloor', 'blackouts', 'enemiesDefeated'] as const);
   if (
     !stepLedger ||
+    !logbook ||
     !settings ||
     !equipment ||
     !isItemList(bag) ||
@@ -248,6 +284,7 @@ function parseV2toV13(d: Record<string, unknown>, newSeed: number): GameState | 
     stepLedger,
     rng,
     walkReport,
+    logbook,
     settings,
   };
 }
@@ -266,8 +303,8 @@ export function deserialize(raw: string | null | undefined, newSeed = 1): GameSt
     const parsed =
       d.version === 1
         ? migrateV1(d, newSeed)
-        : d.version === 2 || d.version === 3 || d.version === 4 || d.version === 5 || d.version === 6 || d.version === 7 || d.version === 8 || d.version === 9 || d.version === 10 || d.version === 11 || d.version === 12 || d.version === STATE_VERSION
-          ? parseV2toV13(d, newSeed)
+        : d.version === 2 || d.version === 3 || d.version === 4 || d.version === 5 || d.version === 6 || d.version === 7 || d.version === 8 || d.version === 9 || d.version === 10 || d.version === 11 || d.version === 12 || d.version === 13 || d.version === STATE_VERSION
+          ? parseV2toV14(d, newSeed)
           : null;
     return parsed ?? fresh();
   } catch {

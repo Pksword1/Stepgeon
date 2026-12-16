@@ -4,12 +4,15 @@
  *
  * Prints the 45-day first-week numbers, then a 90-day block with one column per
  * long-run pacing target (openspec/specs/pacing/spec.md), and how far armor fully blocks.
- * Every variant also gets a 20-seed second-climb line for the 7,000-step walker.
+ * Every variant also gets 20-seed second-climb and record-gap lines for the 7,000-step walker.
  * `--short` skips the 90-day block.
  */
 import {
   armorReach,
   biomeName,
+  creatureIds,
+  itemEntryCount,
+  placeIds,
   DEFAULT_BALANCE,
   depthPerRun,
   longestRecordGap,
@@ -106,6 +109,11 @@ export function secondClimb(b: Balance, days = 45) {
   return { first, c2, ratio: c2 / first };
 }
 
+/** The 7,000-step record gap over CLIMB_SEEDS seeds (pacing spec: 7 days or less on at least 18 of 20). */
+export function recordGap20(b: Balance, days = LONG_DAYS): number[] {
+  return Array.from({ length: CLIMB_SEEDS }, (_, i) => longestRecordGap(simulate({ days, meanSteps: 7000, seed: i + 1, balance: b }).recordDays, 15, days));
+}
+
 const mark = (ok: boolean | null) => (ok === null ? ' ' : ok ? '✓' : '✗');
 
 function printLong(b: Balance) {
@@ -113,9 +121,9 @@ function printLong(b: Balance) {
   console.log(`  -- ${LONG_DAYS} days (targets for 7,000 steps unless noted; ✓/✗ = meets the pacing spec)`);
   for (const w of byWalker) {
     const t = w.meanSteps;
-    const gapLimit = t === 7000 ? 7 : null;
-    // The 3,500-step gap is a recorded baseline, compared with 10 days but not pass or fail.
-    const gapNote = t === 3500 ? ` (baseline, vs 10)` : '';
+    // The 7,000-step gap is judged over 20 seeds (line below); the 3,500-step gap is a recorded baseline, compared with 10 days.
+    const gapLimit = null;
+    const gapNote = t === 3500 ? ` (baseline, vs 10)` : t === 7000 ? ' (judged over 20 seeds below)' : '';
     const depthLimit = t === 3500 ? 0.7 : t === 7000 ? 1 : null;
     const s = w.snaps;
     const backs = s.map((x) => (x.walkBack === null ? `x${x.failed}` : x.walkBack.toFixed(0))).join('/');
@@ -134,6 +142,14 @@ function printLong(b: Balance) {
         ` walkback d30/60/90 ${backs}${mark(backOk)}` +
         ` enemy1 ${enemy} steps`,
     );
+    const lbAt = (day: number) => [0, 1, 2].map((k) => avg(w.sims.map((x) => x.days[day - 1]?.logbook[k] ?? 0)));
+    const lb = (day: number) => lbAt(day).map((n) => n.toFixed(1)).join('/');
+    // Pacing spec: the logbook is a long chase (7,000: a creature and a place by day 7, not complete by day 30; 3,500: a creature by day 7).
+    const [c7, p7] = lbAt(7);
+    const full = [creatureIds(b).length, placeIds(b).length, itemEntryCount(b)];
+    const notDone30 = w.sims.every((x) => (x.days[29]?.logbook ?? [0, 0, 0]).some((n, k) => n < full[k]));
+    const lbOk = t === 7000 ? c7 >= 1 && p7 >= 1 && notDone30 : t === 3500 ? c7 >= 1 : null;
+    console.log(`        logbook creatures/places/items: d7 ${lb(7)}, d30 ${lb(30)}, d45 ${lb(45)}, d90 ${lb(90)}${mark(lbOk)}`);
   }
   const base = policyFirst10.cheapest.day;
   const skips = (['no-attack', 'no-hp', 'no-speed'] as const).map((p) => {
@@ -141,6 +157,11 @@ function printLong(b: Balance) {
     const ratio = r.day / base;
     return `${p} d${r.reached ? '' : '>'}${fmt(r.day)} (${ratio.toFixed(2)}x)${mark(ratio >= 1.2)}`;
   });
+  const gaps = recordGap20(b);
+  const within = gaps.filter((g) => g <= 7).length;
+  console.log(
+    `  record gap (7000, ${CLIMB_SEEDS} seeds): ${within}/${CLIMB_SEEDS} seeds at 7 days or less, mean ${fmt(avg(gaps), 2)}, worst ${Math.max(...gaps)}${mark(within >= 18)}`,
+  );
   console.log(`  every stat (7000, first10): cheapest d${fmt(base)}, ${skips.join(', ')}`);
   const reach = armorReach(b); // a full Epic set of each floor's tier
   const widest = reach.reduce((a, r) => (r.blockedTo - r.floor > a.blockedTo - a.floor ? r : a));
@@ -164,6 +185,7 @@ for (const [name, v] of Object.entries(variants)) {
     legacy: { ...DEFAULT_BALANCE.legacy, ...(v.legacy ?? {}) },
     gear: { ...DEFAULT_BALANCE.gear, ...(v.gear ?? {}) },
     headStart: { ...DEFAULT_BALANCE.headStart, ...(v.headStart ?? {}) },
+    logbook: { ...DEFAULT_BALANCE.logbook, ...(v.logbook ?? {}) },
   };
   console.log(`== ${name} (prestige on the hint: ${b.prestigeHintSteps.toLocaleString('en-US')} steps with no new deepest floor)`);
   const rows = evaluate(b);

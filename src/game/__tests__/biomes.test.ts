@@ -71,9 +71,9 @@ describe('biomes', () => {
     expect(names(1)).toEqual(['Rat', 'Goblin', 'Rat']);
     expect(names(2)).toEqual(['Goblin', 'Rat', 'Goblin']);
     expect(names(3)).toEqual(['Rat', 'Goblin', 'Ogre']);
-    expect(b.enemyTypes.rat).toEqual({ name: 'Rat', hp: 0.6, attack: 0.5, gold: 0.6, swing: 1, dodge: 0.1 });
-    expect(b.enemyTypes.goblin).toEqual({ name: 'Goblin', hp: 1, attack: 2, gold: 1, swing: 2, crit: 0.1 });
-    expect(b.enemyTypes.ogre).toEqual({ name: 'Ogre', hp: 2.2, attack: 5, gold: 2.5, swing: 4 });
+    expect(b.enemyTypes.rat).toMatchObject({ name: 'Rat', hp: 0.6, attack: 0.5, gold: 0.6, swing: 1, dodge: 0.1 });
+    expect(b.enemyTypes.goblin).toMatchObject({ name: 'Goblin', hp: 1, attack: 2, gold: 1, swing: 2, crit: 0.1 });
+    expect(b.enemyTypes.ogre).toMatchObject({ name: 'Ogre', hp: 2.2, attack: 5, gold: 2.5, swing: 4 });
     // Floors 1-10 cycle the three line-ups from floor 1, as before biomes.
     const old = [['rat', 'goblin', 'rat'], ['goblin', 'rat', 'goblin'], ['rat', 'goblin', 'ogre']];
     for (let f = 1; f <= 10; f++) expect([0, 1, 2].map((i) => enemyTypeId(f, i))).toEqual(old[(f - 1) % 3]);

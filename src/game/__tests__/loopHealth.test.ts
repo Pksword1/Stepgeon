@@ -172,7 +172,7 @@ describe('save version 13', () => {
     v12.version = 12;
     delete v12.stepsSinceDeeper;
     const loaded = deserialize(JSON.stringify(v12));
-    expect(loaded).toMatchObject({ version: 13, gold: 42, deepestFloor: 14, stepsSinceDeeper: 0 });
+    expect(loaded).toMatchObject({ version: 14, gold: 42, deepestFloor: 14, stepsSinceDeeper: 0 });
   });
 
   it('a bad count is an invalid save', () => {

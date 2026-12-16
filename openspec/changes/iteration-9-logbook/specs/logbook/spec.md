@@ -86,7 +86,7 @@ Every entry SHALL give a small bonus that lasts for good: each creature entry +1
 - **THEN** the hero has +15% Attack, a 40% chest chance and +30% gold, and no further bonus is possible
 
 ### Requirement: The Logbook screen
-A Logbook screen, opened from the main screen's header, SHALL show the bonus totals and how many entries of each kind are written ("Creatures 4/15 · Places 3/15 · Items 37/150"), then one page per biome with its three creatures (name, one-line note, beaten count) and three places (name, one-line note), then the items as a grid of materials by kind with a mark for each rarity found. An unwritten creature shows "???" and its beaten count, so the player sees it is coming; an unwritten place shows "???". Biomes the player has never reached show only their name.
+A Logbook screen, opened from a Logbook button under the Gear button on the main screen, SHALL show the bonus totals and how many entries of each kind are written ("Creatures 4/15 · Places 3/15 · Items 37/150"), then one page per biome with its three creatures (name, one-line note, beaten count) and three places (name, one-line note), then the items as a grid of materials by kind with a mark for each rarity found. An unwritten creature shows "???" and its beaten count, so the player sees it is coming; an unwritten place shows "???". Biomes the player has never reached show only their name.
 
 #### Scenario: Opening the logbook
 - **GIVEN** the logbook has the Rat and Old Well entries and 37 item entries

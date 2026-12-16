@@ -23,6 +23,8 @@ import {
   foundLine,
   gatheredLine,
   reachedBiomeLine,
+  logbookBonus,
+  logbookLine,
   setsCompletedLine,
   soldLine,
   gearStats,
@@ -230,7 +232,7 @@ function HeroCard({ state }: { state: GameState }) {
       </Text>
       <Bar value={state.hp} max={maxHp} color={colors.progress} label="Hero HP" />
       <View style={styles.row}>
-        <Text style={styles.text}>Attack {heroAttack(state.upgrades, perm, DEFAULT_BALANCE, g.attack)}</Text>
+        <Text style={styles.text}>Attack {heroAttack(state.upgrades, perm, DEFAULT_BALANCE, g.attack, logbookBonus(state.logbook).attack)}</Text>
         <Text style={styles.text}>Speed {heroSpeed(state.upgrades, perm, DEFAULT_BALANCE, g.speed).toFixed(2)}</Text>
         <Text style={[styles.text, { color: colors.gold }]}>{state.gold.toLocaleString()} gold</Text>
       </View>
@@ -245,6 +247,11 @@ function HeroCard({ state }: { state: GameState }) {
       </Text>
       <Pressable style={[styles.button, styles.devButton]} onPress={() => router.push('/gear')} accessibilityRole="button">
         <Text style={styles.buttonTitle}>Gear{state.bag.length > 0 ? ` · ${state.bag.length} in the bag` : ''}</Text>
+      </Pressable>
+      <Pressable style={[styles.button, styles.devButton]} onPress={() => router.push('/logbook')} accessibilityRole="button">
+        <Text style={styles.buttonTitle}>
+          Logbook · {state.logbook.creatures.length + state.logbook.places.length + state.logbook.items.length} entries
+        </Text>
       </Pressable>
     </View>
   );
@@ -336,6 +343,7 @@ function ReportCard({ report, hint, onDismiss }: { report: WalkReport; hint: Pre
     gatheredLine(report.componentsGained),
     setsCompletedLine(report.setsCompleted),
     reachedBiomeLine(report),
+    logbookLine(report.logbookWritten),
     report.blackouts > 0 && `Blacked out ${report.blackouts === 1 ? 'once' : `${report.blackouts} times`}`,
   ].filter(Boolean) as string[];
   return (

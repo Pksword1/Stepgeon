@@ -11,3 +11,4 @@ export * from './timeline';
 export * from './gear';
 export * from './format';
 export * from './crafting';
+export * from './logbook';

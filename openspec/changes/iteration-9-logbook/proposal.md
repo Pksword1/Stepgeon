@@ -12,7 +12,7 @@ Biomes (iteration 8) put 15 enemy types and five places in the dungeon, but noth
   - **Items (150):** one per kind, material and rarity for Wooden to Dragon (5 × 10 × 3). Written the first time such an item comes to the hero: dropped, from a chest, crafted or from the Head Start kit, kept or sold.
 - **Small capped bonuses**, one kind per section: each creature **+1% Attack** (max +15%), each place **+1 point of chest chance** (25% → max 40%), each item **+0.2% gold** (max +30%).
 - **The logbook rolls its own dice.** It keeps its own random-number state, so writing entries never changes which items drop or how fights go.
-- **Logbook screen** (header button beside Gear): bonus totals and counts, one page per biome (creatures with a one-line note and beaten count, places with a note, "???" until written, unreached biomes by name only), and an item grid of materials by kind with a mark per rarity.
+- **Logbook screen** (button under Gear on the main screen): bonus totals and counts, one page per biome (creatures with a one-line note and beaten count, places with a note, "???" until written, unreached biomes by name only), and an item grid of materials by kind with a mark per rarity.
 - **Card line:** "New in the logbook: Goblin, Old Well, Rare Copper Helm +2 more".
 - Save version 13 → 14. Old saves start with an empty logbook.
 
@@ -45,3 +45,9 @@ Biomes (iteration 8) put 15 enemy types and five places in the dungeon, but noth
 ## Impact
 
 New `logbook.ts` (entries, rolls, bonuses); `balance.ts` (chances, bonuses, places per biome, notes); `delve.ts` (kills, places found while walking, bonuses on Attack, gold and chest chance); `gear.ts` and `crafting.ts` (item entries); report and card line; Logbook screen and header button; save migration; simulator and sweep; tests; `roadmap.md` and `decisions.md`. Prototype of the rules and sim: `/mnt/project-files/iteration-9/logbook-prototype.patch` in the project files.
+
+## As built (2026-12-16)
+
+- Sam approved as proposed (180 entries, Attack / chest chance / gold, record cadence over 20 seeds).
+- Built as proposed. The Logbook opens from a button under Gear on the main screen; each creature and place has a one-line note; hero Attack on the main screen includes the logbook bonus.
+- Sweep after: identical to the prototype. Every 7,000-step target holds except walk-back (known miss); record gap 18/20 seeds at 7 days or less (mean 5.4); second climb 0.58. See `sweep.md`. Web preview of the Logbook screen: `/mnt/project-files/iteration-9/logbook-screen.png` in the project files.

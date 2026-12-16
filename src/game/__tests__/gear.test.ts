@@ -320,7 +320,7 @@ describe('combat stats', () => {
 
 describe('the card and the save', () => {
   it('adds up the items found across walks', () => {
-    const walk = { steps: 1, fromFloor: 1, toFloor: 1, deepestFloor: 1, floorsCleared: 0, enemiesDefeated: 0, goldEarned: 0, blackouts: 0, chestsOpened: 0, itemsSold: 0, saleGold: 0, componentsGained: {}, setsCompleted: [] };
+    const walk = { steps: 1, fromFloor: 1, toFloor: 1, deepestFloor: 1, floorsCleared: 0, enemiesDefeated: 0, goldEarned: 0, blackouts: 0, chestsOpened: 0, itemsSold: 0, saleGold: 0, componentsGained: {}, setsCompleted: [], logbookWritten: [] };
     expect(mergeReports({ ...walk, itemsFound: ['boots:1'] }, { ...walk, itemsFound: ['helm:1'] }).itemsFound).toEqual([
       'boots:1',
       'helm:1',
@@ -337,14 +337,14 @@ describe('the card and the save', () => {
     const { equipment: _e, bag: _b, ...rest } = { ...initialState(), floor: 8, deepestFloor: 8 };
     const card = { steps: 10, fromFloor: 8, toFloor: 8, deepestFloor: 8, floorsCleared: 0, enemiesDefeated: 0, goldEarned: 0, blackouts: 0, since: '2026-12-13T08:00:00.000Z' };
     const s = deserialize(JSON.stringify({ ...rest, walkReport: card, version: 5 }));
-    expect(s).toMatchObject({ version: 13, floor: 8, equipment: noEquipment(), bag: [] });
+    expect(s).toMatchObject({ version: 14, floor: 8, equipment: noEquipment(), bag: [] });
     expect(s.walkReport?.itemsFound).toEqual([]);
   });
 
   it('migrates a version 6 save: gear kept, auto-equip on', () => {
     const { settings: _s, ...rest } = { ...initialState(), equipment: { ...noEquipment(), weapon: 'maul:1' }, bag: ['sword:1'] };
     const s = deserialize(JSON.stringify({ ...rest, version: 6 }));
-    expect(s).toMatchObject({ version: 13, equipment: { weapon: 'maul:1' }, bag: ['sword:1'], settings: { autoEquip: true } });
+    expect(s).toMatchObject({ version: 14, equipment: { weapon: 'maul:1' }, bag: ['sword:1'], settings: { autoEquip: true } });
   });
 
   it('treats a current-version save without settings as corrupt', () => {

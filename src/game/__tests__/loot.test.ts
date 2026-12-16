@@ -293,7 +293,7 @@ describe('the card and the save', () => {
     expect(soldLine(0, 0)).toBeNull();
     expect(soldLine(1, 3)).toBe('Sold 1 item for 3 gold');
     expect(soldLine(3, 1200)).toBe(`Sold 3 items for ${(1200).toLocaleString()} gold`);
-    const walk = { steps: 1, fromFloor: 1, toFloor: 1, deepestFloor: 1, floorsCleared: 0, enemiesDefeated: 0, goldEarned: 0, blackouts: 0, itemsFound: [], componentsGained: {}, setsCompleted: [] };
+    const walk = { steps: 1, fromFloor: 1, toFloor: 1, deepestFloor: 1, floorsCleared: 0, enemiesDefeated: 0, goldEarned: 0, blackouts: 0, itemsFound: [], componentsGained: {}, setsCompleted: [], logbookWritten: [] };
     expect(mergeReports({ ...walk, chestsOpened: 1, itemsSold: 2, saleGold: 5 }, { ...walk, chestsOpened: 2, itemsSold: 1, saleGold: 4 })).toMatchObject({
       chestsOpened: 3,
       itemsSold: 3,
@@ -319,7 +319,7 @@ describe('the card and the save', () => {
     };
     const card = { steps: 10, fromFloor: 1, toFloor: 1, deepestFloor: 1, floorsCleared: 0, enemiesDefeated: 0, goldEarned: 0, blackouts: 0, itemsFound: ['boots:1'], since: '2026-12-13T08:00:00.000Z' };
     const s = deserialize(JSON.stringify({ ...rest, walkReport: card, version: 8 }));
-    expect(s).toMatchObject({ version: 13, chest: false, equipment: { weapon: 'maul:4' }, bag: ['boots:1'] });
+    expect(s).toMatchObject({ version: 14, chest: false, equipment: { weapon: 'maul:4' }, bag: ['boots:1'] });
     expect(getItem(s.equipment.weapon!)?.rarity).toBe('common');
     expect(s.walkReport).toMatchObject({ chestsOpened: 0, itemsSold: 0, saleGold: 0, itemsFound: ['boots:1'] });
   });

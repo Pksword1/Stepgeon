@@ -7,6 +7,7 @@
  * and its kind and rarity, from the enemy type's loot table. Duplicates and
  * overflow from a full bag are sold for gold.
  */
+import { logItem } from './logbook';
 import { DEFAULT_BALANCE, type Balance } from './balance';
 import type { GameState } from './types';
 
@@ -453,6 +454,7 @@ export interface Gain {
 export function gainItem(s: GameState, id: string, b: Balance = DEFAULT_BALANCE): Gain {
   const item = getItem(id, b);
   if (!item) return { state: s, kept: false, sold: 0, gold: 0 };
+  s = logItem(s, id, b);
   if (ownedItems(s).includes(id)) {
     const gold = itemValue(item, b);
     return { state: { ...s, gold: s.gold + gold }, kept: false, sold: 1, gold };

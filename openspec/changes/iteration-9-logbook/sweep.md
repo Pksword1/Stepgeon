@@ -1,6 +1,6 @@
 # Sweep: iteration 9 logbook
 
-`npm run sweep` on 2026-12-16. Before = main at 4aa840f. Prototype = the rules in this proposal (`/mnt/project-files/iteration-9/logbook-prototype.patch`); the build replaces it with its own "After".
+`npm run sweep` on 2026-12-16. Before = main at 4aa840f. After = this change as built (same numbers as the proposal's prototype; the sweep now prints 20-seed record-gap and logbook-target marks).
 
 ## Before
 
@@ -22,7 +22,7 @@
   armor reach (Epic sets): widest +2 (floor 1, armor 1, blocks to 3)✓; floor 10 blocks to 8, floor 20 blocks to 13, floor 30 blocks to 21, floor 40 blocks to 23
 ```
 
-## Prototype
+## After
 
 ```
 
@@ -36,11 +36,12 @@
   second climb (7000, 20 seeds): first10 d3.85 cycle2 2.25d ratio 0.58✓
   -- 90 days (targets for 7,000 steps unless noted; ✓/✗ = meets the pacing spec)
   3500: gap 8d (5-8)  (baseline, vs 10) depth/run 11.28✓ climb 2.24d  dead 28%  walkback d30/60/90 1953/1283/963  enemy1 6/4/2 steps
-        logbook creatures/places/items: d7 2.0/3.2/19.8, d30 5.6/6.0/54.4, d45 9.2/9.8/96.0, d90 15.0/15.0/143.8
-  7000: gap 10d (4-10)✗ depth/run 11.23✓ climb 1.56d✓ dead 24%✓ walkback d30/60/90 1140/1454/1381✗ enemy1 2/1/1 steps
-        logbook creatures/places/items: d7 3.0/4.0/29.2, d30 12.8/12.0/126.0, d45 15.0/15.0/142.2, d90 15.0/15.0/147.8
+        logbook creatures/places/items: d7 2.0/3.2/19.8, d30 5.6/6.0/54.4, d45 9.2/9.8/96.0, d90 15.0/15.0/143.8✓
+  7000: gap 10d (4-10)  (judged over 20 seeds below) depth/run 11.23✓ climb 1.56d✓ dead 24%✓ walkback d30/60/90 1140/1454/1381✗ enemy1 2/1/1 steps
+        logbook creatures/places/items: d7 3.0/4.0/29.2, d30 12.8/12.0/126.0, d45 15.0/15.0/142.2, d90 15.0/15.0/147.8✓
   12000: gap 14d (4-14)  depth/run 9.41  climb 0.82d  dead 21%  walkback d30/60/90 1242/2427/3562  enemy1 3/0/0 steps
-        logbook creatures/places/items: d7 5.2/5.2/43.0, d30 15.0/15.0/141.6, d45 15.0/15.0/147.2, d90 15.0/15.0/149.2
+        logbook creatures/places/items: d7 5.2/5.2/43.0, d30 15.0/15.0/141.6, d45 15.0/15.0/147.2, d90 15.0/15.0/149.2 
+  record gap (7000, 20 seeds): 18/20 seeds at 7 days or less, mean 5.40, worst 10✓
   every stat (7000, first10): cheapest d3.8, no-attack d5.0 (1.32x)✓, no-hp d4.8 (1.26x)✓, no-speed d7.2 (1.89x)✓
   armor reach (Epic sets): widest +2 (floor 1, armor 1, blocks to 3)✓; floor 10 blocks to 8, floor 20 blocks to 13, floor 30 blocks to 21, floor 40 blocks to 23
 ```
