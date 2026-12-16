@@ -14,7 +14,14 @@
 
 ## 3. Playtest
 
-- [ ] 3.1 Playtest in the Android emulator: a bare hero after a prestige with no Head Start, the Head Start kit, a drop going on during a replay and during live play, a Gear screen swap, a Maul swing, a set emblem
+- [x] 3.1 Playtest in the Android emulator: a bare hero after a prestige with no Head Start, the Head Start kit, a drop going on during a replay and during live play, a Gear screen swap, a Maul swing, a set emblem
 - [ ] 3.2 Playtest note in this file (what looked right, what looked off); Sam ticks the playtest
 - [ ] 3.3 `roadmap.md` (V2 done) and `decisions.md` updated
 - [ ] 3.4 `npm run check` passes
+
+## Playtest note (2026-12-16, Android emulator, main at c1c001c)
+
+- Right: the full-figure hero matches the Gear screen piece by piece; a replay showed "Put on Iron Helm" and the helm changed at that moment (the Wooden set emblem went away with it); feet alternate in live play; a Gear screen swap shows at once; the set emblem is dim at 2 pieces and glows at 3; the bare hero has hood, cloth, wraps and a fist. Nothing overlaps the enemy.
+- Off, fixed after the playtest: Wooden, Copper and Bronze were three similar browns (now dark wood, bright copper orange, brassy gold); the "Put on" shine was too faint for a 6 s replay (now a full glow plus a widening ring of light, 0.7 s in a replay); at a smaller display size (density 280, a short wide card) the hero was cut off at the chest. The picture is now recorded with the corridor's exact bounds; to recheck at density 280.
+- Not confirmed on camera: the Maul's overhead swing (about 0.2 s, between screenshots).
+- Older, not V2: the "While you walked" card also appears for live syncs and pushes the corridor down; the Spore Bat uses the rat shape (V3).

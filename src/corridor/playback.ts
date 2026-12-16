@@ -41,7 +41,7 @@ export interface Rates {
 }
 
 export const LIVE_RATES: Rates = { step: 0.5, tick: 0.5, maxSteps: Infinity, maxTicks: Infinity, stairs: 1.2, blackout: 1.6, chest: 1.4, equip: 1.0 };
-export const REPLAY_RATES: Rates = { step: 0.13, tick: 0.2, maxSteps: 8, maxTicks: 5, stairs: 0.7, blackout: 1.1, chest: 0.7, equip: 0.5 };
+export const REPLAY_RATES: Rates = { step: 0.13, tick: 0.2, maxSteps: 8, maxTicks: 5, stairs: 0.7, blackout: 1.1, chest: 0.7, equip: 0.7 };
 /** A replay never runs longer than this (seconds). */
 export const REPLAY_BUDGET = 6;
 /** A live batch that would take longer than this is replayed instead. */
