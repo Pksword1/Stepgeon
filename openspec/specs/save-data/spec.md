@@ -15,7 +15,7 @@ The game state SHALL be saved on the device after every change: each sync, purch
 - **THEN** the upgrade is still there
 
 ### Requirement: Saves are versioned and migrated
-Each save SHALL carry a version number. A save from an older version SHALL be migrated to the current shape when loaded, keeping as much progress as the new rules allow. The current version is 13. Version 6 adds worn gear, the bag and the items found on the saved card; version 7 adds the player's settings; version 8 adds the Legacy level; version 9 adds item rarity, the current floor's chest, and chests and sales on the saved card; version 10 adds crafting components and components on the saved card; version 11 adds the armor sets completed on the saved card; version 12 adds the Head Start level; version 13 adds the steps walked since the run last reached a new deepest floor.
+Each save SHALL carry a version number. A save from an older version SHALL be migrated to the current shape when loaded, keeping as much progress as the new rules allow. The current version is 14. Version 6 adds worn gear, the bag and the items found on the saved card; version 7 adds the player's settings; version 8 adds the Legacy level; version 9 adds item rarity, the current floor's chest, and chests and sales on the saved card; version 10 adds crafting components and components on the saved card; version 11 adds the armor sets completed on the saved card; version 12 adds the Head Start level; version 13 adds the steps walked since the run last reached a new deepest floor; version 14 adds the logbook (entries, kill counts, the steps left to the next place and its own random-number state) and the logbook entries on the saved card.
 
 #### Scenario: Save from the first prototype
 - **GIVEN** a version 1 save from the old progress-points loop
@@ -80,6 +80,11 @@ Each save SHALL carry a version number. A save from an older version SHALL be mi
 - **GIVEN** a version 12 save
 - **WHEN** it is loaded
 - **THEN** all progress is kept and the steps since the run's last new deepest floor start at 0
+
+#### Scenario: Save from before the logbook
+- **GIVEN** a version 13 save with 4,000 enemies beaten, gear worn and a card showing
+- **WHEN** it is loaded
+- **THEN** all progress and gear are kept, the logbook is empty with no kills counted (lifetime records keep the 4,000), and the card lists no logbook entries
 
 ### Requirement: Bad saves start a fresh game
 A missing, unreadable, invalid or unknown-version save SHALL load as a fresh game instead of crashing.
