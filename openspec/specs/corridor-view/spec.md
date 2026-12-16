@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change v1-corridor-view. Update Purpose after archive.
+How the corridor view on the main screen pictures the delve: the hero in their worn gear walking and fighting step by step, live while the app is open and as a short replay of synced walks. It only draws what the delve decided.
 
 ## Requirements
 
