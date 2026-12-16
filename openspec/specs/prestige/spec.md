@@ -27,7 +27,7 @@ A prestige SHALL pay prestige points that grow with the deepest floor reached th
 - **THEN** they pay 4 and 21 points
 
 ### Requirement: What a prestige resets
-A prestige SHALL reset gold to 0, gold upgrades to level 0, the bag to empty, the hero to the start of floor 1 with full HP, and the cycle's deepest floor to 1. Worn gear and crafting components SHALL reset to the Head Start kit (nothing at Head Start level 0). It SHALL keep prestige points, permanent upgrades, the prestige count and lifetime records. The app asks the player to tap twice to confirm.
+A prestige SHALL reset gold to 0, gold upgrades to level 0, the bag to empty, the hero to the start of floor 1 with full HP, and the cycle's deepest floor to 1. Worn gear and crafting components SHALL reset to the Head Start kit (nothing at Head Start level 0). It SHALL keep prestige points, permanent upgrades, the prestige count, lifetime records and the logbook. The app asks the player to tap twice to confirm.
 
 #### Scenario: Prestiging
 - **GIVEN** the hero has 500 gold, Attack level 6, a Copper Maul and Wooden Boots worn, a Wooden Sword in the bag, 14 Scrap, deepest floor 12, 2 unspent points and Head Start at level 0
@@ -38,6 +38,11 @@ A prestige SHALL reset gold to 0, gold upgrades to level 0, the bag to empty, th
 - **GIVEN** Head Start is at level 2 and the hero wears an Epic Iron Maul and Iron Mail with 30 Scrap
 - **WHEN** the player prestiges
 - **THEN** the hero wears a Wooden Sword, Wooden Helm, Wooden Mail and Wooden Boots (all Common), carries no components, and the bag is empty
+
+#### Scenario: Prestiging keeps the logbook
+- **GIVEN** the logbook has 6 creature, 4 place and 40 item entries
+- **WHEN** the player prestiges
+- **THEN** the logbook and its bonuses are unchanged
 
 ### Requirement: Permanent upgrades
 The player SHALL be able to spend prestige points on four permanent upgrades that survive prestige: Might (+20% Attack per level), Vigor (+20% max HP), Stride (+10% Speed) and Greed (+20% enemy gold). Bonuses add up per level and multiply the gold-upgraded stat. The cost of each upgrade rises with its own level (currently ceil(1.6^level): 1, 2, 3, 5, 7, 11 …).

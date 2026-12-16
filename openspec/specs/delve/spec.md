@@ -171,7 +171,7 @@ Each batch of credited steps SHALL produce a report of what happened: steps, sta
 - **THEN** the report lists the Wooden set as completed
 
 ### Requirement: The While-you-walked card adds up and is saved
-The "While you walked…" card SHALL add up every report with steps since the player last dismissed it, show when it started counting, and be saved with the game so it survives closing the app. Steps, floors cleared, enemies, gold, blackouts, chests, items sold and components by kind are summed and the items found and sets completed are listed in order; the starting floor is the first report's, the ending floor the latest one's, and the deepest floor the highest. The card names the first three items found with their rarity and counts the rest ("Found Rare Iron Helm, Copper Boots, Bronze Sword +2 more"), and says "Opened 2 chests", "Sold 3 items for 12 gold", "Gathered 6 Hide, 4 Scrap, 2 Tusk" "Completed the Iron set (Guard)" when there were any, and "Reached the Sunken Crypt" when the deepest floor is in a later biome than the starting floor. Tapping "Got it" clears the card; prestige also clears it.
+The "While you walked…" card SHALL add up every report with steps since the player last dismissed it, show when it started counting, and be saved with the game so it survives closing the app. Steps, floors cleared, enemies, gold, blackouts, chests, items sold and components by kind are summed and the items found, sets completed and logbook entries written are listed in order; the starting floor is the first report's, the ending floor the latest one's, and the deepest floor the highest. The card names the first three items found with their rarity and counts the rest ("Found Rare Iron Helm, Copper Boots, Bronze Sword +2 more"), and says "Opened 2 chests", "Sold 3 items for 12 gold", "Gathered 6 Hide, 4 Scrap, 2 Tusk" "Completed the Iron set (Guard)" when there were any, "Reached the Sunken Crypt" when the deepest floor is in a later biome than the starting floor, and "New in the logbook: Goblin, Old Well, Rare Copper Helm +2 more" (creatures and places first, then items) when entries were written. Tapping "Got it" clears the card; prestige also clears it.
 
 #### Scenario: First walk after dismissing
 - **GIVEN** there is no card and the hero is on floor 2
@@ -195,6 +195,10 @@ The "While you walked…" card SHALL add up every report with steps since the pl
 #### Scenario: Staying in one biome
 - **WHEN** a walk starts on floor 12 and its deepest floor is 19
 - **THEN** the card names no biome
+
+#### Scenario: New logbook entries on the card
+- **WHEN** a walk writes the Goblin entry, finds the Old Well and writes the Wooden Helm entry, and a later walk on the same card writes the Copper Boots entry
+- **THEN** the card says "New in the logbook: Goblin, Old Well, Wooden Helm +1 more"
 
 #### Scenario: No steps, no change
 - **WHEN** a sync credits 0 steps

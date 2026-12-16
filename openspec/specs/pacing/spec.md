@@ -23,7 +23,7 @@ Pacing SHALL be measured with `npm run sweep`: 3,500, 7,000 and 12,000-step walk
 
 #### Scenario: Luck columns
 - **WHEN** the sweep runs
-- **THEN** it prints, per walker, the day each biome is first reached, the items found and kept in the first week, the share of first-week walks of 1,000+ steps that found an item, the chests opened and items sold in the first week, the items crafted in the first week, and the share of first-week steps walked with a 2-piece and with a 3-piece set bonus
+- **THEN** it prints, per walker, the day each biome is first reached, the items found and kept in the first week, the share of first-week walks of 1,000+ steps that found an item, the chests opened and items sold in the first week, the items crafted in the first week, the share of first-week steps walked with a 2-piece and with a 3-piece set bonus, and the logbook's creature, place and item entries on days 7, 30, 45 and 90
 
 ### Requirement: Every walk pays off
 For every walker, every app open with 1,000 or more new steps SHALL defeat at least one enemy.
@@ -54,11 +54,11 @@ After one prestige, the climb back to floor 10 SHALL take about 40% less time th
 - **THEN** its 20-seed line for the 7,000-step walker shows "cycle2" days divided by "first10" days between 0.5 and 0.7 (currently 0.63); the 5-seed rows still print cycle2 for comparison
 
 ### Requirement: New deepest floors keep coming
-After day 14, the longest stretch of days with no new lifetime deepest floor SHALL be at most 7 days for a 7,000-step walker. For a 3,500-step walker the stretch is recorded and compared with 10 days, but is not pass or fail: it reaches about floor 15 in 90 days and earns too few prestige points for Legacy to move its record. The result depends on the simulator's rule of prestiging when the game shows the prestige hint.
+After day 14, the longest stretch of days with no new lifetime deepest floor SHALL be at most 7 days for a 7,000-step walker on at least 18 of 20 seeds. (Until iteration 9 this was the worst of the sweep's 5 seeds; that one whole-day number flips between 5 and 10 days with no real change, and main itself has one of 20 seeds at 8 days.) For a 3,500-step walker the stretch is recorded and compared with 10 days, but is not pass or fail: it reaches about floor 15 in 90 days and earns too few prestige points for Legacy to move its record. The result depends on the simulator's rule of prestiging when the game shows the prestige hint.
 
 #### Scenario: Record cadence
 - **WHEN** the 90-day sweep runs
-- **THEN** the 7,000-step "gap" column (worst seed) is 7 days or less, and the 3,500-step one is printed and compared with 10 days
+- **THEN** its 20-seed line for the 7,000-step walker shows 18 or more seeds with a gap of 7 days or less; the 5-seed "gap" columns are still printed, and the 3,500-step one is compared with 10 days
 
 ### Requirement: Each run ends deeper
 Over 90 days, each prestige run SHALL end on average at least 1 floor deeper than the run before it for a 7,000-step walker, and at least 0.7 floors deeper for a 3,500-step walker.
@@ -108,3 +108,10 @@ Armor SHALL make shallow floors safe without making the current floor safe: the 
 #### Scenario: Armor reach
 - **WHEN** the sweep runs
 - **THEN** it prints the widest margin between a floor and the deepest floor its armor fully blocks, set bonus included, which is 2 or less
+
+### Requirement: The logbook is a long chase
+For a 7,000-step walker, the logbook SHALL have at least one creature entry and one place entry by the end of day 7, and SHALL not be complete by day 30. For a 3,500-step walker, at least one creature entry by the end of day 7.
+
+#### Scenario: Logbook pace
+- **WHEN** the 90-day sweep runs
+- **THEN** the 7,000-step logbook line shows at least 1 creature and 1 place on day 7 and fewer than every entry (15 / 15 / 150) on day 30, and the 3,500-step line at least 1 creature on day 7
