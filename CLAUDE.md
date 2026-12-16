@@ -31,7 +31,7 @@ src/game/           Pure, deterministic game logic. NO React / React Native impo
                     Enemy types (name + HP/attack/gold multipliers) and the biomes (floorsPerBiome, each biome's line-ups) are data here too;
                     biomePlace / biomeName / enemyTypeId find a floor's biome and the type at each spot.
   delve.ts          applySteps(state, steps) -> { state, report }: walking, combat on swing timers, blackout (resolved in bulk, same result as step by step).
-                    applyStepsWithTimeline also returns the timeline (timeline.ts): walk / fight / stairs / blackout segments, capped, never saved
+                    applyStepsWithTimeline also returns the timeline (timeline.ts): walk / fight / chest / equip (gear put on) / stairs / blackout segments, capped, never saved
   gear.ts           item kinds, tiers and rarities (ids like "maul:3", "maul:3:rare"), loot tables, armor sets (wornSet, set bonus inside gearStats), gearStats, gainItem (keep or sell) / wearItem (Gear screen)
   upgrades.ts       canBuyUpgrade / buyUpgrade (attack, hp, speed); spendAllGold (cheapest first, also the sim's policy)
   prestige.ts       canPrestige / prestige / buyPermanent / buyPermanentMax; headStartKit (what a run starts with; a level bought pays out at once);
@@ -50,8 +50,8 @@ src/steps/          Step input
   index.ts          getStepSource(): HC on Android, Fake elsewhere (HC is require()'d lazily)
 src/corridor/       The corridor view (UI side; the only Skia code)
   playback.ts       pure: timeline -> timed plan (live at walking pace, or a replay capped at 6 s) and the view at any moment
-  draw.ts           draws one frame with Skia (placeholder vector art)
-  looks.ts          pure data: corridor palette per biome, shape + colours per enemy type
+  draw.ts           draws one frame with Skia (placeholder vector art; the hero in their worn gear)
+  looks.ts          pure data: corridor palette per biome, shape + colours per enemy type, hero gear looks (heroLook: material colours, rarity trim, set emblem)
   CorridorCanvas.tsx  the component (rAF loop, overlay, tap to skip); CorridorView.web.tsx loads CanvasKit first
 src/storage/        AsyncStorage persistence (gameStorage.ts)
 src/hooks/useGame.ts  Glue (GameProvider in _layout, one game for every screen): load, sync on mount, on AppState 'active' and every 15 s while active, persist each change, hand each sync's timeline to the corridor

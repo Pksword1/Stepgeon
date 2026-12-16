@@ -3,7 +3,7 @@
  * Pure data (no Skia), so tests can check every biome and type has one.
  * Placeholder art until V3 (biome textures, proper enemy art).
  */
-import { biomeAt, DEFAULT_BALANCE, type Balance } from '@/game';
+import { biomeAt, DEFAULT_BALANCE, wornItem, wornSet, type Balance, type Equipment, type Slot } from '@/game';
 
 export type RGB = readonly [number, number, number];
 
@@ -66,3 +66,95 @@ export const LOOKS: Readonly<Record<string, EnemyLook>> = {
 export function enemyLook(type: string): EnemyLook {
   return LOOKS[type] ?? LOOKS.goblin;
 }
+
+/**
+ * How worn gear looks on the hero (V2): a colour pair per material tier, a
+ * trim colour per rarity and a colour per set theme. Tiers past the last
+ * material ("Dragon +1" …) keep the last look.
+ */
+export interface MaterialLook {
+  /** Main colour of the blade, maul head, helm, pauldrons and boots. */
+  base: RGB;
+  /** Edge highlight. */
+  shine: RGB;
+  /** Runes or embers that glow on the piece, if any. */
+  glow: RGB | null;
+}
+
+const mat = (base: RGB, shine: RGB, glow: RGB | null = null): MaterialLook => ({ base, shine, glow });
+
+/** By tier, from 1: Wooden, Copper, Bronze, Iron, Steel, Silver, Mithril, Runed, Obsidian, Dragon. */
+export const MATERIAL_LOOKS: readonly MaterialLook[] = [
+  mat([140, 98, 58], [186, 140, 92]),
+  mat([184, 108, 62], [235, 160, 112]),
+  mat([168, 128, 58], [218, 178, 96]),
+  mat([112, 114, 122], [162, 164, 174]),
+  mat([146, 160, 182], [206, 216, 232]),
+  mat([196, 200, 212], [248, 250, 255]),
+  mat([140, 206, 214], [214, 252, 255]),
+  mat([72, 82, 104], [124, 134, 156], [90, 220, 255]),
+  mat([38, 30, 52], [116, 84, 156]),
+  mat([150, 36, 36], [236, 176, 70], [255, 140, 40]),
+];
+
+export const materialLook = (tier: number): MaterialLook =>
+  MATERIAL_LOOKS[Math.min(MATERIAL_LOOKS.length, Math.max(1, tier)) - 1];
+
+/** Trim, gem and plume colour by rarity (Common has none). */
+export const RARITY_TRIM: Readonly<Record<'rare' | 'epic', RGB>> = {
+  rare: [80, 160, 255],
+  epic: [206, 110, 255],
+};
+
+/** The set emblem on the cape, by theme. */
+export const SET_COLOURS: Readonly<Record<string, RGB>> = {
+  keen: [255, 210, 80],
+  guard: [90, 160, 255],
+  swift: [110, 230, 140],
+};
+
+/** One worn piece as drawn: its kind, material look and rarity trim. */
+export interface PieceLook {
+  kind: string;
+  tier: number;
+  material: MaterialLook;
+  trim: RGB | null;
+  /** Epic pieces shimmer. */
+  epic: boolean;
+}
+
+/** Everything the hero sprite needs from the worn gear. Empty slots are null (bare hands, hood, cloth). */
+export interface HeroLook {
+  weapon: PieceLook | null;
+  head: PieceLook | null;
+  body: PieceLook | null;
+  feet: PieceLook | null;
+  /** A worn set (2 or 3 pieces of one material): its emblem colour and piece count. */
+  set: { colour: RGB; pieces: number } | null;
+}
+
+function piece(eq: Equipment, slot: Slot, b: Balance): PieceLook | null {
+  const item = wornItem(eq, slot, b);
+  if (!item) return null;
+  return {
+    kind: item.kind,
+    tier: item.tier,
+    material: materialLook(item.tier),
+    trim: item.rarity === 'common' ? null : RARITY_TRIM[item.rarity],
+    epic: item.rarity === 'epic',
+  };
+}
+
+export function heroLook(eq: Equipment, b: Balance = DEFAULT_BALANCE): HeroLook {
+  const set = wornSet(eq, b);
+  return {
+    weapon: piece(eq, 'weapon', b),
+    head: piece(eq, 'head', b),
+    body: piece(eq, 'body', b),
+    feet: piece(eq, 'feet', b),
+    set: set ? { colour: SET_COLOURS[set.theme] ?? SET_COLOURS.keen, pieces: set.pieces } : null,
+  };
+}
+
+/** The bare hero: no gear at all. */
+export const BARE_LOOK: HeroLook = { weapon: null, head: null, body: null, feet: null, set: null };

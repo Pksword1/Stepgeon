@@ -99,9 +99,25 @@ describe('timeline', () => {
 
   it('keeps only the newest segments and counts the dropped ones', () => {
     const segs: Segment[] = Array.from({ length: 5 }, (_, i) => ({ kind: 'stairs', toFloor: i + 2 }));
-    expect(capTimeline(1, segs, 3)).toEqual({ fromFloor: 1, dropped: 2, segments: segs.slice(2) });
+    expect(capTimeline(1, segs, 3)).toEqual({ fromFloor: 1, dropped: 2, segments: segs.slice(2), fromEquipment: null });
     const { timeline } = applyStepsWithTimeline(initialState(TEST), 100_000, TEST);
     expect(timeline.segments).toHaveLength(200);
     expect(timeline.dropped).toBeGreaterThan(0);
+  });
+});
+
+describe('capped timeline gear', () => {
+  it('knows the gear worn where the kept part starts', () => {
+    const sword = { weapon: 'sword:1', head: null, body: null, feet: null };
+    const maul = { ...sword, weapon: 'maul:2' };
+    const walk: Segment = { kind: 'walk', floor: 1, steps: 3, enemyAhead: null, stepsLeft: 1 };
+    const segs: Segment[] = [walk, { kind: 'equip', item: 'sword:1', equipment: sword }, walk, { kind: 'equip', item: 'maul:2', equipment: maul }, walk];
+    expect(capTimeline(1, segs, 3).fromEquipment).toEqual(sword);
+    expect(capTimeline(1, segs, 1).fromEquipment).toEqual(maul);
+    expect(capTimeline(1, segs, 5).fromEquipment).toBeNull();
+  });
+
+  it('a gear change takes no step', () => {
+    expect(timelineSteps([{ kind: 'equip', item: 'sword:1', equipment: { weapon: 'sword:1', head: null, body: null, feet: null } }])).toBe(0);
   });
 });

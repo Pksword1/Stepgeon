@@ -6,7 +6,7 @@
  */
 import { Skia, TileMode, type SkCanvas, type SkPaint } from '@shopify/react-native-skia';
 
-import { biomePalette, enemyLook, type BiomePalette, type RGB } from './looks';
+import { biomePalette, enemyLook, heroLook, type BiomePalette, type HeroLook, type PieceLook, type RGB } from './looks';
 import type { View } from './playback';
 
 const BG = '#07050b';
@@ -100,7 +100,7 @@ export function drawCorridor(canvas: SkCanvas, W: number, H: number, v: View, ti
   canvas.drawRect(Skia.XYWHRect(ex0, ey0, ex1 - ex0, ey1 - ey0), fill(BG));
 
   if (v.enemy && v.enemy.dist < FAR - 0.5 && v.enemy.gone < 1) drawEnemy(canvas, P, F, v.enemy, time);
-  drawHero(canvas, W, H, v);
+  drawHero(canvas, W, H, v, heroLook(v.gear), time);
 
   const vignette = Skia.Paint();
   vignette.setShader(
@@ -236,60 +236,206 @@ function drawEnemy(canvas: SkCanvas, P: Project, F: number, e: NonNullable<View[
   canvas.restore();
 }
 
-function drawHero(canvas: SkCanvas, W: number, H: number, v: View) {
-  const s = H * 0.44;
+const CLOTH: RGB = [108, 60, 170];
+const CLOTH_DARK: RGB = [80, 42, 128];
+const HOOD: RGB = [84, 46, 136];
+const TUNIC: RGB = [96, 74, 62];
+const TROUSERS: RGB = [52, 44, 62];
+const SKIN: RGB = [214, 170, 130];
+const WRAPS: RGB = [128, 108, 84];
+const HAFT: RGB = [110, 80, 48];
+
+/** The hero from behind, feet at the bottom of the view, in the gear they wear. */
+function drawHero(canvas: SkCanvas, W: number, H: number, v: View, look: HeroLook, time: number) {
+  const s = H * 0.54;
   const lunge = v.lunge;
-  const x = W * 0.27 + lunge * s * 0.06;
-  const y = H + s * 0.12 - v.heroBob * s * 0.06 - lunge * s * 0.03;
-  const c = (q: RGB) => rgb([q[0] * (1 - v.hurt) + 220 * v.hurt, q[1] * (1 - v.hurt) + 40 * v.hurt, q[2] * (1 - v.hurt) + 40 * v.hurt]);
+  const x = W * 0.23 + lunge * s * 0.05;
+  const y = H - H * 0.015 - v.heroBob * s * 0.03 - lunge * s * 0.02;
+  const hurt = v.hurt;
+  const tone = (q: RGB): RGB => [q[0] * (1 - hurt) + 220 * hurt, q[1] * (1 - hurt) + 40 * hurt, q[2] * (1 - hurt) + 40 * hurt];
+  const c = (q: RGB, k = 1, a = 1) => rgb(tone(q), k, a);
+  const pulse = 0.75 + 0.25 * Math.sin(time * 5);
+
+  /** A soft glow behind an Epic piece (or runes / embers on the material). */
+  const glow = (gx: number, gy: number, r: number, col: RGB, a: number) => {
+    const g = Skia.Paint();
+    g.setShader(
+      Skia.Shader.MakeRadialGradient(
+        { x: gx, y: gy },
+        r,
+        [Skia.Color(rgb(col, 1, a)), Skia.Color(rgb(col, 1, 0))],
+        null,
+        TileMode.Clamp,
+      ),
+    );
+    canvas.drawRect(Skia.XYWHRect(gx - r, gy - r, 2 * r, 2 * r), g);
+  };
+  const aura = (p: PieceLook | null, gx: number, gy: number, r: number) => {
+    if (p?.epic && p.trim) glow(gx, gy, r, p.trim, 0.45 * pulse);
+  };
+  const edge = (p: PieceLook) => (p.trim ? stroke(c(p.trim), s * 0.012) : stroke(c(p.material.shine), s * 0.008));
 
   canvas.save();
   canvas.translate(x, y);
-  canvas.scale(1 - lunge * 0.04, 1 - lunge * 0.04);
-  // Cape
+  canvas.scale(1 - lunge * 0.03, 1 - lunge * 0.03);
+
+  // Legs: one lifts on each step, left and right in turn.
+  for (const side of [-1, 1]) {
+    const lift = Math.max(0, side * v.stride) * s * 0.05;
+    const lx = side * s * 0.1;
+    canvas.save();
+    canvas.translate(lx, -lift);
+    canvas.drawRect(Skia.XYWHRect(-s * 0.045, -s * 0.38, s * 0.09, s * 0.28), fill(c(TROUSERS)));
+    const boots = look.feet;
+    if (boots) {
+      aura(boots, 0, -s * 0.07, s * 0.14);
+      const m = boots.material;
+      poly(canvas, [[-s * 0.055, -s * 0.16], [s * 0.055, -s * 0.16], [s * 0.06, 0], [-s * 0.06, 0]], fill(c(m.base)));
+      canvas.drawRect(Skia.XYWHRect(-s * 0.06, -s * 0.17, s * 0.12, s * 0.035), fill(c(m.shine)));
+      canvas.drawRect(Skia.XYWHRect(-s * 0.06, -s * 0.02, s * 0.12, s * 0.02), fill(c([30, 24, 30])));
+      if (m.glow) canvas.drawRect(Skia.XYWHRect(-s * 0.01, -s * 0.13, s * 0.02, s * 0.09), fill(rgb(m.glow, 1, 0.85)));
+      if (boots.trim) canvas.drawRect(Skia.XYWHRect(-s * 0.06, -s * 0.15, s * 0.12, s * 0.012), fill(c(boots.trim)));
+    } else {
+      poly(canvas, [[-s * 0.045, -s * 0.1], [s * 0.045, -s * 0.1], [s * 0.05, 0], [-s * 0.05, 0]], fill(c(WRAPS)));
+      const bands = Skia.PathBuilder.Make();
+      bands.moveTo(-s * 0.045, -s * 0.07);
+      bands.lineTo(s * 0.045, -s * 0.05);
+      bands.moveTo(-s * 0.045, -s * 0.035);
+      bands.lineTo(s * 0.045, -s * 0.015);
+      canvas.drawPath(bands.build(), stroke(c([90, 74, 58]), s * 0.008));
+    }
+    canvas.restore();
+  }
+
+  // Arms at the sides: mail sleeves or a cloth tunic.
+  const mail = look.body;
+  const sleeve = mail ? mail.material.base : TUNIC;
+  for (const side of [-1, 1]) {
+    oval(canvas, side * s * 0.27, -s * 0.58, s * 0.055, s * 0.15, fill(c(sleeve)));
+    if (mail) {
+      const rings = stroke(c(mail.material.shine, 0.9), s * 0.006);
+      for (let r = 0; r < 4; r++) {
+        const ry = -s * (0.68 - r * 0.06);
+        const arc = Skia.PathBuilder.Make();
+        arc.moveTo(side * s * 0.23, ry);
+        arc.quadTo(side * s * 0.27, ry + s * 0.025, side * s * 0.31, ry);
+        canvas.drawPath(arc.build(), rings);
+      }
+    }
+    canvas.drawCircle(side * s * 0.27, -s * 0.44, s * 0.04, fill(c(SKIN)));
+  }
+
+  // Cape, with the set's emblem.
   const cape = Skia.PathBuilder.Make();
-  cape.moveTo(-s * 0.42, 0);
-  cape.lineTo(s * 0.42, 0);
-  cape.lineTo(s * 0.3, -s * 0.62);
-  cape.quadTo(0, -s * 0.7, -s * 0.3, -s * 0.62);
+  cape.moveTo(-s * 0.3, -s * 0.3);
+  cape.quadTo(0, -s * 0.27, s * 0.3, -s * 0.3);
+  cape.lineTo(s * 0.22, -s * 0.76);
+  cape.quadTo(0, -s * 0.8, -s * 0.22, -s * 0.76);
   cape.close();
-  canvas.drawPath(cape.build(), fill(c([108, 60, 170])));
+  canvas.drawPath(cape.build(), fill(c(CLOTH)));
   const folds = Skia.PathBuilder.Make();
-  folds.moveTo(-s * 0.1, -s * 0.6);
-  folds.lineTo(-s * 0.14, 0);
-  folds.moveTo(s * 0.1, -s * 0.6);
-  folds.lineTo(s * 0.14, 0);
-  canvas.drawPath(folds.build(), stroke(c([80, 42, 128]), s * 0.012));
-  // Shoulders
-  const steel = fill(c([140, 130, 150]));
-  oval(canvas, -s * 0.3, -s * 0.6, s * 0.13, s * 0.08, steel);
-  oval(canvas, s * 0.3, -s * 0.6, s * 0.13, s * 0.08, steel);
-  // Sword over the right shoulder; swings forward on a lunge
+  folds.moveTo(-s * 0.08, -s * 0.74);
+  folds.lineTo(-s * 0.12, -s * 0.3);
+  folds.moveTo(s * 0.08, -s * 0.74);
+  folds.lineTo(s * 0.12, -s * 0.3);
+  canvas.drawPath(folds.build(), stroke(c(CLOTH_DARK), s * 0.01));
+  if (look.set) {
+    const bright = look.set.pieces >= 3;
+    if (bright) glow(0, -s * 0.52, s * 0.12, look.set.colour, 0.5);
+    poly(
+      canvas,
+      [[0, -s * 0.6], [s * 0.05, -s * 0.52], [0, -s * 0.44], [-s * 0.05, -s * 0.52]],
+      fill(c(look.set.colour, bright ? 1 : 0.6)),
+      stroke(c([40, 24, 60]), s * 0.008),
+    );
+  }
+
+  // Pauldrons: only with mail.
+  if (mail) {
+    aura(mail, 0, -s * 0.72, s * 0.4);
+    for (const side of [-1, 1]) {
+      oval(canvas, side * s * 0.25, -s * 0.74, s * 0.11, s * 0.065, fill(c(mail.material.base)));
+      oval(canvas, side * s * 0.25, -s * 0.76, s * 0.07, s * 0.025, fill(c(mail.material.shine)));
+      if (mail.material.glow) canvas.drawCircle(side * s * 0.25, -s * 0.73, s * 0.015, fill(rgb(mail.material.glow, 1, 0.9)));
+      if (mail.trim) oval(canvas, side * s * 0.25, -s * 0.74, s * 0.11, s * 0.065, edge(mail));
+    }
+  }
+
+  // Head: a hood, or the helm over it.
+  const helm = look.head;
+  if (helm) {
+    aura(helm, 0, -s * 0.88, s * 0.22);
+    const m = helm.material;
+    if (helm.epic && helm.trim) {
+      const plume = Skia.PathBuilder.Make();
+      plume.moveTo(-s * 0.02, -s * 0.98);
+      plume.quadTo(s * 0.02, -s * 1.12, s * 0.12, -s * 1.06);
+      plume.quadTo(s * 0.06, -s * 1.02, s * 0.03, -s * 0.96);
+      plume.close();
+      canvas.drawPath(plume.build(), fill(c(helm.trim)));
+    }
+    oval(canvas, 0, -s * 0.87, s * 0.125, s * 0.13, fill(c(m.base)));
+    const ridge = Skia.PathBuilder.Make();
+    ridge.moveTo(0, -s * 0.995);
+    ridge.lineTo(0, -s * 0.79);
+    canvas.drawPath(ridge.build(), stroke(c(m.shine), s * 0.018));
+    canvas.drawRect(Skia.XYWHRect(-s * 0.13, -s * 0.81, s * 0.26, s * 0.035), fill(c(helm.trim ?? m.shine)));
+    if (m.glow) {
+      canvas.drawCircle(-s * 0.06, -s * 0.88, s * 0.012, fill(rgb(m.glow, 1, 0.9)));
+      canvas.drawCircle(s * 0.06, -s * 0.88, s * 0.012, fill(rgb(m.glow, 1, 0.9)));
+    }
+  } else {
+    oval(canvas, 0, -s * 0.86, s * 0.12, s * 0.135, fill(c(HOOD)));
+    const tip = Skia.PathBuilder.Make();
+    tip.moveTo(-s * 0.05, -s * 0.97);
+    tip.quadTo(0, -s * 1.04, s * 0.05, -s * 0.97);
+    tip.lineTo(0, -s * 0.9);
+    tip.close();
+    canvas.drawPath(tip.build(), fill(c([60, 32, 100])));
+  }
+
+  // Weapon in the right hand, raised over the shoulder; it swings forward on a lunge.
+  const weapon = look.weapon;
   canvas.save();
-  canvas.translate(s * 0.36, -s * 0.55);
-  canvas.rotate((0.35 - lunge * 0.6) * (180 / Math.PI), 0, 0);
-  poly(
-    canvas,
-    [
+  canvas.translate(s * 0.31, -s * 0.66);
+  if (!weapon) {
+    // Bare hands: a fist that punches forward.
+    canvas.drawCircle(lunge * s * 0.04, -lunge * s * 0.1, s * 0.045, fill(c(SKIN)));
+  } else if (weapon.kind === 'maul') {
+    canvas.rotate((0.45 - lunge * 1.1) * (180 / Math.PI), 0, 0);
+    const m = weapon.material;
+    aura(weapon, 0, -s * 0.5, s * 0.22);
+    canvas.drawRect(Skia.XYWHRect(-s * 0.018, -s * 0.5, s * 0.036, s * 0.6), fill(c(HAFT)));
+    canvas.drawRect(Skia.XYWHRect(-s * 0.11, -s * 0.6, s * 0.22, s * 0.13), fill(c(m.base)));
+    canvas.drawRect(Skia.XYWHRect(-s * 0.11, -s * 0.6, s * 0.22, s * 0.03), fill(c(m.shine)));
+    canvas.drawRect(Skia.XYWHRect(-s * 0.11, -s * 0.6, s * 0.22, s * 0.13), edge(weapon));
+    if (m.glow) canvas.drawRect(Skia.XYWHRect(-s * 0.07, -s * 0.54, s * 0.14, s * 0.015), fill(rgb(m.glow, 1, 0.9)));
+    if (weapon.trim) canvas.drawCircle(0, -s * 0.535, s * 0.025, fill(c(weapon.trim)));
+    canvas.drawCircle(0, 0, s * 0.04, fill(c(SKIN)));
+  } else {
+    canvas.rotate((0.35 - lunge * 0.6) * (180 / Math.PI), 0, 0);
+    const m = weapon.material;
+    aura(weapon, 0, -s * 0.3, s * 0.24);
+    const blade: [number, number][] = [
       [-s * 0.025, 0],
       [s * 0.025, 0],
-      [s * 0.02, -s * 0.5],
-      [0, -s * 0.56],
-      [-s * 0.02, -s * 0.5],
-    ],
-    fill('#cfd3dc'),
-  );
-  const hilt = fill('#8a6a3a');
-  canvas.drawRect(Skia.XYWHRect(-s * 0.08, -s * 0.01, s * 0.16, s * 0.035), hilt);
-  canvas.drawRect(Skia.XYWHRect(-s * 0.02, 0, s * 0.04, s * 0.12), hilt);
+      [s * 0.02, -s * 0.46],
+      [0, -s * 0.52],
+      [-s * 0.02, -s * 0.46],
+    ];
+    poly(canvas, blade, fill(c(m.base)), edge(weapon));
+    const fuller = Skia.PathBuilder.Make();
+    fuller.moveTo(0, -s * 0.02);
+    fuller.lineTo(0, -s * 0.44);
+    canvas.drawPath(fuller.build(), stroke(m.glow ? rgb(m.glow, 1, 0.9) : c(m.shine), s * 0.01));
+    const hilt = fill(c(HAFT));
+    canvas.drawRect(Skia.XYWHRect(-s * 0.075, -s * 0.01, s * 0.15, s * 0.03), fill(c(m.shine, 0.8)));
+    canvas.drawRect(Skia.XYWHRect(-s * 0.018, 0.02 * s, s * 0.036, s * 0.09), hilt);
+    canvas.drawCircle(0, s * 0.12, s * 0.025, fill(c(weapon.trim ?? m.shine)));
+    canvas.drawCircle(0, s * 0.06, s * 0.04, fill(c(SKIN)));
+  }
   canvas.restore();
-  // Hood
-  oval(canvas, 0, -s * 0.76, s * 0.15, s * 0.17, fill(c([84, 46, 136])));
-  const tip = Skia.PathBuilder.Make();
-  tip.moveTo(-s * 0.06, -s * 0.9);
-  tip.quadTo(0, -s * 0.98, s * 0.06, -s * 0.9);
-  tip.lineTo(0, -s * 0.8);
-  tip.close();
-  canvas.drawPath(tip.build(), fill(c([60, 32, 100])));
+  // New gear going on: a bright flash over the hero.
+  if (v.shine > 0) glow(0, -s * 0.55, s * 0.62, [255, 236, 170], 0.75 * v.shine);
   canvas.restore();
 }
