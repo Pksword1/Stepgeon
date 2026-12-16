@@ -59,6 +59,8 @@ export function legacyLevelsFor(points: number, level: number, b: Balance = DEFA
 export interface PrestigeHint {
   /** Steps since the run last reached a new deepest floor. */
   steps: number;
+  /** The run's deepest floor. */
+  deepestFloor: number;
   /** Points a prestige would pay now. */
   points: number;
   /** Legacy levels those points buy, with the points already held, from the Legacy level owned. */
@@ -71,18 +73,24 @@ export function prestigeHint(state: GameState, b: Balance = DEFAULT_BALANCE): Pr
   const legacyLevels =
     legacyLevelsFor(state.prestige.points + points, state.prestige.upgrades.legacy, b) -
     legacyLevelsFor(state.prestige.points, state.prestige.upgrades.legacy, b);
-  return { steps: state.stepsSinceDeeper, points, legacyLevels };
+  return { steps: state.stepsSinceDeeper, deepestFloor: state.deepestFloor, points, legacyLevels };
 }
 
-/** The card's hint line: "No new deepest floor in 6,200 steps. Returning to the surface now pays 1,707 points (11 Legacy levels)." */
+/**
+ * The card's hint line: "No new deepest floor in your last 6,200 steps (this run's best: floor 28). Returning to the
+ * surface now pays 1,707 points (11 Legacy levels)." "Your last" because the card can add up earlier walks that went deeper.
+ */
 export function prestigeHintLine(h: PrestigeHint): string {
   const pts = `${formatCompact(h.points)} ${h.points === 1 ? 'point' : 'points'}`;
   const legacy = h.legacyLevels > 0 ? ` (${h.legacyLevels} Legacy level${h.legacyLevels === 1 ? '' : 's'})` : '';
-  return `No new deepest floor in ${formatCompact(h.steps)} steps. Returning to the surface now pays ${pts}${legacy}.`;
+  return (
+    `No new deepest floor in your last ${formatCompact(h.steps)} steps (this run's best: floor ${h.deepestFloor}). ` +
+    `Returning to the surface now pays ${pts}${legacy}.`
+  );
 }
 
-/** The prestige button's short hint: "Good time: no new deepest floor in 6,200 steps". */
-export const prestigeHintShort = (h: PrestigeHint) => `Good time: no new deepest floor in ${formatCompact(h.steps)} steps`;
+/** The prestige button's short hint: "Good time: no new deepest floor in your last 6,200 steps". */
+export const prestigeHintShort = (h: PrestigeHint) => `Good time: no new deepest floor in your last ${formatCompact(h.steps)} steps`;
 
 /** Points a prestige would pay right now. */
 export function pendingPrestigePoints(state: GameState, b: Balance = DEFAULT_BALANCE): number {

@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import {
   canBuyPermanent,
+  headStartMaxed,
   headStartNames,
   canBuyUpgrade,
   biomeName,
@@ -304,7 +305,7 @@ function PrestigeSection({
             }
             enabled={canBuyPermanent(state, key)}
             onPress={() => onBuy(key)}
-            onMax={() => onBuyMax(key)}
+            onMax={key === 'headStart' && headStartMaxed(state) ? undefined : () => onBuyMax(key)}
           />
         ))}
     </>

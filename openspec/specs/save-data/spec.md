@@ -15,7 +15,7 @@ The game state SHALL be saved on the device after every change: each sync, purch
 - **THEN** the upgrade is still there
 
 ### Requirement: Saves are versioned and migrated
-Each save SHALL carry a version number. A save from an older version SHALL be migrated to the current shape when loaded, keeping as much progress as the new rules allow. The current version is 12. Version 6 adds worn gear, the bag and the items found on the saved card; version 7 adds the player's settings; version 8 adds the Legacy level; version 9 adds item rarity, the current floor's chest, and chests and sales on the saved card; version 10 adds crafting components and components on the saved card; version 11 adds the armor sets completed on the saved card; version 12 adds the Head Start level.
+Each save SHALL carry a version number. A save from an older version SHALL be migrated to the current shape when loaded, keeping as much progress as the new rules allow. The current version is 13. Version 6 adds worn gear, the bag and the items found on the saved card; version 7 adds the player's settings; version 8 adds the Legacy level; version 9 adds item rarity, the current floor's chest, and chests and sales on the saved card; version 10 adds crafting components and components on the saved card; version 11 adds the armor sets completed on the saved card; version 12 adds the Head Start level; version 13 adds the steps walked since the run last reached a new deepest floor.
 
 #### Scenario: Save from the first prototype
 - **GIVEN** a version 1 save from the old progress-points loop
@@ -75,6 +75,11 @@ Each save SHALL carry a version number. A save from an older version SHALL be mi
 #### Scenario: Gear in a save must fit its slot
 - **WHEN** a save says the head slot holds a Wooden Sword, or names an item kind that doesn't exist
 - **THEN** the save is treated as invalid and the app starts a fresh game
+
+#### Scenario: Save from before the prestige hint
+- **GIVEN** a version 12 save
+- **WHEN** it is loaded
+- **THEN** all progress is kept and the steps since the run's last new deepest floor start at 0
 
 ### Requirement: Bad saves start a fresh game
 A missing, unreadable, invalid or unknown-version save SHALL load as a fresh game instead of crashing.
