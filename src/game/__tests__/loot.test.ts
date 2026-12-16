@@ -248,7 +248,7 @@ describe('chests', () => {
   it('an enemy before the chest is fought first', () => {
     const b: Balance = { ...CHESTS, enemyPositions: [0.3, 0.6], biomes: [{ id: 'test', name: 'Test', roster: [['grunt', 'grunt']] }] };
     const r = applyStepsWithTimeline({ ...initialState(b), chest: true }, 50, b);
-    expect(r.timeline.segments.map((seg) => seg.kind)).toEqual(['walk', 'fight', 'walk', 'chest', 'walk']);
+    expect(r.timeline.segments.map((seg) => seg.kind)).toEqual(['walk', 'fight', 'walk', 'chest', 'equip', 'walk']);
     expect(r.timeline.segments[2]).toMatchObject({ kind: 'walk', enemyAhead: 'chest', stepsLeft: 0 });
   });
 
@@ -270,6 +270,25 @@ describe('chests', () => {
     expect(r.report).toMatchObject({ chestsOpened: 1, itemsFound: [], itemsSold: 1, saleGold: itemValue(getItem('boots:1')!) });
   });
 
+  it('records gear going on from a chest in the timeline, with everything worn after it', () => {
+    const only: Balance = withGear(CHESTS, { chestLoot: { chance: 1, kinds: { sword: 1 }, rare: 0, epic: 0 } });
+    const s = { ...initialState(only), chest: true, distance: 45 };
+    const r = applyStepsWithTimeline(s, 1, only);
+    expect(r.timeline.segments.at(-1)).toEqual({ kind: 'equip', item: 'sword:1', equipment: { ...noEquipment(), weapon: 'sword:1' } });
+  });
+
+  it('records no gear change when the item goes to the bag or is sold', () => {
+    const only: Balance = withGear(CHESTS, { chestLoot: { chance: 1, kinds: { sword: 1 }, rare: 0, epic: 0 } });
+    const off = { ...initialState(only), chest: true, distance: 45, settings: { ...initialState(only).settings, autoEquip: false } };
+    const bagged = applyStepsWithTimeline(off, 1, only);
+    expect(bagged.state.bag).toEqual(['sword:1']);
+    expect(bagged.timeline.segments.some((seg) => seg.kind === 'equip')).toBe(false);
+    const dup = { ...initialState(only), chest: true, distance: 45, equipment: { ...noEquipment(), weapon: 'sword:1' } };
+    const sold = applyStepsWithTimeline(dup, 1, only);
+    expect(sold.report.itemsSold).toBe(1);
+    expect(sold.timeline.segments.some((seg) => seg.kind === 'equip')).toBe(false);
+  });
+
   it('resolves in bulk exactly as step by step, chests and drops included', () => {
     const b = withGear({ ...DEFAULT_BALANCE }, { chestChance: 0.6 });
     const s = initialState(b, 21);
@@ -282,6 +301,7 @@ describe('chests', () => {
     expect(r.timeline.segments).toEqual([
       { kind: 'walk', floor: 1, steps: 5, enemyAhead: 'chest', stepsLeft: 0 },
       { kind: 'chest', floor: 1, gold: Math.round(CHESTS.gear.chestGold * floorEnemyGold(1, CHESTS)) },
+      { kind: 'equip', item: r.state.equipment.body, equipment: r.state.equipment },
       { kind: 'walk', floor: 1, steps: 1, enemyAhead: 'grunt', stepsLeft: 4 },
     ]);
   });

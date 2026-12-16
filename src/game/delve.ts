@@ -16,7 +16,7 @@ import {
   heroSpeed,
   type Balance,
 } from './balance';
-import { floorTier, gainItem, gearStats, lootItem, lootTable, wornSet, type LootTable } from './gear';
+import { floorTier, gainItem, SLOTS, gearStats, lootItem, lootTable, wornSet, type LootTable } from './gear';
 import { drawFindIn, logbookBonus, logKill, nextPlace } from './logbook';
 import { addComponents } from './report';
 import { nextRandom } from './rng';
@@ -131,8 +131,10 @@ function resolveSteps(
   const find = (id: string) => {
     const before = wornSet(s.equipment, b);
     const entries = s.logbook.items.length;
+    const worn = s.equipment;
     const gain = gainItem(s, id, b);
     s = gain.state;
+    if (SLOTS.some((slot) => s.equipment[slot] === id && worn[slot] !== id)) record?.push({ kind: 'equip', item: id, equipment: s.equipment });
     if (s.logbook.items.length > entries) logbookWritten.push(s.logbook.items[s.logbook.items.length - 1]);
     const after = wornSet(s.equipment, b);
     if (after && after.pieces >= 3 && !(before && before.tier === after.tier && before.pieces >= 3)) setsCompleted.push(after.tier);

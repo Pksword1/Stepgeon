@@ -13,8 +13,10 @@ import {
   enemyPosition,
   enemyTypeId,
   gearStats,
+  getItem,
   heroSpeed,
   type Balance,
+  type Equipment,
   type GameState,
   type Segment,
   type Timeline,
@@ -34,10 +36,12 @@ export interface Rates {
   blackout: number;
   /** Opening a chest. */
   chest: number;
+  /** Putting on a found item. */
+  equip: number;
 }
 
-export const LIVE_RATES: Rates = { step: 0.5, tick: 0.5, maxSteps: Infinity, maxTicks: Infinity, stairs: 1.2, blackout: 1.6, chest: 1.4 };
-export const REPLAY_RATES: Rates = { step: 0.13, tick: 0.2, maxSteps: 8, maxTicks: 5, stairs: 0.7, blackout: 1.1, chest: 0.7 };
+export const LIVE_RATES: Rates = { step: 0.5, tick: 0.5, maxSteps: Infinity, maxTicks: Infinity, stairs: 1.2, blackout: 1.6, chest: 1.4, equip: 1.0 };
+export const REPLAY_RATES: Rates = { step: 0.13, tick: 0.2, maxSteps: 8, maxTicks: 5, stairs: 0.7, blackout: 1.1, chest: 0.7, equip: 0.5 };
 /** A replay never runs longer than this (seconds). */
 export const REPLAY_BUDGET = 6;
 /** A live batch that would take longer than this is replayed instead. */
@@ -49,6 +53,8 @@ export const BLOCKS_PER_STEP = 0.6;
 export const FIGHT_GAP = 1.7;
 /** The enemy's line shows once it is this close (blocks), so it is up before the fight starts. */
 export const LABEL_DISTANCE = 4;
+/** Point of a gear change (0..1) where the hero switches into the new gear, at the height of the shine. */
+export const EQUIP_SWITCH = 0.35;
 /** A defeated enemy fades out over this many ticks' worth of time. */
 const DEFEAT_TICKS = 1.2;
 
@@ -67,6 +73,8 @@ export interface Pose {
   enemy: EnemySpot | null;
   /** The overlay line while standing still (a fight's enemy and swing), or null. */
   label: string | null;
+  /** What the hero wears. */
+  gear: Equipment;
 }
 
 /** One tick of a shown fight: who swings. */
@@ -88,7 +96,9 @@ export type PlanItem =
     }
   | { kind: 'fade'; start: number; dur: number; label: string; from: Pose; to: Pose }
   /** The chest in front of the hero opens and fades; `label` says what it held. */
-  | { kind: 'chest'; start: number; dur: number; label: string; from: Pose; to: Pose };
+  | { kind: 'chest'; start: number; dur: number; label: string; from: Pose; to: Pose }
+  /** A found item goes on with a shine: `from` wears the old gear, `to` the new. */
+  | { kind: 'equip'; start: number; dur: number; label: string; from: Pose; to: Pose };
 
 export interface Plan {
   mode: PlaybackMode;
@@ -103,6 +113,8 @@ export interface View {
   floor: number;
   /** 0..1: height of the hero's step bob. */
   heroBob: number;
+  /** -1..1: which foot is lifted (left below 0, right above), so steps alternate feet. */
+  stride: number;
   /** Small vertical camera shake in pixels (bob and hits). */
   shake: number;
   /** 0..1: the hero's swing. */
@@ -111,6 +123,10 @@ export interface View {
   hurt: number;
   /** 0..1: black over the whole view. */
   fade: number;
+  /** What the hero wears now. */
+  gear: Equipment;
+  /** 0..1: the shine of gear going on. */
+  shine: number;
   /** What stands ahead: an enemy type, or 'chest'. */
   enemy: { type: string; dist: number; flash: number; gone: number } | null;
   label: string | null;
@@ -133,7 +149,7 @@ const spot = (type: string, at: number, b: Balance): EnemySpot => ({
 
 /** The pose that matches a saved state: walking toward the next enemy or a chest, facing an enemy in a fight, or heading for the stairs. */
 export function restPose(state: GameState, cam = 0, b: Balance = DEFAULT_BALANCE): Pose {
-  const base = { cam, floor: state.floor };
+  const base = { cam, floor: state.floor, gear: state.equipment };
   const enemyAhead = state.nextEnemy < b.enemyPositions.length;
   const chestAt = chestPosition(state.floor, b);
   const chestNext =
@@ -168,7 +184,7 @@ function layOut(segments: readonly Segment[], from: Pose, t0: number, r: Rates, 
       const shown = Math.min(s.steps, r.maxSteps);
       const cam = pose.cam + shown * BLOCKS_PER_STEP;
       const enemy = s.enemyAhead ? spot(s.enemyAhead, cam + FIGHT_GAP + s.stepsLeft * BLOCKS_PER_STEP, b) : null;
-      item = { kind: 'walk', start: t, dur: shown * r.step, shown, from: pose, to: { cam, floor: s.floor, enemy, label: null } };
+      item = { kind: 'walk', start: t, dur: shown * r.step, shown, from: pose, to: { ...pose, cam, floor: s.floor, enemy, label: null } };
     } else if (s.kind === 'fight') {
       const shown = Math.min(s.ticks, r.maxTicks);
       const swings: Swing[] = [];
@@ -195,11 +211,14 @@ function layOut(segments: readonly Segment[], from: Pose, t0: number, r: Rates, 
       const from = { ...pose, floor: s.floor, enemy: chest, label: chest.label };
       const label = `Opened a chest · +${s.gold.toLocaleString()} gold`;
       item = { kind: 'chest', start: t, dur: r.chest, label, from, to: { ...from, enemy: null, label: null } };
+    } else if (s.kind === 'equip') {
+      const label = `Put on ${getItem(s.item, b)?.name ?? 'new gear'}`;
+      item = { kind: 'equip', start: t, dur: r.equip, label, from: pose, to: { ...pose, gear: s.equipment } };
     } else if (s.kind === 'stairs') {
-      const to = { cam: pose.cam, floor: s.toFloor, enemy: null, label: null };
+      const to = { ...pose, floor: s.toFloor, enemy: null, label: null };
       item = { kind: 'fade', start: t, dur: r.stairs, label: `Floor ${s.toFloor}`, from: pose, to };
     } else {
-      const to = { cam: pose.cam, floor: 1, enemy: null, label: null };
+      const to = { ...pose, floor: 1, enemy: null, label: null };
       item = { kind: 'fade', start: t, dur: r.blackout, label: 'Blacked out', from: pose, to };
     }
     items.push(item);
@@ -228,6 +247,7 @@ const segmentTime = (s: Segment, r: Rates) => {
     return (Math.min(s.ticks, r.maxTicks) + (defeated ? DEFEAT_TICKS : 0)) * r.tick;
   }
   if (s.kind === 'chest') return r.chest;
+  if (s.kind === 'equip') return r.equip;
   return s.kind === 'stairs' ? r.stairs : r.blackout;
 };
 
@@ -257,10 +277,20 @@ export function planReplay(timeline: Timeline, from: Pose, t0: number, b: Balanc
   const floors = floorsAt(timeline);
   const toFloor = floors[first];
   const label = skipLabel(timeline, floors, first, toFloor);
-  const afterSkip: Pose = { cam: from.cam, floor: toFloor, enemy: null, label: null };
+  const afterSkip: Pose = { cam: from.cam, floor: toFloor, gear: gearAt(timeline, from.gear, first), enemy: null, label: null };
   const fade: PlanItem = { kind: 'fade', start: t0, dur: SKIP_DURATION, label, from, to: afterSkip };
   const laid = layOut(segs.slice(first), afterSkip, t0 + SKIP_DURATION, r, b);
   return { mode: 'replay', items: [fade, ...laid.items], end: laid.end };
+}
+
+/** The gear worn at the start of segment `index`: the last gear change before it, else what was worn at the start. */
+function gearAt(timeline: Timeline, start: Equipment, index: number): Equipment {
+  let gear = timeline.fromEquipment ?? start;
+  for (let i = 0; i < index; i++) {
+    const s = timeline.segments[i];
+    if (s.kind === 'equip') gear = s.equipment;
+  }
+  return gear;
 }
 
 /**
@@ -296,10 +326,13 @@ const still = (pose: Pose, mode: PlaybackMode | null): View => ({
   cam: pose.cam,
   floor: pose.floor,
   heroBob: 0,
+  stride: 0,
   shake: 0,
   lunge: 0,
   hurt: 0,
   fade: 0,
+  gear: pose.gear,
+  shine: 0,
   enemy: pose.enemy ? { type: pose.enemy.type, dist: pose.enemy.at - pose.cam, flash: 0, gone: 0 } : null,
   label: pose.label,
   mode,
@@ -328,6 +361,7 @@ export function sampleView(plan: Plan | null, t: number, rest: Pose): View {
     const bob = Math.sin(Math.PI * phase);
     v.cam = item.from.cam + x * BLOCKS_PER_STEP;
     v.heroBob = bob;
+    v.stride = Math.floor(x) % 2 === 0 ? bob : -bob;
     v.shake = -bob * 3;
     v.floor = item.to.floor;
     const e = item.to.enemy;
@@ -353,6 +387,13 @@ export function sampleView(plan: Plan | null, t: number, rest: Pose): View {
     } else if (v.enemy) {
       v.enemy.gone = Math.min(1, (x - n) / DEFEAT_TICKS);
     }
+    return v;
+  }
+
+  if (item.kind === 'equip') {
+    v.shine = p < EQUIP_SWITCH ? p / EQUIP_SWITCH : (1 - p) / (1 - EQUIP_SWITCH);
+    if (p >= EQUIP_SWITCH) v.gear = item.to.gear;
+    v.label = item.label;
     return v;
   }
 

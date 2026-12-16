@@ -37,3 +37,9 @@ Preview (web build of the prototype, 12 loadouts from a bare hero to Epic Dragon
 ## Impact
 
 UI side only: the hero's drawing and a gear-look table next to the biome and enemy looks in `src/corridor/`, the playback's step and gear-change events, and the corridor component. In `src/game/` the timeline (never saved) gains a "put on" entry with the gear worn after it, recorded where a found item is kept; no save change. Tests for the gear-look table, the timeline entry and the playback. Prototype of the drawing: `/mnt/project-files/v2-gear-on-hero/hero-look-prototype.patch` in the project files.
+
+## As built (2026-12-16)
+
+- Sam approved as proposed (full figure so boots show, gear changes mid-playback).
+- Built as proposed. A gear change plays for 1 s live and 0.5 s in a replay; the hero switches into the new piece at the height of the shine.
+- Sweep identical to main (`sweep.md`). Native code: none.

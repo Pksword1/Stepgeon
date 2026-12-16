@@ -1,7 +1,8 @@
-import { applyStepsWithTimeline, initialState, type Segment, type Timeline } from '@/game';
+import { applyStepsWithTimeline, initialState, noEquipment, type Segment, type Timeline } from '@/game';
 
 import {
   BLOCKS_PER_STEP,
+  EQUIP_SWITCH,
   FIGHT_GAP,
   LIVE_RATES,
   planEnd,
@@ -14,8 +15,8 @@ import {
   type Pose,
 } from '../playback';
 
-const START: Pose = { cam: 0, floor: 3, enemy: null, label: null };
-const tl = (segments: Segment[], fromFloor = 3, dropped = 0): Timeline => ({ fromFloor, segments, dropped });
+const START: Pose = { cam: 0, floor: 3, gear: noEquipment(), enemy: null, label: null };
+const tl = (segments: Segment[], fromFloor = 3, dropped = 0): Timeline => ({ fromFloor, segments, dropped, fromEquipment: null });
 
 const ogreFight = (ticks: number, startTick = 0): Segment => ({
   kind: 'fight',
@@ -220,5 +221,54 @@ describe('rest pose', () => {
 
   it('shows no enemy once the floor is cleared', () => {
     expect(restPose({ ...initialState(), nextEnemy: 3 }).enemy).toBeNull();
+  });
+});
+
+describe('gear on the hero', () => {
+  const wood = { ...noEquipment(), weapon: 'sword:1' };
+  const copper = { ...noEquipment(), weapon: 'sword:2' };
+  const walk = (steps: number, floor = 3): Segment => ({ kind: 'walk', floor, steps, enemyAhead: null, stepsLeft: 5 });
+  const equip: Segment = { kind: 'equip', item: 'sword:2', equipment: copper };
+
+  it('alternates feet on walking steps', () => {
+    const plan = planLive(tl([walk(2)]), null, 100, START);
+    expect(sampleView(plan, 100 + 0.25, START).stride).toBeCloseTo(1);
+    expect(sampleView(plan, 100 + 0.75, START).stride).toBeCloseTo(-1);
+  });
+
+  it('starts in the old gear and changes at the shine, with a line', () => {
+    const from = { ...START, gear: wood };
+    const plan = planLive(tl([walk(2), equip, walk(2)]), null, 100, from);
+    const at = (dt: number) => sampleView(plan, 100 + dt, from);
+    expect(at(0.5).gear).toBe(wood);
+    expect(at(1 + LIVE_RATES.equip * 0.2).gear).toBe(wood);
+    const shining = at(1 + LIVE_RATES.equip * (EQUIP_SWITCH + 0.01));
+    expect(shining.gear).toBe(copper);
+    expect(shining.shine).toBeGreaterThan(0.95);
+    expect(shining.label).toBe('Put on Copper Sword');
+    expect(at(1 + LIVE_RATES.equip + 0.5).gear).toBe(copper);
+    expect(plan.end.gear).toBe(copper);
+  });
+
+  it('a skip fade comes out in the gear worn at that point', () => {
+    const from = { ...START, gear: wood };
+    const segs: Segment[] = [walk(20), equip];
+    for (let i = 0; i < 30; i++) segs.push({ kind: 'stairs', toFloor: 4 + i }, walk(20, 4 + i));
+    const plan = planReplay(tl(segs), from, 0);
+    expect(plan.items[0].kind).toBe('fade');
+    expect(plan.items[0].to.gear).toBe(copper);
+    expect(plan.items.some((i) => i.kind === 'equip')).toBe(false);
+  });
+
+  it('a capped timeline starts in the gear from its dropped part', () => {
+    const from = { ...START, gear: noEquipment() };
+    const plan = planReplay({ ...tl([walk(3)], 3, 50), fromEquipment: copper }, from, 0);
+    expect(plan.items[0].to.gear).toBe(copper);
+  });
+
+  it('at rest wears the saved gear', () => {
+    const s = { ...initialState(), equipment: wood };
+    expect(restPose(s).gear).toBe(wood);
+    expect(sampleView(null, 0, restPose(s)).gear).toBe(wood);
   });
 });
