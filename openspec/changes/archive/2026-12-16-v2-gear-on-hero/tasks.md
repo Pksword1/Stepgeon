@@ -15,9 +15,9 @@
 ## 3. Playtest
 
 - [x] 3.1 Playtest in the Android emulator: a bare hero after a prestige with no Head Start, the Head Start kit, a drop going on during a replay and during live play, a Gear screen swap, a Maul swing, a set emblem
-- [ ] 3.2 Playtest note in this file (what looked right, what looked off); Sam ticks the playtest
-- [ ] 3.3 `roadmap.md` (V2 done) and `decisions.md` updated
-- [ ] 3.4 `npm run check` passes
+- [x] 3.2 Playtest note in this file (what looked right, what looked off); Sam ticks the playtest (signed off 2026-12-16)
+- [x] 3.3 `roadmap.md` (V2 done) and `decisions.md` updated
+- [x] 3.4 `npm run check` passes
 
 ## Playtest note (2026-12-16, Android emulator, main at c1c001c)
 

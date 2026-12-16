@@ -18,7 +18,7 @@ MVP line (Sam, 2026-12-13): every iteration below, 0 to 9 plus V1 to V3. Iterati
 | 8b | Loop health (added 2026-12-14 after the main loop review). **Done 2026-12-16** (PRs 39-41, archived) | S | 8 | Prestige hint after 5,000 steps with no new deepest floor (card and button; the sim prestiges on it), Spend all gold, Max on permanent upgrades. Prestige point growth measured and kept |
 | 9 | Logbook. **Done 2026-12-16** (PRs 42-43, archived) | M | 8 | Creature (on kill), location (per step in a biome) and item entries; survive prestige; small capped bonuses |
 | V1 | Corridor view. **Done 2026-12-13** (PRs 14 and 15, archived) | M | 1 | Over-the-shoulder hero in a square corridor (original early-3D look); bobs forward live while the app is open, sped-up replay of synced steps on a later open. Drawing library = native package, new dev APK |
-| V2 | Gear on the hero | S to M | 2 | Equipped items change the hero sprite |
+| V2 | Gear on the hero. **Done 2026-12-16** (PRs 45-46, archived) | S to M | 2 | Equipped items change the hero sprite |
 | V3 | Biome looks | S to M | 8 | Wall textures and colours per biome, chests drawn in the corridor |
 
 ## Pacing targets for iteration 0
