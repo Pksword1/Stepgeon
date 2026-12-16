@@ -85,9 +85,9 @@ const mat = (base: RGB, shine: RGB, glow: RGB | null = null): MaterialLook => ({
 
 /** By tier, from 1: Wooden, Copper, Bronze, Iron, Steel, Silver, Mithril, Runed, Obsidian, Dragon. */
 export const MATERIAL_LOOKS: readonly MaterialLook[] = [
-  mat([140, 98, 58], [186, 140, 92]),
-  mat([184, 108, 62], [235, 160, 112]),
-  mat([168, 128, 58], [218, 178, 96]),
+  mat([116, 82, 50], [152, 114, 76]),
+  mat([214, 108, 56], [255, 178, 130]),
+  mat([186, 156, 52], [242, 216, 120]),
   mat([112, 114, 122], [162, 164, 174]),
   mat([146, 160, 182], [206, 216, 232]),
   mat([196, 200, 212], [248, 250, 255]),

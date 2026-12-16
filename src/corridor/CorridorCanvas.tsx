@@ -70,7 +70,7 @@ export default function CorridorCanvas({ state, playback }: CorridorViewProps) {
       const view = sampleView(plan.current, t, restPose(stateRef.current, cam.current));
       lastFrame.current = view;
       const { width: w, height: h } = size.current;
-      picture.value = createPicture((canvas) => drawCorridor(canvas, w, h, view, playing ? t : 0));
+      picture.value = createPicture((canvas) => drawCorridor(canvas, w, h, view, playing ? t : 0), { width: w, height: h });
       const o = overlayRef.current;
       if (o.floor !== view.floor || o.label !== view.label || o.mode !== view.mode) {
         overlayRef.current = { floor: view.floor, label: view.label, mode: view.mode };

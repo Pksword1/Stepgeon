@@ -436,6 +436,10 @@ function drawHero(canvas: SkCanvas, W: number, H: number, v: View, look: HeroLoo
   }
   canvas.restore();
   // New gear going on: a bright flash over the hero.
-  if (v.shine > 0) glow(0, -s * 0.55, s * 0.62, [255, 236, 170], 0.75 * v.shine);
+  if (v.shine > 0) {
+    glow(0, -s * 0.55, s * 0.7, [255, 236, 170], v.shine);
+    // A ring of light that widens as the gear goes on.
+    canvas.drawCircle(0, -s * 0.55, s * (0.25 + 0.35 * (1 - v.shine)), stroke(`rgba(255,246,210,${0.9 * v.shine})`, s * 0.025));
+  }
   canvas.restore();
 }
