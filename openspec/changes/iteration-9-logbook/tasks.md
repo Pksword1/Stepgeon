@@ -23,7 +23,19 @@
 - [x] 3.1 Sim records logbook entries per day; sweep prints creatures/places/items on days 7, 30, 45 and 90
 - [x] 3.2 Run `npm run sweep` (and `npm run simulate` for detail); record before and after for 3.5k, 7k and 12k in `sweep.md`
 - [x] 3.3 Confirm the pacing targets hold, or update the pacing spec in this change with the reason
-- [ ] 3.4 Playtest in the Android emulator: a v13 save loads with an empty logbook; credit a few walks' worth of steps; check the card line, the Logbook screen, an entry surviving a prestige, and the bonuses in the hero stats
+- [x] 3.4 Playtest in the Android emulator: a v13 save loads with an empty logbook; credit a few walks' worth of steps; check the card line, the Logbook screen, an entry surviving a prestige, and the bonuses in the hero stats
 - [ ] 3.5 Playtest note in this file (what felt right, what felt off); Sam ticks the playtest
 - [ ] 3.6 `roadmap.md` (iteration 9 done) and `decisions.md` updated
 - [x] 3.7 `npm run check` passes
+
+## Playtest note (emulator, 2026-12-16)
+
+Main at 64608e9 on the PC's dev client (no rebuild). Steps written with Health Connect Toolbox on 2026-12-16 at 04:00, 05:00, 06:00, 07:00, 08:00 and 09:00 (about 66,400 steps credited after overlaps). Screenshots in `H:\GitHub\Stepgeon\playtest-iteration-9` on the PC.
+
+- A v13 save (floor 10, 354 gold, 5 points, 6 prestiges) loaded as v14 with nothing lost; "Logbook · 0 entries" under Gear; the logbook starts empty. Pass.
+- Every walk's card said "New in the logbook: …", creatures and places before items ("Goblin, Old Well, Glowcap Grove +6 more"). Pass.
+- Logbook screen: bonus line ("Attack +9% · Chests +7% · Gold +14.4%"), counts, a page per reached biome with notes and beaten counts, "???" for unwritten entries, unreached biomes "Not reached yet", item grid with rarity dots. Clean layout. Pass.
+- Attack on the main screen includes the bonus (143 with one creature entry, 141 without). Pass.
+- Prestige kept creatures, kill counts, places and items unchanged; new entries kept coming in the next run. Pass. No red boxes or JS errors.
+- End: deepest 33 (Magma Deep reached), 93 entries (9 creatures, 9 places, 75 items) after ~66k steps on a strong late save.
+- Off: the prestige button says "Permanent upgrades and your Head Start kit stay" and could add "and the logbook". Older, not the logbook: auto-equip put an Epic tier-4 Sword (about 143 a step) on over an Epic tier-3 Maul (about 196 a step), since weapons still go on by tier.
