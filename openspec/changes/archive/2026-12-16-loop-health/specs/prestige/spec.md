@@ -6,7 +6,7 @@ The game SHALL count the steps walked since the current run last reached a new d
 #### Scenario: Stalled run
 - **GIVEN** prestige is unlocked, the run's deepest floor is 28, the player holds no points and owns no Legacy level, and the hero has walked 6,200 steps since reaching floor 28
 - **WHEN** the player opens the app
-- **THEN** the card says "No new deepest floor in 6,200 steps. Returning to the surface now pays 1,707 points (11 Legacy levels)." and the prestige button is highlighted with "Good time: no new deepest floor in 6,200 steps"
+- **THEN** the card says "No new deepest floor in your last 6,200 steps (this run's best: floor 28). Returning to the surface now pays 1,707 points (11 Legacy levels)." and the prestige button is highlighted with "Good time: no new deepest floor in your last 6,200 steps"
 
 #### Scenario: Still going deeper
 - **GIVEN** prestige is unlocked
@@ -33,6 +33,10 @@ Each permanent upgrade SHALL offer a Max action that buys as many levels of that
 - **GIVEN** 1,694 points and Legacy level 0
 - **WHEN** the player taps Max on Legacy
 - **THEN** Legacy rises to level 11 (1,461 points) and 233 points are left, fewer than level 12's 880
+
+#### Scenario: Maxed Head Start
+- **GIVEN** Head Start is at its last level
+- **THEN** its row shows "Maxed" and no Max button
 
 #### Scenario: Max Head Start
 - **GIVEN** 100 points and Head Start level 1

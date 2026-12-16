@@ -15,7 +15,7 @@ MVP line (Sam, 2026-12-13): every iteration below, 0 to 9 plus V1 to V3. Iterati
 | 6 | Set bonuses. **Done 2026-12-14** (PRs 30-31, archived) | S | 2, 5 | Set name on items; 2 and 3 piece bonuses |
 | 7 | Prestige head starts. **Done 2026-12-14** (PRs 33-34, archived) | S | 2, 5 | Start a run with a starter weapon, then a basic armor set, then components |
 | 8 | Biomes. **Done 2026-12-14** (PRs 36-37, archived) | M | 1, 4 | Floors grouped into biomes with their own enemy roster, loot and colours |
-| 8b | Loop health (added 2026-12-14 after the main loop review). **Built 2026-12-14** (PR 39) | S | 8 | Prestige hint after 5,000 steps with no new deepest floor (card and button; the sim prestiges on it), Spend all gold, Max on permanent upgrades. Prestige point growth measured and kept |
+| 8b | Loop health (added 2026-12-14 after the main loop review). **Done 2026-12-16** (PRs 39-41, archived) | S | 8 | Prestige hint after 5,000 steps with no new deepest floor (card and button; the sim prestiges on it), Spend all gold, Max on permanent upgrades. Prestige point growth measured and kept |
 | 9 | Logbook | M | 8 | Creature (on kill), location (per step in a biome) and item entries; survive prestige; small capped bonuses |
 | V1 | Corridor view. **Done 2026-12-13** (PRs 14 and 15, archived) | M | 1 | Over-the-shoulder hero in a square corridor (original early-3D look); bobs forward live while the app is open, sped-up replay of synced steps on a later open. Drawing library = native package, new dev APK |
 | V2 | Gear on the hero | S to M | 2 | Equipped items change the hero sprite |

@@ -57,4 +57,5 @@ None.
 
 - Sam approved as proposed (hint at 5,000 steps, no point growth retune).
 - Built as proposed. The hint line goes under "Now on floor N" on the card, in gold; the prestige button gets a gold border and starts its sub-line with "Good time: …". The Legacy count is the extra levels the pending points buy on top of what the held points already buy.
+- After the playtest (Sam, 2026-12-16): the hint says "your last N steps" and names the run's best floor ("No new deepest floor in your last 6,200 steps (this run's best: floor 28). …"), because a card adding up several walks could also say "Cleared 81 floors"; a maxed Head Start shows no Max button.
 - Sweep after: all 7,000-step targets hold except walk-back (known miss); dead steps 24%, gap 5 days, second climb 0.65 over 20 seeds. See `sweep.md`.

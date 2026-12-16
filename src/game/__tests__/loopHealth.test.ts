@@ -69,22 +69,24 @@ describe('prestige hint', () => {
   it('shows from 5,000 steps with no new deepest floor', () => {
     const s = { ...initialState(), deepestFloor: 28 };
     expect(prestigeHint({ ...s, stepsSinceDeeper: 4999 })).toBeNull();
-    expect(prestigeHint({ ...s, stepsSinceDeeper: 6200 })).toEqual({ steps: 6200, points: 1707, legacyLevels: 11 });
+    expect(prestigeHint({ ...s, stepsSinceDeeper: 6200 })).toEqual({ steps: 6200, deepestFloor: 28, points: 1707, legacyLevels: 11 });
   });
 
   it('counts the Legacy levels on top of the points held and the level owned', () => {
     // From Legacy 3 the next levels cost 21, 33 and 53. A prestige on floor 14 pays 15 points.
     const s = { ...initialState(), deepestFloor: 14, stepsSinceDeeper: 5000 };
-    expect(prestigeHint(withPoints(100, { legacy: 3 }, s))).toEqual({ steps: 5000, points: 15, legacyLevels: 1 }); // 100 buys 2, 115 buys 3
+    expect(prestigeHint(withPoints(100, { legacy: 3 }, s))).toEqual({ steps: 5000, deepestFloor: 14, points: 15, legacyLevels: 1 }); // 100 buys 2, 115 buys 3
     expect(prestigeHint(withPoints(60, { legacy: 3 }, s))?.legacyLevels).toBe(0); // 60 and 75 both buy 2
   });
 
   it('words the card line and the button line', () => {
-    const h = { steps: 6200, points: 1707, legacyLevels: 11 };
-    expect(prestigeHintLine(h)).toBe('No new deepest floor in 6,200 steps. Returning to the surface now pays 1,707 points (11 Legacy levels).');
-    expect(prestigeHintShort(h)).toBe('Good time: no new deepest floor in 6,200 steps');
-    expect(prestigeHintLine({ steps: 5000, points: 1, legacyLevels: 0 })).toBe(
-      'No new deepest floor in 5,000 steps. Returning to the surface now pays 1 point.',
+    const h = { steps: 6200, deepestFloor: 28, points: 1707, legacyLevels: 11 };
+    expect(prestigeHintLine(h)).toBe(
+      "No new deepest floor in your last 6,200 steps (this run's best: floor 28). Returning to the surface now pays 1,707 points (11 Legacy levels).",
+    );
+    expect(prestigeHintShort(h)).toBe('Good time: no new deepest floor in your last 6,200 steps');
+    expect(prestigeHintLine({ steps: 5000, deepestFloor: 10, points: 1, legacyLevels: 0 })).toBe(
+      "No new deepest floor in your last 5,000 steps (this run's best: floor 10). Returning to the surface now pays 1 point.",
     );
     expect(prestigeHintLine({ ...h, points: 2_400_000, legacyLevels: 1 })).toContain('pays 2.4M points (1 Legacy level).');
   });

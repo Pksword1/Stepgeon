@@ -23,7 +23,7 @@
 - [x] 4.2 Run `npm run sweep` (and `npm run simulate` for detail); record before and after for 3.5k, 7k and 12k in `sweep.md`
 - [x] 4.3 Confirm the pacing targets hold, or update the pacing spec in this change with the reason
 - [x] 4.4 Playtest in the Android emulator: a v12 save loads; walk past floor 10 until the hint shows on the card and the button; Spend all gold and Max after a prestige; a few walks' worth of steps
-- [ ] 4.5 Playtest note in this file (what felt right, what felt off); Sam ticks the playtest
+- [x] 4.5 Playtest note in this file (what felt right, what felt off); Sam ticks the playtest
 - [x] 4.6 `roadmap.md` and `decisions.md` updated (loop health done; prestige point retune measured and kept at 1.4)
 - [x] 4.7 `npm run check` passes
 
@@ -40,3 +40,5 @@ Main at bc417da on the PC's dev client (no rebuild). Steps written with Health C
 - New run: 7,500 steps from floor 1 to floor 10. No red boxes or JS errors.
 - Felt right: the hint's timing (not on a walk that pushed deeper, there once the run stalled at floors 23-24 with blackouts), and the points plus Legacy levels make the choice easy to judge.
 - Off: a card that adds up several walks can say "Cleared 81 floors, reaching floor 24" next to "No new deepest floor in 5,833 steps" (both true, reads a little contradictory). Head Start at its last level still shows a grey "Max" (could hide it or say "Maxed"). The first 1,500 steps of a new run cleared only 3 floors; tapping Spend all gold straight after prestige helps.
+
+Sam signed off on 2026-12-16 after two fixes from this note: the hint now says "your last N steps" and names the run's best floor, and a maxed Head Start shows no Max button.
