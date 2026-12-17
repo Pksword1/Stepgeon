@@ -21,6 +21,30 @@ describe('corridor looks', () => {
     }
     for (const id of Object.keys(DEFAULT_BALANCE.enemyTypes)) expect(LOOKS[id]).toBeDefined();
   });
+
+  it('gives every enemy type its own figure', () => {
+    const ids = Object.keys(DEFAULT_BALANCE.enemyTypes);
+    const figures = ids.map((id) => enemyLook(id).figure);
+    expect(new Set(figures).size).toBe(ids.length);
+    expect(enemyLook('bat').figure).toBe('bat');
+    expect(enemyLook('bat').shape).toBe('critter');
+    expect(enemyLook('skeleton').figure).not.toBe(enemyLook('rat').figure);
+  });
+
+  it('dresses each biome its own way, with its own light and chest', () => {
+    const looks = DEFAULT_BALANCE.biomes.map((biome) => PALETTES[biome.id]);
+    for (const key of ['texture', 'lamp'] as const) expect(new Set(looks.map((l) => l[key])).size).toBe(looks.length);
+    expect(new Set(looks.map((l) => l.chest.body.join())).size).toBe(looks.length);
+    expect(biomePalette(3)).toMatchObject({ texture: 'brick', lamp: 'torch', motes: null });
+    expect(biomePalette(13)).toMatchObject({ texture: 'rock', lamp: 'mushroom', motes: 'spores' });
+    expect(biomePalette(33)).toMatchObject({ texture: 'basalt', lamp: 'lava', motes: 'embers' });
+  });
+
+  it('dresses the repeated biomes like the first round', () => {
+    expect(biomePalette(53)).toBe(biomePalette(3));
+    expect(biomePalette(103)).toBe(biomePalette(3));
+    expect(biomePalette(95)).toBe(PALETTES.abyss);
+  });
 });
 
 describe('gear on the hero', () => {

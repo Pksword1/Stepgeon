@@ -36,3 +36,8 @@ Preview (web build of the prototype: each biome walking, its three enemies and i
 ## Impact
 
 UI side only, in `src/corridor/`: the biome look table gains a texture, light, motes and chest look per biome and a figure per enemy type; the drawing gains the per-biome dressing, the chest and the fifteen figures. No change in `src/game/`, no save change. Tests for the look tables (every biome has a texture, light and chest; every enemy type has its own figure). Prototype: `/mnt/project-files/v3-biome-looks/biome-looks-prototype.patch` in the project files.
+
+## As built (2026-12-17)
+
+- Sam approved as proposed, enemy figures included.
+- Built from the prototype. `npm run sweep -- --short` is identical before and after (no rule change). Native code: none.
