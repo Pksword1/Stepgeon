@@ -304,7 +304,8 @@ function dressBlock(canvas: SkCanvas, P: Project, F: number, pal: BiomePalette, 
     }
     case 'basalt': {
       // Basalt columns, glowing cracks, and a lava channel down the middle of the floor.
-      courses(HT + HB, [[0.25, 0.5, 0.75]], pal.seam, 0.012);
+      // Rough basalt blocks of uneven length.
+      courses(0.375, [[0.35, 0.7], [0.15, 0.55, 0.85], [0.45], [0.25, 0.65]], pal.seam, 0.012);
       const pulse = 0.7 + 0.3 * Math.sin(time * 3 + n);
       for (const side of [-1, 1]) {
         if (hash(n, side * 3) > 0.7) continue;
@@ -330,6 +331,19 @@ function dressBlock(canvas: SkCanvas, P: Project, F: number, pal: BiomePalette, 
         fill(rgb(pal.accent, glowK * hot)),
         stroke(rgb(pal.seam, k), line(0.02)),
       );
+      // A soft glow over the banks, and bright streaks flowing toward the hero.
+      poly(canvas, [P(-0.38, -HB, z0), P(0.38, -HB, z0), P(0.38, -HB, z1), P(-0.38, -HB, z1)], fill(rgb(pal.accent, 1, 0.12 * glowK)));
+      for (let q = 0; q < 2; q++) {
+        const sz = zs + ((((hash(n, 90 + q) - time * 0.6) % 1) + 1) % 1);
+        if (sz < zMin || sz + 0.25 > zs + 1) continue;
+        const sx = -0.14 + hash(n, 92 + q) * 0.28;
+        const [ax, ay] = P(sx, -HB, sz);
+        const [bx, by] = P(sx, -HB, sz + 0.25);
+        const streak = Skia.PathBuilder.Make();
+        streak.moveTo(ax, ay);
+        streak.lineTo(bx, by);
+        canvas.drawPath(streak.build(), stroke(rgb([255, 220, 140], 1, 0.8 * glowK), line(0.012)));
+      }
       // A floating crust on the lava.
       const cz = zs + hash(n, 80);
       if (cz > zMin + 0.05 && cz < zs + 0.85) {
@@ -802,8 +816,9 @@ const FIGURES: Record<EnemyFigure, (b: Brush, look: EnemyLook) => void> = {
     canvas.drawRect(Skia.XYWHRect(s * 0.42, -s * 0.95 + bob, s * 0.08, s * 0.55), club);
     canvas.drawCircle(s * 0.46, -s * 0.95 + bob, s * 0.12, club);
   },
-  troll({ canvas, s, bob, t, eye }, look) {
-    // Stooped, arms to the floor, tusks and moss on the shoulders.
+  troll({ canvas, s, bob, t, eye, alpha }, look) {
+    // Stooped, arms to the floor, tusks and moss on the shoulders; a faint glow behind so it stands out from the cave wall.
+    glowAt(canvas, 0, -s * 0.45, s * 0.75, [150, 255, 220], 0.18 * alpha);
     const skin = fill(t(look.body));
     poly(canvas, [[-s * 0.28, 0], [s * 0.28, 0], [s * 0.4, -s * 0.7 + bob], [-s * 0.3, -s * 0.76 + bob]], skin);
     canvas.drawCircle(-s * 0.02, -s * 0.74 + bob, s * 0.15, skin);
@@ -846,7 +861,8 @@ const FIGURES: Record<EnemyFigure, (b: Brush, look: EnemyLook) => void> = {
     canvas.drawCircle(s * 0.045, fy - s * 0.9, s * 0.022, eye(look.eye));
   },
   golem({ canvas, s, bob, time, t, eye, alpha }, look) {
-    // Stacked blocks of dark rock with lava in the cracks.
+    // Stacked blocks of rock with lava in the cracks, glowing from within.
+    glowAt(canvas, 0, -s * 0.55, s * 0.8, look.trim, 0.25 * alpha);
     const rock = (x: number, y: number, w: number, h: number, kk = 1) =>
       canvas.drawRect(Skia.XYWHRect(s * x, s * y + bob, s * w, s * h), fill(t(look.body, kk)));
     rock(-0.22, -0.3, 0.16, 0.3);
