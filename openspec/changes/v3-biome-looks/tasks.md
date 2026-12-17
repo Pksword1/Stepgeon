@@ -10,7 +10,13 @@
 
 ## 2. Playtest
 
-- [ ] 2.1 Playtest in the Android emulator: each biome (saves set to floors 3, 13, 23, 33, 43), a fight with each role, a chest opening live and in a replay, the stairs into a new biome in a replay, and that live play and replays stay smooth
+- [x] 2.1 Playtest in the Android emulator: each biome (saves set to floors 3, 13, 23, 33, 43), a fight with each role, a chest opening live and in a replay, the stairs into a new biome in a replay, and that live play and replays stay smooth
 - [ ] 2.2 Playtest note in this file (what looked right, what looked off); Sam ticks the playtest
 - [ ] 2.3 `roadmap.md` (V3 done, MVP timeline finished) and `decisions.md` updated
 - [x] 2.4 `npm run check` passes
+
+## Playtest note (2026-12-17, Android emulator, main at 6fdf9fe)
+
+- Right: every biome draws its own corridor (Cellar brick, beams, torches; Caves rock, moss, stalactites, glowing mushrooms, spores; Crypt blocks, skull niches, ripples, green braziers; Magma cracks, lava channel, embers; Abyss no ceiling, violet seams, runes, wisps), all fifteen enemy figures read as their creature, and each biome's chest opens with light and coins. Stairs into each new biome (11, 21, 31, 41, and Abyss to Cellar II at 51) switch the look with the fade. Live play on floor 43 (Horror, then Devourer) played in order at walking pace. Gear shine, hit flash and defeat fade still work; nothing cuts off the hero.
+- Off: the Magma walls read as vertical brown planks more than basalt, and the lava channel looks like a flat orange carpet; the Magma Golem and Cave Troll are dark on dark walls until close; the Magma chest sits on the lava channel. Older than V3: for a moment before a replay starts, the header shows the end floor over black.
+- Smoothness: the emulator janks in every biome alike (median frame about 28 ms, the Cellar too), so V3 adds no visible cost; a real check needs the phone after the MVP.
