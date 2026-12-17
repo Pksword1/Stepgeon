@@ -7,7 +7,7 @@ How the corridor view on the main screen pictures the delve: the hero in their w
 ## Requirements
 
 ### Requirement: The corridor shows where the hero is
-The main screen SHALL show the hero from behind in a square corridor coloured with the floor's biome palette, matching the saved state: walking with no enemy blocking the way, or facing the enemy being fought. The enemy ahead is drawn as its type once it is close (a Rat, Goblin or Ogre shape for its spot role, in the type's own colours), and an overlay names the biome and the floor and, in a fight, the enemy and how often it swings.
+The main screen SHALL show the hero from behind in a square corridor dressed in the floor's biome look (its colours, wall and floor texture, light and drifting motes), matching the saved state: walking with no enemy blocking the way, or facing the enemy being fought. The enemy ahead is drawn as its own type's figure once it is close, sized by its spot role (quick, middle, heavy), and an overlay names the biome and the floor and, in a fight, the enemy and how often it swings.
 
 #### Scenario: Opening mid-fight
 - **GIVEN** the saved state is a fight with a Goblin on floor 3
@@ -17,11 +17,11 @@ The main screen SHALL show the hero from behind in a square corridor coloured wi
 #### Scenario: Deeper biome
 - **GIVEN** the saved state is a fight with a Wraith on floor 23
 - **WHEN** the app opens
-- **THEN** the corridor has the Sunken Crypt's colours, the Wraith is drawn with the heavy shape in its own colours, and the overlay reads "Sunken Crypt · Floor 23"
+- **THEN** the corridor has the Sunken Crypt's stone blocks, niches and shallow water, the Wraith is drawn as a hooded floating robe at a heavy enemy's size, and the overlay reads "Sunken Crypt · Floor 23"
 
 #### Scenario: Stairs into a new biome during a replay
 - **WHEN** a replay takes the stairs from floor 20 to floor 21
-- **THEN** the corridor's colours change to the Sunken Crypt's with the fade to the next floor
+- **THEN** the corridor changes to the Sunken Crypt's look with the fade to the next floor
 
 ### Requirement: Steps play as steps
 A walking step SHALL be shown as one bob and one stride forward. A combat tick SHALL be shown as a hero swing; an enemy swing SHALL be shown only on the enemy's own swing ticks. Beating an enemy, taking the stairs and a blackout SHALL each be shown (enemy fades out; fade to the next floor; fade to black and back on floor 1).
@@ -64,12 +64,17 @@ The corridor SHALL only draw what the delve already decided; the replay and live
 - **THEN** the saved state already holds the whole walk, and the next open shows the corridor at the current spot
 
 ### Requirement: Chests in the corridor
-A treasure chest on the hero's floor SHALL be drawn in the corridor at its spot (placeholder art until V3), the hero stops at it, and opening it shows briefly in the live view and the replay.
+A treasure chest on the hero's floor SHALL be drawn in the corridor at its spot, in the biome's materials (a domed lid, metal bands and a lock); the hero stops at it, and opening it (the lid tips back, light spills out, coins glint) shows briefly in the live view and the replay.
 
 #### Scenario: Walking up to a chest
 - **GIVEN** a chest stands ahead on the current floor
 - **WHEN** the hero walks toward it
 - **THEN** the chest is drawn ahead, the hero stops at it, and the next step shows it opening
+
+#### Scenario: A chest in the Magma Deep
+- **GIVEN** a chest stands ahead on floor 34
+- **WHEN** the corridor is shown
+- **THEN** the chest is black iron with gold bands
 
 ### Requirement: The hero wears their gear
 The hero SHALL be drawn as a full figure from behind in what is equipped, slot by slot: a fist, Sword or Maul in the right hand; a hood or Helm; a cloth tunic or Mail (ringed sleeves and pauldrons); cloth wraps or Boots. The weapon's swing SHALL match its kind: a punch bare-handed, a quick swing with a Sword, a heavy overhead swing with a Maul.
@@ -123,3 +128,24 @@ When nothing is playing the hero SHALL wear the saved gear, so gear changed outs
 #### Scenario: Swapping on the Gear screen
 - **WHEN** the player puts on a Maul on the Gear screen and returns to the main screen
 - **THEN** the corridor shows the hero holding the Maul
+
+### Requirement: Each biome has its own look
+Each biome SHALL dress the corridor in its own texture, light and drifting motes: the Cellar brick courses, ceiling beams and wall torches; the Fungal Caves lumpy rock, moss, stalactites, glowing mushrooms and drifting spores; the Sunken Crypt stone blocks, burial niches with skulls, shallow water and green braziers; the Magma Deep basalt with glowing cracks, a lava channel and rising embers; The Abyss no ceiling, glowing floor seams, wall runes, floating wisps and motes. The details SHALL stay in place on the walls as the hero walks past, and the repeated biomes ("Cellar II" onward) SHALL look like the first round. Animated details move only while the corridor plays.
+
+#### Scenario: Walking in the Fungal Caves
+- **GIVEN** the hero is walking on floor 13
+- **WHEN** the corridor is shown
+- **THEN** the walls are lumpy rock with moss at their foot, stalactites hang from the ceiling, and clusters of glowing mushrooms light the way
+
+#### Scenario: A repeated biome
+- **GIVEN** the hero is on floor 53 ("Cellar II")
+- **WHEN** the corridor is shown
+- **THEN** it has the Cellar's brick, beams and torches
+
+### Requirement: Every enemy type has its own figure
+Each enemy type SHALL be drawn as its own figure, sized by its spot role: Rat, Spore Bat, Skeleton, Fire Imp and Shade (quick); Goblin, Myconid, Ghoul, Salamander and Horror (middle); Ogre, Cave Troll, Wraith, Magma Golem and Devourer (heavy). Fliers and ghosts (Spore Bat, Fire Imp, Shade, Wraith) hover.
+
+#### Scenario: A Spore Bat
+- **GIVEN** the hero is fighting a Spore Bat on floor 12
+- **WHEN** the corridor is shown
+- **THEN** a bat with beating wings hovers ahead, not a rat
