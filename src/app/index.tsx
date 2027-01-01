@@ -25,6 +25,11 @@ import {
   reachedBiomeLine,
   logbookBonus,
   logbookLine,
+  homestonesLine,
+  hometownOpen,
+  potionBonus,
+  cropIds,
+  townWaits,
   setsCompletedLine,
   soldLine,
   gearStats,
@@ -224,6 +229,8 @@ function HeroCard({ state }: { state: GameState }) {
   const perm = state.prestige.upgrades;
   const maxHp = heroMaxHp(state.upgrades, perm);
   const g = gearStats(state.equipment);
+  const potion = potionBonus(state.hometown);
+  const running = cropIds().filter((c) => state.hometown.active[c] > 0);
   return (
     <View style={styles.card}>
       <Text style={styles.label}>Hero</Text>
@@ -232,8 +239,8 @@ function HeroCard({ state }: { state: GameState }) {
       </Text>
       <Bar value={state.hp} max={maxHp} color={colors.progress} label="Hero HP" />
       <View style={styles.row}>
-        <Text style={styles.text}>Attack {heroAttack(state.upgrades, perm, DEFAULT_BALANCE, g.attack, logbookBonus(state.logbook).attack)}</Text>
-        <Text style={styles.text}>Speed {heroSpeed(state.upgrades, perm, DEFAULT_BALANCE, g.speed).toFixed(2)}</Text>
+        <Text style={styles.text}>Attack {heroAttack(state.upgrades, perm, DEFAULT_BALANCE, g.attack, logbookBonus(state.logbook).attack * potion.attack)}</Text>
+        <Text style={styles.text}>Speed {heroSpeed(state.upgrades, perm, DEFAULT_BALANCE, g.speed * potion.speed).toFixed(2)}</Text>
         <Text style={[styles.text, { color: colors.gold }]}>{state.gold.toLocaleString()} gold</Text>
       </View>
       <View style={styles.row}>
@@ -241,6 +248,11 @@ function HeroCard({ state }: { state: GameState }) {
         <Text style={styles.text}>Dodge {Math.round(g.dodge * 100)}%</Text>
         <Text style={styles.text}>Crit {Math.round(g.crit * 100)}%</Text>
       </View>
+      {running.map((c) => (
+        <Text key={c} style={[styles.text, { color: colors.progress }]}>
+          {DEFAULT_BALANCE.hometown.crops[c].name} potion · {state.hometown.active[c].toLocaleString()} steps left
+        </Text>
+      ))}
       <Text style={styles.muted}>
         Swings {g.swing === 1 ? 'every step' : `every ${g.swing} steps`}. HP does not heal. A blackout sends you back to
         floor 1 with your gold and gear.
@@ -253,6 +265,18 @@ function HeroCard({ state }: { state: GameState }) {
           Logbook · {state.logbook.creatures.length + state.logbook.places.length + state.logbook.items.length} entries
         </Text>
       </Pressable>
+      {hometownOpen(state) && (
+        <Pressable
+          style={[styles.button, styles.devButton, townWaits(state) && styles.buttonHighlight]}
+          onPress={() => router.push('/hometown')}
+          accessibilityRole="button"
+        >
+          <Text style={styles.buttonTitle}>
+            Hometown · {state.hometown.homestones.toLocaleString()} Homestone{state.hometown.homestones === 1 ? '' : 's'}
+          </Text>
+          {townWaits(state) && <Text style={styles.buttonSub}>Something to do in town</Text>}
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -288,8 +312,8 @@ function PrestigeSection({
           sub={
             (hint ? `${prestigeHintShort(hint)}. ` : '') +
             (state.prestige.upgrades.headStart > 0
-              ? 'Resets floor, gold, upgrades and gear. Permanent upgrades and your Head Start kit stay.'
-              : 'Resets floor, gold, upgrades and gear. Permanent upgrades stay.')
+              ? 'Resets floor, gold, upgrades and gear. Permanent upgrades, your Head Start kit, logbook and Hometown stay.'
+              : 'Resets floor, gold, upgrades and gear. Permanent upgrades, logbook and Hometown stay.')
           }
           highlight={hint !== null}
           enabled
@@ -344,6 +368,7 @@ function ReportCard({ report, hint, onDismiss }: { report: WalkReport; hint: Pre
     setsCompletedLine(report.setsCompleted),
     reachedBiomeLine(report),
     logbookLine(report.logbookWritten),
+    homestonesLine(report.homestonesEarned),
     report.blackouts > 0 && `Blacked out ${report.blackouts === 1 ? 'once' : `${report.blackouts} times`}`,
   ].filter(Boolean) as string[];
   return (

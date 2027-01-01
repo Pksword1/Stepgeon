@@ -6,6 +6,7 @@
  */
 
 import type { GearBalance } from './gear';
+import type { HometownBalance } from './hometown';
 import type { LogbookBalance } from './logbook';
 
 export type StatKey = 'attack' | 'hp' | 'speed';
@@ -55,6 +56,9 @@ export interface Balance {
   enemyHpGrowth: number;
   enemyBaseAttack: number;
   enemyAttackGrowth: number;
+  /** Past floor deepFrom, enemy HP and attack also grow by deepGrowth per floor. */
+  deepFrom: number;
+  deepGrowth: number;
   enemyBaseGold: number;
   enemyGoldGrowth: number;
   /** Every enemy type, by id. */
@@ -71,6 +75,9 @@ export interface Balance {
 
   /** Logbook: entry chances and the bonus per entry (see logbook.ts). */
   logbook: LogbookBalance;
+
+  /** Hometown: Homestones, buildings, crops and potions (see hometown.ts). */
+  hometown: HometownBalance;
 
   /** Deepest floor needed to unlock prestige. */
   prestigeUnlockFloor: number;
@@ -134,6 +141,8 @@ export const DEFAULT_BALANCE: Balance = {
   enemyHpGrowth: 1.26,
   enemyBaseAttack: 2,
   enemyAttackGrowth: 1.22,
+  deepFrom: 10,
+  deepGrowth: 1.15,
   enemyBaseGold: 4,
   enemyGoldGrowth: 1.2,
   enemyTypes: {
@@ -296,6 +305,25 @@ export const DEFAULT_BALANCE: Balance = {
     goldPerItem: 0.002,
   },
 
+  hometown: {
+    floor: 2,
+    stepsPerHomestone: 500,
+    homestonesPerFloor: 1,
+    buildings: {
+      farm: { name: 'Farm', floor: 2, costs: [5] },
+      stove: { name: 'Stove', floor: 5, costs: [10] },
+      plot: { name: 'Farm plot', floor: 7, costs: [15, 33] },
+    },
+    crops: {
+      sunroot: { name: 'Sunroot', floor: 2, growHours: 2, harvest: 3, potion: { herbs: 3, components: { hide: 2 }, brewHours: 1, attack: 1.2, speed: 1 } },
+      glowcap: { name: 'Glowcap', floor: 13, growHours: 6, harvest: 3, potion: { herbs: 3, components: { hide: 3 }, brewHours: 3, attack: 1, speed: 1.25 } },
+    },
+    potionSteps: 2500,
+    potionStepsMax: 7500,
+    batch: 3,
+    shelf: 6,
+  },
+
   prestigeUnlockFloor: 10,
   prestigeHintSteps: 5000,
   prestigeBasePoints: 4,
@@ -369,13 +397,16 @@ export function enemyPosition(floor: number, index: number, b: Balance = DEFAULT
   return Math.round(floorLength(floor, b) * b.enemyPositions[index]);
 }
 
+/** How much tougher (HP and attack) enemies past floor deepFrom are, on top of their normal growth. */
+export const deepFactor = (floor: number, b: Balance = DEFAULT_BALANCE) => b.deepGrowth ** Math.max(0, floor - b.deepFrom);
+
 /** The floor's base enemy numbers, before the enemy type's multipliers. */
 export function floorEnemyHp(floor: number, b: Balance = DEFAULT_BALANCE): number {
-  return grow(b.enemyBaseHp, b.enemyHpGrowth, floor - 1);
+  return grow(b.enemyBaseHp, b.enemyHpGrowth, floor - 1) * deepFactor(floor, b);
 }
 
 export function floorEnemyAttack(floor: number, b: Balance = DEFAULT_BALANCE): number {
-  return grow(b.enemyBaseAttack, b.enemyAttackGrowth, floor - 1);
+  return grow(b.enemyBaseAttack, b.enemyAttackGrowth, floor - 1) * deepFactor(floor, b);
 }
 
 export function floorEnemyGold(floor: number, b: Balance = DEFAULT_BALANCE): number {

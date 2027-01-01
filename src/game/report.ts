@@ -26,6 +26,7 @@ export function mergeReports(a: DelveReport, b: DelveReport): DelveReport {
     componentsGained: addComponents(a.componentsGained, b.componentsGained),
     setsCompleted: [...a.setsCompleted, ...b.setsCompleted],
     logbookWritten: [...a.logbookWritten, ...b.logbookWritten],
+    homestonesEarned: a.homestonesEarned + b.homestonesEarned,
   };
 }
 

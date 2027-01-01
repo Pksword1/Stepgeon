@@ -241,7 +241,7 @@ describe('kept for life', () => {
 describe('the card and the save', () => {
   const walk = (logbookWritten: string[]): DelveReport => ({
     steps: 100, fromFloor: 1, toFloor: 1, deepestFloor: 1, floorsCleared: 0, enemiesDefeated: 0, goldEarned: 0, blackouts: 0,
-    itemsFound: [], chestsOpened: 0, itemsSold: 0, saleGold: 0, componentsGained: {}, setsCompleted: [], logbookWritten,
+    itemsFound: [], chestsOpened: 0, itemsSold: 0, saleGold: 0, componentsGained: {}, setsCompleted: [], logbookWritten, homestonesEarned: 0,
   });
 
   it('names new entries, creatures and places first, and adds up across walks', () => {
@@ -264,7 +264,7 @@ describe('the card and the save', () => {
     const { logbook: _l, ...v13 } = { ...s, version: 13, walkReport: { ...walk([]), since: '2026-12-16T08:00:00Z' } };
     const { logbookWritten: _w, ...card13 } = v13.walkReport;
     const loaded = deserialize(JSON.stringify({ ...v13, walkReport: card13 }));
-    expect(loaded.version).toBe(14);
+    expect(loaded.version).toBe(15);
     expect(loaded.records.enemiesDefeated).toBe(4000);
     expect(loaded.logbook).toMatchObject({ creatures: [], kills: {}, places: [], items: [], findIn: null });
     expect(loaded.walkReport?.logbookWritten).toEqual([]);

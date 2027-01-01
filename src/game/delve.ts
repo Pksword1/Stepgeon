@@ -17,6 +17,7 @@ import {
   type Balance,
 } from './balance';
 import { floorTier, gainItem, SLOTS, gearStats, lootItem, lootTable, wornSet, type LootTable } from './gear';
+import { earnHomestones, nextPotionEnd, potionBonus, wearOff } from './hometown';
 import { drawFindIn, logbookBonus, logKill, nextPlace } from './logbook';
 import { addComponents } from './report';
 import { nextRandom } from './rng';
@@ -96,17 +97,25 @@ function resolveSteps(
   const steps = sanitizeSteps(rawSteps);
   const perm = start.prestige.upgrades;
   const enemyCount = b.enemyPositions.length;
-  // Hero stats change only when a dropped item goes on (a Swift set changes Speed too)
-  // and when a creature or item entry is written (Attack, gold).
+  // Hero stats change only when a dropped item goes on (a Swift set changes Speed too),
+  // when a creature or item entry is written (Attack, gold), and when a potion ends.
   const fightStats = (st: GameState) => {
     const g = gearStats(st.equipment, b);
     const lb = logbookBonus(st.logbook, b);
-    return { ...g, atk: heroAttack(start.upgrades, perm, b, g.attack, lb.attack), walk: heroSpeed(start.upgrades, perm, b, g.speed), gold: lb.gold };
+    const potion = potionBonus(st.hometown, b);
+    return {
+      ...g,
+      atk: heroAttack(start.upgrades, perm, b, g.attack, lb.attack * potion.attack),
+      walk: heroSpeed(start.upgrades, perm, b, g.speed * potion.speed),
+      gold: lb.gold,
+    };
   };
   let hero = fightStats(start);
 
   let s: GameState = start;
-  let left = steps;
+  /** Steps left until a potion ends or the batch does, and the steps of the batch after that. */
+  let left = 0;
+  let later = steps;
   let floorsCleared = 0;
   let enemiesDefeated = 0;
   let goldEarned = 0;
@@ -117,6 +126,9 @@ function resolveSteps(
   let deepest = start.floor;
   /** Steps used up when the run last reached a new deepest floor in this walk, or null. */
   let deeperAt: number | null = null;
+  /** New deepest floors of the run, and the steps used up when the lifetime record opened the Hometown (null: not yet). */
+  let newFloors = 0;
+  let townAt: number | null = start.records.deepestFloor >= b.hometown.floor ? 0 : null;
   const itemsFound: string[] = [];
   const setsCompleted: number[] = [];
   const logbookWritten: string[] = [];
@@ -161,127 +173,141 @@ function resolveSteps(
     return true;
   };
 
-  while (left > 0) {
-    if (s.enemyHp !== null) {
-      // Fight: each step is a tick; each side swings on its own interval, and
-      // each swing may be dodged, crit and softened by armor (see fightTicks).
-      const idx = s.nextEnemy;
-      const eSwing = enemySwing(s.floor, idx, b);
-      const t0 = s.fightTicks;
-      const fight = fightTicks(
-        { hp: s.hp, attack: hero.atk, swing: hero.swing, armor: hero.armor, dodge: hero.dodge, crit: hero.crit },
-        {
-          hp: s.enemyHp,
-          attack: enemyAttack(s.floor, idx, b),
-          swing: eSwing,
-          armor: 0,
-          dodge: enemyDodge(s.floor, idx, b),
-          crit: enemyCrit(s.floor, idx, b),
-        },
-        t0,
-        left,
-        s.rng,
-        b.gear.critMultiplier,
-      );
-      const { enemyHp, hp, rng, ticks } = fight;
-      left -= ticks;
-      record?.push({
-        kind: 'fight',
-        floor: s.floor,
-        enemy: enemyTypeId(s.floor, idx, b),
-        ticks,
-        startTick: t0,
-        heroSwing: hero.swing,
-        enemySwing: eSwing,
-        outcome: enemyHp === 0 ? (hp === 0 ? 'both' : 'won') : hp === 0 ? 'lost' : 'ongoing',
-      });
-      s = { ...s, enemyHp, hp, fightTicks: t0 + ticks, rng };
-      if (enemyHp === 0) {
-        const gold = enemyGold(s.floor, idx, perm, b, hero.gold);
-        goldEarned += gold;
-        enemiesDefeated += 1;
-        s = { ...s, gold: s.gold + gold, enemyHp: null, fightTicks: 0, nextEnemy: idx + 1 };
-        const logged = logKill(s, enemyTypeId(s.floor, idx, b), b);
-        s = logged.state;
-        if (logged.written) {
-          logbookWritten.push(logged.written);
-          hero = fightStats(s);
+  // A potion that ends inside the batch splits it there: the rest goes at the new Attack and Speed.
+  while (later > 0) {
+    const span = Math.min(later, nextPotionEnd(s.hometown));
+    left = span;
+    later -= span;
+    hero = fightStats(s);
+    while (left > 0) {
+      if (s.enemyHp !== null) {
+        // Fight: each step is a tick; each side swings on its own interval, and
+        // each swing may be dodged, crit and softened by armor (see fightTicks).
+        const idx = s.nextEnemy;
+        const eSwing = enemySwing(s.floor, idx, b);
+        const t0 = s.fightTicks;
+        const fight = fightTicks(
+          { hp: s.hp, attack: hero.atk, swing: hero.swing, armor: hero.armor, dodge: hero.dodge, crit: hero.crit },
+          {
+            hp: s.enemyHp,
+            attack: enemyAttack(s.floor, idx, b),
+            swing: eSwing,
+            armor: 0,
+            dodge: enemyDodge(s.floor, idx, b),
+            crit: enemyCrit(s.floor, idx, b),
+          },
+          t0,
+          left,
+          s.rng,
+          b.gear.critMultiplier,
+        );
+        const { enemyHp, hp, rng, ticks } = fight;
+        left -= ticks;
+        record?.push({
+          kind: 'fight',
+          floor: s.floor,
+          enemy: enemyTypeId(s.floor, idx, b),
+          ticks,
+          startTick: t0,
+          heroSwing: hero.swing,
+          enemySwing: eSwing,
+          outcome: enemyHp === 0 ? (hp === 0 ? 'both' : 'won') : hp === 0 ? 'lost' : 'ongoing',
+        });
+        s = { ...s, enemyHp, hp, fightTicks: t0 + ticks, rng };
+        if (enemyHp === 0) {
+          const gold = enemyGold(s.floor, idx, perm, b, hero.gold);
+          goldEarned += gold;
+          enemiesDefeated += 1;
+          s = { ...s, gold: s.gold + gold, enemyHp: null, fightTicks: 0, nextEnemy: idx + 1 };
+          const logged = logKill(s, enemyTypeId(s.floor, idx, b), b);
+          s = logged.state;
+          if (logged.written) {
+            logbookWritten.push(logged.written);
+            hero = fightStats(s);
+          }
+          const table = lootTable(enemyTypeId(s.floor, idx, b), b);
+          const drop = rollLoot(s, table, b);
+          s = drop.state;
+          if (drop.item) find(drop.item);
+          const parts = rollComponents(s, table, b);
+          s = parts.state;
+          gather(parts.got);
         }
-        const table = lootTable(enemyTypeId(s.floor, idx, b), b);
-        const drop = rollLoot(s, table, b);
-        s = drop.state;
-        if (drop.item) find(drop.item);
-        const parts = rollComponents(s, table, b);
-        s = parts.state;
-        gather(parts.got);
+        if (hp === 0) {
+          blackouts += 1;
+          record?.push({ kind: 'blackout' });
+          s = blackout(s, b);
+        }
+        continue;
       }
-      if (hp === 0) {
-        blackouts += 1;
-        record?.push({ kind: 'blackout' });
-        s = blackout(s, b);
-      }
-      continue;
-    }
 
-    // Walk toward the next enemy, or the stairs once they're all beaten; an unopened chest before either comes first.
-    const enemyAhead = s.nextEnemy < enemyCount;
-    const stop = enemyAhead ? enemyPosition(s.floor, s.nextEnemy, b) : floorLength(s.floor, b);
-    const chestAt = chestPosition(s.floor, b);
-    const chestAhead = s.chest && s.distance <= chestAt && chestAt < stop;
-    const target = chestAhead ? chestAt : stop;
-    const needed = Math.max(0, Math.ceil((target - s.distance) / hero.walk - 1e-9));
-    const ahead = chestAhead ? CHEST : enemyAhead ? enemyTypeId(s.floor, s.nextEnemy, b) : null;
-    // A place found before arriving splits the walk: the rest goes at the new Speed.
-    const canFind = nextPlace(s.logbook, biomeAt(s.floor, b).id, b) !== null;
-    if (canFind && needed > 0 && s.logbook.findIn === null) s = drawFindIn(s, b);
-    const findIn = s.logbook.findIn;
-    if (canFind && findIn !== null && findIn < needed && findIn <= left) {
-      record?.push({ kind: 'walk', floor: s.floor, steps: findIn, enemyAhead: ahead, stepsLeft: needed - findIn });
-      s = { ...s, distance: s.distance + findIn * hero.walk };
-      left -= findIn;
-      findPlace(findIn);
-      continue;
+      // Walk toward the next enemy, or the stairs once they're all beaten; an unopened chest before either comes first.
+      const enemyAhead = s.nextEnemy < enemyCount;
+      const stop = enemyAhead ? enemyPosition(s.floor, s.nextEnemy, b) : floorLength(s.floor, b);
+      const chestAt = chestPosition(s.floor, b);
+      const chestAhead = s.chest && s.distance <= chestAt && chestAt < stop;
+      const target = chestAhead ? chestAt : stop;
+      const needed = Math.max(0, Math.ceil((target - s.distance) / hero.walk - 1e-9));
+      const ahead = chestAhead ? CHEST : enemyAhead ? enemyTypeId(s.floor, s.nextEnemy, b) : null;
+      // A place found before arriving splits the walk: the rest goes at the new Speed.
+      const canFind = nextPlace(s.logbook, biomeAt(s.floor, b).id, b) !== null;
+      if (canFind && needed > 0 && s.logbook.findIn === null) s = drawFindIn(s, b);
+      const findIn = s.logbook.findIn;
+      if (canFind && findIn !== null && findIn < needed && findIn <= left) {
+        record?.push({ kind: 'walk', floor: s.floor, steps: findIn, enemyAhead: ahead, stepsLeft: needed - findIn });
+        s = { ...s, distance: s.distance + findIn * hero.walk };
+        left -= findIn;
+        findPlace(findIn);
+        continue;
+      }
+      const walked = Math.min(needed, left);
+      if (walked > 0) {
+        record?.push({ kind: 'walk', floor: s.floor, steps: walked, enemyAhead: ahead, stepsLeft: needed - walked });
+      }
+      if (needed > left) {
+        s = { ...s, distance: s.distance + left * hero.walk };
+        findPlace(left);
+        left = 0;
+        break;
+      }
+      left -= needed;
+      findPlace(needed);
+      if (chestAhead) {
+        // At the chest; the next step (if any is left) opens it.
+        s = { ...s, distance: target };
+        if (left === 0) break;
+        left -= 1;
+        const gold = Math.max(1, Math.round(hero.gold * b.gear.chestGold * floorEnemyGold(s.floor, b) * (1 + b.permanentBonus.greed * perm.greed)));
+        goldEarned += gold;
+        chestsOpened += 1;
+        s = { ...s, chest: false, gold: s.gold + gold };
+        const loot = rollLoot(s, { ...b.gear.chestLoot, chance: 1 }, b);
+        s = loot.state;
+        record?.push({ kind: 'chest', floor: s.floor, gold });
+        if (loot.item) find(loot.item);
+        gather(chestComponents(s.floor, b));
+      } else if (enemyAhead) {
+        s = { ...s, distance: target, enemyHp: enemyMaxHp(s.floor, s.nextEnemy, b), fightTicks: 0 };
+      } else {
+        const floor = s.floor + 1;
+        floorsCleared += 1;
+        deepest = Math.max(deepest, floor);
+        record?.push({ kind: 'stairs', toFloor: floor });
+        if (floor > s.deepestFloor) {
+          deeperAt = steps - later - left;
+          newFloors += 1;
+          if (floor >= b.hometown.floor) townAt ??= deeperAt;
+        }
+        s = startFloor({ ...s, deepestFloor: Math.max(s.deepestFloor, floor) }, floor, b);
+      }
     }
-    const walked = Math.min(needed, left);
-    if (walked > 0) {
-      record?.push({ kind: 'walk', floor: s.floor, steps: walked, enemyAhead: ahead, stepsLeft: needed - walked });
-    }
-    if (needed > left) {
-      s = { ...s, distance: s.distance + left * hero.walk };
-      findPlace(left);
-      left = 0;
-      break;
-    }
-    left -= needed;
-    findPlace(needed);
-    if (chestAhead) {
-      // At the chest; the next step (if any is left) opens it.
-      s = { ...s, distance: target };
-      if (left === 0) break;
-      left -= 1;
-      const gold = Math.max(1, Math.round(hero.gold * b.gear.chestGold * floorEnemyGold(s.floor, b) * (1 + b.permanentBonus.greed * perm.greed)));
-      goldEarned += gold;
-      chestsOpened += 1;
-      s = { ...s, chest: false, gold: s.gold + gold };
-      const loot = rollLoot(s, { ...b.gear.chestLoot, chance: 1 }, b);
-      s = loot.state;
-      record?.push({ kind: 'chest', floor: s.floor, gold });
-      if (loot.item) find(loot.item);
-      gather(chestComponents(s.floor, b));
-    } else if (enemyAhead) {
-      s = { ...s, distance: target, enemyHp: enemyMaxHp(s.floor, s.nextEnemy, b), fightTicks: 0 };
-    } else {
-      const floor = s.floor + 1;
-      floorsCleared += 1;
-      deepest = Math.max(deepest, floor);
-      record?.push({ kind: 'stairs', toFloor: floor });
-      if (floor > s.deepestFloor) deeperAt = steps - left;
-      s = startFloor({ ...s, deepestFloor: Math.max(s.deepestFloor, floor) }, floor, b);
-    }
+    s = { ...s, hometown: wearOff(s.hometown, span) };
   }
 
+  const stones = earnHomestones(s.hometown, townAt === null ? 0 : steps - townAt, newFloors, b);
   const state: GameState = {
     ...s,
+    hometown: stones.town,
     totalSteps: start.totalSteps + steps,
     stepsSinceDeeper: deeperAt === null ? start.stepsSinceDeeper + steps : steps - deeperAt,
     records: {
@@ -308,6 +334,7 @@ function resolveSteps(
       componentsGained,
       setsCompleted,
       logbookWritten,
+      homestonesEarned: stones.earned,
     },
   };
 }

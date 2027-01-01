@@ -46,6 +46,7 @@ describe('pacing measurements', () => {
     enemyHpGrowth: 1,
     enemyBaseAttack: 3,
     enemyAttackGrowth: 1,
+    deepGrowth: 1,
   };
 
   it('gives the same game whatever the slice size (slicing only measures)', () => {

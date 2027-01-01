@@ -1,8 +1,9 @@
 import type { PermanentLevels, StatLevels } from './balance';
 import type { Equipment } from './gear';
+import type { Hometown } from './hometown';
 import type { Logbook } from './logbook';
 
-export const STATE_VERSION = 14;
+export const STATE_VERSION = 15;
 
 /** Crafting components the hero carries, by component id (Hide, Scrap, Tusk). */
 export type Components = Record<string, number>;
@@ -69,6 +70,8 @@ export interface GameState {
   walkReport: WalkReport | null;
   /** The logbook: lifetime collection and its bonuses, kept through blackout and prestige. */
   logbook: Logbook;
+  /** The Hometown: Homestones, farm, stove and potions, kept through blackout and prestige. */
+  hometown: Hometown;
   /** Player settings: kept through blackout and prestige. */
   settings: Settings;
 }
@@ -102,6 +105,8 @@ export interface DelveReport {
   setsCompleted: number[];
   /** Logbook entries written (creature ids, place ids, item entries "kind:tier"), in order. */
   logbookWritten: string[];
+  /** Homestones earned (from steps and new deepest floors). */
+  homestonesEarned: number;
 }
 
 /** The saved "While you walked…" card: reports added up since `since`. */

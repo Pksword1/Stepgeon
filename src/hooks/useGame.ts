@@ -8,6 +8,13 @@ import {
   buyUpgrade as buyUpgradePure,
   dismissWalkReport,
   wearItem as wearItemPure,
+  brew as brewPure,
+  build as buildPure,
+  collectTown,
+  drink as drinkPure,
+  plant as plantPure,
+  repeatAll as repeatAllPure,
+  type BuildingId,
   craft as craftPure,
   setAutoEquip as setAutoEquipPure,
   prestige as prestigePure,
@@ -46,6 +53,14 @@ export interface UseGame {
   craft: (id: string) => void;
   /** Settings: a better drop goes straight on (on) or every drop goes to the bag (off). */
   setAutoEquip: (on: boolean) => void;
+  /** Hometown: pay for a building, plant a plot, brew potions, drink one, and "Repeat all". */
+  build: (id: BuildingId) => void;
+  plant: (plot: number, crop: string) => void;
+  brew: (crop: string, count: number) => void;
+  drink: (crop: string) => void;
+  repeatTown: () => void;
+  /** Bring in ripe crops and finished potions now (every sync does it too). */
+  collect: () => void;
   requestPermission: () => Promise<void>;
 }
 
@@ -77,7 +92,8 @@ function useGameState(): UseGame {
     try {
       const current = stateRef.current ?? (await loadGame());
       const result = await syncSteps(current, source, new Date());
-      commit(result.state);
+      // Ripe crops and finished potions come in on every sync, even when the steps couldn't be read.
+      commit(collectTown(result.state, Date.now()));
       setStatus(result.status);
       if (result.timeline && result.report && result.report.steps > 0) {
         playbackId.current += 1;
@@ -137,6 +153,17 @@ function useGameState(): UseGame {
   const craft = useCallback((id: string) => apply((s) => craftPure(s, id)), [apply]);
   const setAutoEquip = useCallback((on: boolean) => apply((s) => setAutoEquipPure(s, on)), [apply]);
 
+  const build = useCallback((id: BuildingId) => apply((s) => buildPure(s, id)), [apply]);
+  const plant = useCallback((plot: number, crop: string) => apply((s) => plantPure(s, plot, crop, Date.now())), [apply]);
+  const brew = useCallback((crop: string, count: number) => apply((s) => brewPure(s, crop, count, Date.now())), [apply]);
+  const drink = useCallback((crop: string) => apply((s) => drinkPure(s, crop)), [apply]);
+  const repeatTown = useCallback(() => apply((s) => repeatAllPure(s, Date.now())), [apply]);
+  const collect = useCallback(() => {
+    const s = stateRef.current;
+    const next = s && collectTown(s, Date.now());
+    if (next && next !== s) commit(next);
+  }, [commit]);
+
   const requestPermission = useCallback(async () => {
     await source.requestPermission();
     await sync();
@@ -157,6 +184,12 @@ function useGameState(): UseGame {
     wearItem,
     craft,
     setAutoEquip,
+    build,
+    plant,
+    brew,
+    drink,
+    repeatTown,
+    collect,
     requestPermission,
   };
 }
