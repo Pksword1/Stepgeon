@@ -2,6 +2,7 @@ import { biomeBlock, DEFAULT_BALANCE, enemyAttack, enemyPosition, heroSpeed, typ
 import { craft, recipes } from './crafting';
 import { floorTier, gearStats, itemId, beats, noEquipment, wornItem, wornSet, type Equipment, type Rarity } from './gear';
 import { applySteps, blackout } from './delve';
+import { brew, build, buildBlock, canDrink, collectTown, cropIds, cropKnown, drink, maxBrew, plant, type BuildingId } from './hometown';
 import { buyPermanent, canBuyPermanent, canPrestige, nextPermanentCost, PERMANENT_KEYS, prestige, prestigeHint } from './prestige';
 import { makeRng } from './rng';
 import { initialState } from './state';
@@ -77,6 +78,8 @@ export interface SimDay {
   deadSteps: number;
   /** Logbook entries written by the end of the day: creatures, places, items. */
   logbook: [number, number, number];
+  /** Lifetime deepest floor at the end of the day. */
+  record: number;
 }
 
 /** The climb from a prestige back to the previous run's deepest floor. */
@@ -124,6 +127,11 @@ export interface SimSummary {
   recordDays: number[];
   /** Day each biome block (floors 1-10, 11-20 …) was first reached, by block index; blocks never reached are left out. */
   biomeDays: number[];
+  /** Day each Hometown building went up, in order (a second and third farm plot are two entries). */
+  townDays: { id: BuildingId; day: number }[];
+  potionsDrunk: number;
+  /** Steps walked with a potion running. */
+  potionSteps: number;
   totalSteps: number;
   deadSteps: number;
   final: GameState;
@@ -183,6 +191,55 @@ export function craftUpgrades(state: GameState, b: Balance): { state: GameState;
   }
 }
 
+const HOUR_MS = 3_600_000;
+
+/** When the day's app opens are, in hours: spread evenly from 8:00 to 21:00. */
+const openHour = (j: number, opens: number) => 8 + (opens > 1 ? (13 * j) / (opens - 1) : 13);
+
+/**
+ * The sim's player in town on an app open: builds what is affordable, drinks
+ * enough to last `nextWalk` steps (up to the limit), and brews, then plants,
+ * the kind there is least of.
+ */
+function tendTown(state: GameState, now: number, nextWalk: number, b: Balance): { state: GameState; built: BuildingId[]; drunk: number } {
+  let s = collectTown(state, now, b);
+  const built: BuildingId[] = [];
+  for (;;) {
+    const id = (['farm', 'stove', 'plot'] as const).find((x) => buildBlock(s, x, b) === null);
+    if (!id) break;
+    s = build(s, id, b);
+    built.push(id);
+  }
+  const crops = cropIds(b).filter((c) => cropKnown(s, c, b));
+  let drunk = 0;
+  for (const c of crops) {
+    while (s.hometown.active[c] < nextWalk && canDrink(s, c, b)) {
+      s = drink(s, c, b);
+      drunk += 1;
+    }
+  }
+  /** Potions of a kind: on the shelf, on the stove and still running. */
+  const potions = (c: string) => {
+    const t = s.hometown;
+    return t.potions[c] + (t.stove?.crop === c && t.stove.readyAt !== null ? t.stove.count : 0) + t.active[c] / b.hometown.potionSteps;
+  };
+  /** The same, plus what its herbs and growing plots will make. */
+  const supply = (c: string) => {
+    const growing = s.hometown.plots.filter((p) => p.crop === c && p.readyAt !== null).length * b.hometown.crops[c].harvest;
+    return potions(c) + (s.hometown.herbs[c] + growing) / b.hometown.crops[c].potion.herbs;
+  };
+  const least = (ids: string[], of: (c: string) => number) => ids.reduce((a, c) => (of(c) < of(a) ? c : a));
+  const brewable = crops.filter((c) => maxBrew(s, c, b) > 0);
+  if (brewable.length > 0) {
+    const c = least(brewable, potions);
+    s = brew(s, c, maxBrew(s, c, b), now, b);
+  }
+  s.hometown.plots.forEach((p, i) => {
+    if (p.readyAt === null) s = plant(s, i, least(crops, supply), now, b);
+  });
+  return { state: s, built, drunk };
+}
+
 function spendPoints(state: GameState, b: Balance): GameState {
   let s = state;
   for (;;) {
@@ -218,6 +275,9 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
   const snapshots: SimSnapshot[] = [];
   const recordDays: number[] = [];
   const biomeDays: number[] = [];
+  const townDays: { id: BuildingId; day: number }[] = [];
+  let potionsDrunk = 0;
+  let potionSteps = 0;
   let totalSteps = 0;
   let deadSteps = 0;
   let climbFrom: { day: number; steps: number; target: number } | null = null;
@@ -249,6 +309,8 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
           if (set?.pieces === 2) weekSet2 += n;
           if (set && set.pieces >= 3) weekSet3 += n;
         }
+        const running = Object.values(s.hometown.active).reduce((a, x) => Math.max(a, x), 0);
+        potionSteps += Math.min(n, running);
         const { state, report } = applySteps(s, n, b);
         s = state;
         done += n;
@@ -299,6 +361,11 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
         prestigeDays.push(day);
         prestiged = true;
       }
+      const opens = opts.openSplits.length;
+      const town = tendTown(s, (i * 24 + openHour(j, opens)) * HOUR_MS, opts.meanSteps * opts.openSplits[(j + 1) % opens], b);
+      s = town.state;
+      potionsDrunk += town.drunk;
+      for (const id of town.built) townDays.push({ id, day });
     });
 
     totalSteps += steps;
@@ -325,6 +392,7 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
       newRecord,
       deadSteps: dayDead,
       logbook: [s.logbook.creatures.length, s.logbook.places.length, s.logbook.items.length],
+      record: s.records.deepestFloor,
     });
   });
 
@@ -346,6 +414,9 @@ export function simulate(partial: Partial<SimOptions> = {}): SimSummary {
     snapshots,
     recordDays,
     biomeDays,
+    townDays,
+    potionsDrunk,
+    potionSteps,
     totalSteps,
     deadSteps,
     final: s,
@@ -364,13 +435,13 @@ function snapshot(state: GameState, day: number, b: Balance): SimSnapshot {
 
 /**
  * Steps to get from the start of floor 1 back to the run's frontier, as after a
- * blackout (full HP, today's stats and gear, no purchases on the way): the
+ * blackout (full HP, today's stats and gear, no potions, no purchases on the way): the
  * start of the run's deepest floor, or the step where the hero blacks out on
  * the way if that comes first. Null if it takes over `cap` steps.
  */
 export function walkBackSteps(state: GameState, b: Balance = DEFAULT_BALANCE, cap = 200_000): number | null {
   const target = state.deepestFloor;
-  let s = blackout(state, b);
+  let s = blackout({ ...state, hometown: { ...state.hometown, active: {} } }, b);
   let steps = 0;
   // Big strides first, then single steps, so the count is exact but cheap.
   for (const stride of [1000, 100, 10, 1]) {

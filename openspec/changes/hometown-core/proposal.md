@@ -78,3 +78,9 @@ Town art, buddies, the Notice Board and other buildings, Rich Soil, Kettle, more
 ## Impact
 
 New `src/game/hometown.ts` and `src/app/hometown.tsx`; `balance.ts`, `delve.ts`, `report.ts`, `state.ts`, `types.ts`, `simulate.ts`, `scripts/sweep.ts`, `src/hooks/useGame.ts`, the main screen, tests, `roadmap.md` and `decisions.md`. Prototype: `hometown-core/prototype.patch` in the project files.
+
+## As built (2027-01-01)
+
+- Sam approved as proposed. Built as proposed, with the same pacing as the prototype: floor 21.8 on day 30, 35.9 on day 90, and every 7,000-step target of this change holds (see `sweep.md`).
+- The Hometown button gets a gold border when something in town can be done (a building to pay for, an empty plot, a potion to brew).
+- The prestige button now says that the logbook and the Hometown stay.

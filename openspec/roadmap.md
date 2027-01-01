@@ -39,4 +39,6 @@ Balance finding: with floors growing 5% each, more Speed raises the dead-step sh
 
 Highest pacing risk: 2 (flat armor with no healing), 3 (prestige multipliers and head starts shorten every later climb), 4 (gear stacking on upgrades).
 
+After the MVP, the Hometown and the skill tree come first, one change each (design: https://claude.ai/artifact/8m7Zc3WAF6tRS9fDYgNKPx). 1. Hometown core: **built 2027-01-01** (PR 52), phone playtest next. The later steps are in the design and not approved yet.
+
 After the MVP: random events (banes and boons: traps, healing fountains), healing (regeneration, healing armor, lifesteal procs), selling or salvaging from the inventory, gold costs for crafting.

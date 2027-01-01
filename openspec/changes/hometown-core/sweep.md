@@ -1,4 +1,35 @@
-# Sweep: prototype numbers
+# Sweep numbers
+
+## As built
+
+`npm run sweep` on the finished code. The marks use this change's targets, and they all pass for the 7,000-step walker. Tightest: dead steps (38% of 40%), never buying HP (1.15 of 1.15), second climb (0.68 of 0.7) and depth per run (1.03 of 1).
+
+```
+== live (prestige on the hint: 5,000 steps with no new deepest floor)
+  3500: first10 d6.6 cycle2 5.0d cycle3 2.8d prestiges 5.0 blackout d3.0 deepest 19 reward 1.00 week1 items 17.4 (opens with an item 0.68) chests 9.4 sold 22.0 crafted 1.8 set 2pc/3pc 0.43/0.09
+  7000: first10 d3.6 cycle2 2.8d cycle3 1.4d prestiges 9.8 blackout d2.0 deepest 28 reward 1.00 week1 items 30.6 (opens with an item 0.81) chests 19.2 sold 49.2 crafted 2.8 set 2pc/3pc 0.45/0.17
+  12000: first10 d2.8 cycle2 1.8d cycle3 1.2d prestiges 15.4 blackout d1.4 deepest 32 reward 1.00 week1 items 56.6 (opens with an item 0.92) chests 45.6 sold 130.2 crafted 7.2 set 2pc/3pc 0.61/0.13
+  3500 biomes: Fungal Caves d7.2, Sunken Crypt d41.0 (1/5)
+  7000 biomes: Fungal Caves d4.2, Sunken Crypt d29.0
+  12000 biomes: Fungal Caves d3.0, Sunken Crypt d20.6, Magma Deep d38.6
+  second climb (7000, 20 seeds): first10 d3.55 cycle2 2.40d ratio 0.68✓
+  -- 90 days (targets for 7,000 steps unless noted; ✓/✗ = meets the pacing spec)
+  3500: gap 14d (8-14)  (baseline) depth/run 1.89✓ climb 3.48d  dead 33%  walkback d30/60/90 2368/649/500  enemy1 18/8/1 steps
+        town: farm d1.4, stove d2.8, plot 2 d4.4, plot 3 d9.8; potions drunk 200, running 96% of steps, Homestones left 731
+        logbook creatures/places/items: d7 2.0/3.0/19.2, d30 5.8/6.0/47.8, d45 6.0/6.0/67.4, d90 9.4/9.0/109.0✓
+  7000: gap 18d (12-18)  (judged over 20 seeds below) depth/run 1.03✓ climb 1.22d✓ dead 38%✓ walkback d30/60/90 1084/618/242✓ enemy1 13/15/23 steps
+        town: farm d1.0, stove d1.4, plot 2 d3.0, plot 3 d5.2; potions drunk 406, running 95% of steps, Homestones left 1636
+        logbook creatures/places/items: d7 2.6/3.6/26.6, d30 6.6/6.0/78.6, d45 9.0/8.6/107.4, d90 11.8/11.0/136.0✓
+  12000: gap 40d (16-40)  depth/run 0.74  climb 0.46d  dead 40%  walkback d30/60/90 525/697/290  enemy1 21/1/21 steps
+        town: farm d1.0, stove d1.4, plot 2 d2.0, plot 3 d3.4; potions drunk 622, running 90% of steps, Homestones left 2844
+        logbook creatures/places/items: d7 3.8/5.6/36.4, d30 9.0/8.4/101.8, d45 11.0/9.2/121.8, d90 12.0/12.0/146.0 
+  record gap (7000, 20 seeds): 20/20 seeds at 24 days or less, mean 15.95, worst 23✓
+  depth (7000, 20 seeds): day 30 floor 21.8✓, day 90 floor 35.9✓
+  every stat (7000, first10, 20 seeds): cheapest d3.5, no-attack d4.3 (1.21x)✓, no-hp d4.1 (1.15x)✓, no-speed d7.8 (2.18x)✓
+  armor reach (Epic sets): widest +2 (floor 1, armor 1, blocks to 3)✓; floor 10 blocks to 8, floor 20 blocks to 12, floor 30 blocks to 15, floor 40 blocks to 17
+```
+
+# Prototype numbers, from the proposal
 
 From the prototype in the project files (`hometown-core/prototype.patch`), on main at 38ec4a1. The real code is measured again when it is built. The ✓ and ✗ marks use the targets from before this change.
 

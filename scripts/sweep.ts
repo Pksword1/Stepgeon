@@ -89,9 +89,10 @@ export function evaluateLong(b: Balance, days = LONG_DAYS) {
   });
 
   const policies: BuyPolicy[] = ['cheapest', 'no-attack', 'no-hp', 'no-speed'];
+  // Over 20 seeds: first floor 10 is a whole day, so 5 seeds are too jumpy to judge a ratio. 45 days are plenty to reach it.
   const first10 = (policy: BuyPolicy) => {
-    const firsts = seeds.map((seed) => simulate({ days, meanSteps: 7000, seed, balance: b, buyPolicy: policy }).unlockDays[0]);
-    return { reached: firsts.every((d) => d !== undefined), day: avg(firsts.map((d) => d ?? days + 1)) };
+    const firsts = climbSeeds.map((seed) => simulate({ days: Math.min(days, 45), meanSteps: 7000, seed, balance: b, buyPolicy: policy }).unlockDays[0]);
+    return { reached: firsts.every((d) => d !== undefined), day: avg(firsts.map((d) => d ?? Math.min(days, 45) + 1)) };
   };
   const policyFirst10 = Object.fromEntries(policies.map((p) => [p, first10(p)])) as Record<BuyPolicy, { reached: boolean; day: number }>;
 
@@ -100,6 +101,7 @@ export function evaluateLong(b: Balance, days = LONG_DAYS) {
 
 /** Seeds for the second-climb target: cycles are whole days, so 5 seeds are too jumpy to judge it. */
 const CLIMB_SEEDS = 20;
+const climbSeeds = Array.from({ length: CLIMB_SEEDS }, (_, i) => i + 1);
 
 /** The 7,000-step second climb over CLIMB_SEEDS seeds: cycle2 days / first10 days (pacing spec: 0.5-0.7). */
 export function secondClimb(b: Balance, days = 45) {
@@ -109,9 +111,14 @@ export function secondClimb(b: Balance, days = 45) {
   return { first, c2, ratio: c2 / first };
 }
 
-/** The 7,000-step record gap over CLIMB_SEEDS seeds (pacing spec: 7 days or less on at least 18 of 20). */
-export function recordGap20(b: Balance, days = LONG_DAYS): number[] {
-  return Array.from({ length: CLIMB_SEEDS }, (_, i) => longestRecordGap(simulate({ days, meanSteps: 7000, seed: i + 1, balance: b }).recordDays, 15, days));
+/** Pacing spec: the longest wait for a new record, in days, on at least 18 of 20 seeds. */
+const GAP_LIMIT = 24;
+
+/** The 7,000-step walker over CLIMB_SEEDS seeds: longest record gaps, and the average lifetime deepest floor on days 30 and 90. */
+export function longRun20(b: Balance, days = LONG_DAYS): { gaps: number[]; floor30: number; floor90: number } {
+  const sims = climbSeeds.map((seed) => simulate({ days, meanSteps: 7000, seed, balance: b }));
+  const floor = (day: number) => avg(sims.map((s) => s.days[day - 1].record));
+  return { gaps: sims.map((s) => longestRecordGap(s.recordDays, 15, days)), floor30: floor(30), floor90: floor(90) };
 }
 
 const mark = (ok: boolean | null) => (ok === null ? ' ' : ok ? '✓' : '✗');
@@ -121,9 +128,9 @@ function printLong(b: Balance) {
   console.log(`  -- ${LONG_DAYS} days (targets for 7,000 steps unless noted; ✓/✗ = meets the pacing spec)`);
   for (const w of byWalker) {
     const t = w.meanSteps;
-    // The 7,000-step gap is judged over 20 seeds (line below); the 3,500-step gap is a recorded baseline, compared with 10 days.
+    // The 7,000-step gap is judged over 20 seeds (line below); the 3,500-step gap is a recorded baseline, not judged.
     const gapLimit = null;
-    const gapNote = t === 3500 ? ` (baseline, vs 10)` : t === 7000 ? ' (judged over 20 seeds below)' : '';
+    const gapNote = t === 3500 ? ` (baseline)` : t === 7000 ? ' (judged over 20 seeds below)' : '';
     const depthLimit = t === 3500 ? 0.7 : t === 7000 ? 1 : null;
     const s = w.snaps;
     const backs = s.map((x) => (x.walkBack === null ? `x${x.failed}` : x.walkBack.toFixed(0))).join('/');
@@ -149,20 +156,34 @@ function printLong(b: Balance) {
     const full = [creatureIds(b).length, placeIds(b).length, itemEntryCount(b)];
     const notDone30 = w.sims.every((x) => (x.days[29]?.logbook ?? [0, 0, 0]).some((n, k) => n < full[k]));
     const lbOk = t === 7000 ? c7 >= 1 && p7 >= 1 && notDone30 : t === 3500 ? c7 >= 1 : null;
+    // Hometown: the average day each building went up (and how many seeds got it), potions drunk, steps with one running, Homestones left.
+    const nth = (id: string, k: number) => w.sims.map((x) => x.townDays.filter((d) => d.id === id)[k]?.day).filter((d): d is number => d !== undefined);
+    const up = (['farm:0', 'stove:0', 'plot:0', 'plot:1'] as const).map((key) => {
+      const [id, k] = key.split(':');
+      const on = nth(id, Number(k));
+      return `${id === 'plot' ? `plot ${Number(k) + 2}` : id} d${fmt(avg(on))}${on.length < w.sims.length ? ` (${on.length}/${w.sims.length})` : ''}`;
+    });
+    console.log(
+      `        town: ${up.join(', ')}; potions drunk ${avg(w.sims.map((x) => x.potionsDrunk)).toFixed(0)}, ` +
+        `running ${(avg(w.sims.map((x) => x.potionSteps / x.totalSteps)) * 100).toFixed(0)}% of steps, Homestones left ${avg(w.sims.map((x) => x.final.hometown.homestones)).toFixed(0)}`,
+    );
     console.log(`        logbook creatures/places/items: d7 ${lb(7)}, d30 ${lb(30)}, d45 ${lb(45)}, d90 ${lb(90)}${mark(lbOk)}`);
   }
   const base = policyFirst10.cheapest.day;
   const skips = (['no-attack', 'no-hp', 'no-speed'] as const).map((p) => {
     const r = policyFirst10[p];
     const ratio = r.day / base;
-    return `${p} d${r.reached ? '' : '>'}${fmt(r.day)} (${ratio.toFixed(2)}x)${mark(ratio >= 1.2)}`;
+    return `${p} d${r.reached ? '' : '>'}${fmt(r.day)} (${ratio.toFixed(2)}x)${mark(ratio >= 1.15)}`;
   });
-  const gaps = recordGap20(b);
-  const within = gaps.filter((g) => g <= 7).length;
+  const { gaps, floor30, floor90 } = longRun20(b);
+  const within = gaps.filter((g) => g <= GAP_LIMIT).length;
   console.log(
-    `  record gap (7000, ${CLIMB_SEEDS} seeds): ${within}/${CLIMB_SEEDS} seeds at 7 days or less, mean ${fmt(avg(gaps), 2)}, worst ${Math.max(...gaps)}${mark(within >= 18)}`,
+    `  record gap (7000, ${CLIMB_SEEDS} seeds): ${within}/${CLIMB_SEEDS} seeds at ${GAP_LIMIT} days or less, mean ${fmt(avg(gaps), 2)}, worst ${Math.max(...gaps)}${mark(within >= 18)}`,
   );
-  console.log(`  every stat (7000, first10): cheapest d${fmt(base)}, ${skips.join(', ')}`);
+  console.log(
+    `  depth (7000, ${CLIMB_SEEDS} seeds): day 30 floor ${fmt(floor30)}${mark(floor30 >= 19 && floor30 <= 25)}, day 90 floor ${fmt(floor90)}${mark(floor90 >= 32 && floor90 <= 42)}`,
+  );
+  console.log(`  every stat (7000, first10, ${CLIMB_SEEDS} seeds): cheapest d${fmt(base)}, ${skips.join(', ')}`);
   const reach = armorReach(b); // a full Epic set of each floor's tier
   const widest = reach.reduce((a, r) => (r.blockedTo - r.floor > a.blockedTo - a.floor ? r : a));
   const margin = widest.blockedTo - widest.floor;
@@ -186,6 +207,7 @@ for (const [name, v] of Object.entries(variants)) {
     gear: { ...DEFAULT_BALANCE.gear, ...(v.gear ?? {}) },
     headStart: { ...DEFAULT_BALANCE.headStart, ...(v.headStart ?? {}) },
     logbook: { ...DEFAULT_BALANCE.logbook, ...(v.logbook ?? {}) },
+    hometown: { ...DEFAULT_BALANCE.hometown, ...(v.hometown ?? {}) },
   };
   console.log(`== ${name} (prestige on the hint: ${b.prestigeHintSteps.toLocaleString('en-US')} steps with no new deepest floor)`);
   const rows = evaluate(b);

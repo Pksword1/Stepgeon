@@ -12,3 +12,4 @@ export * from './gear';
 export * from './format';
 export * from './crafting';
 export * from './logbook';
+export * from './hometown';
